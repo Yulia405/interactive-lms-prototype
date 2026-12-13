@@ -1,0 +1,160 @@
+'use strict';
+const now = Date.parse('2026-12-13T12:00:00+03:00');
+const mskDate=new Date(now+3*3600000);
+const firstDay=Date.UTC(mskDate.getUTCFullYear(),mskDate.getUTCMonth(),mskDate.getUTCDate())-3*3600000;
+const endOfWeek=firstDay+7*86400000;
+const deadlineRange=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'}).formatRange(new Date(firstDay),new Date(endOfWeek-1)).replace(/\s*[–—]\s*/,'–');
+const day = n => `2026-12-${String(n).padStart(2,'0')}`;
+const dateLabel = iso => iso ? new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'Europe/Moscow'}).format(new Date(iso)) : 'Без срока';
+const roster = [
+  ['Марина Котова','Менеджер по продажам','Продажи',3],
+  ['Илья Миронов','Ведущий менеджер по продажам','Продажи',4],
+  ['Елена Орлова','Специалист по сопровождению','Клиентский сервис',6],
+  ['Антон Соколов','Руководитель группы','Продажи',1],
+  ['Алиса Белова','Менеджер по работе с клиентами','Клиентский сервис',7],
+  ['Денис Егоров','Старший консультант','Розничная сеть',5],
+  ['Михаил Громов','Эксперт по продукту','Обучение',2],
+  ['Никита Волков','Региональный менеджер','Розничная сеть',8],
+  ['Инна Карпова','Специалист по обучению','Обучение'],
+  ['Борис Сазонов','Консультант','Розничная сеть'],
+  ['Яна Ильина','Координатор','Обучение'],
+  ['Сергей Крылов','Тренер','Обучение'],
+  ['Алина Козлова','Менеджер','Продажи'],
+  ['Пётр Ким','Аналитик','Продажи'],
+  ['Ольга Семёнова','Эксперт по качеству','Клиентский сервис'],
+  ['Павел Юдин','Консультант','Розничная сеть'],
+  ['Дарья Морозова','Методист','Обучение'],
+  ['Нина Тихомирова','Старший специалист по обслуживанию корпоративных клиентов','Клиентский сервис'],
+  ['Владислав Давыдов','Эксперт по продукту','Розничная сеть'],
+  ['Вера Фомина','Консультант','Розничная сеть'],
+  ['Лев Одинцов','Менеджер','Продажи'],
+  ['Ксения Баранова','Менеджер','Продажи'],
+  ['Роман Фролов','Специалист','Клиентский сервис'],
+  ['Наталья Светлова','Тренер','Обучение']
+];
+const people = roster.map(([name,job,dept,photo],id)=>({id,name,job,dept,photo,direct:id<14}));
+const courses = [
+  ['Работа с возражениями','Онлайн-курс','Как услышать клиента','Аргументы и решения'],
+  ['Техника активного слушания','Онлайн-курс','Открытые вопросы','Уточнение запроса'],
+  ['Сервис для корпоративных клиентов','Программа','Знакомство с клиентом','Этапы сопровождения'],
+  ['Стандарты обслуживания','Онлайн-курс','Первый контакт','Итоги встречи'],
+  ['Переговоры о цене','Тест','Разговор о стоимости','Ценность продукта'],
+  ['Правила работы в CRM','Онлайн-курс','Карточка клиента','Воронка продаж'],
+  ['Развитие навыков продаж','Программа','Анализ потребностей','Закрытие сделки'],
+  ['Деловая переписка','Онлайн-курс','Структура письма','Тон общения'],
+  ['Защита персональных данных','Онлайн-курс','Работа с документами','Хранение данных'],
+  ['Управление конфликтами','Онлайн-курс','Поиск причины','Выбор решения'],
+  ['Стратегия развития филиалов','Конференция'],
+  ['Обмен опытом с коллегами','Meet-up'],
+  ['Что важно клиентам','Аудио'],
+  ['Мастерство презентации','Тренинг'],
+  ['Знакомство с продуктом','Видео'],
+  ['Разбор сложных обращений','Вебинар'],
+  ['Клиентский путь','Лонгрид'],
+  ['База знаний консультанта','Подборка материалов'],
+  ['Пять шагов к цели','Марафон'],
+  ['Обратная связь в команде','Статья']
+].map(([name,type,intro,practice],id)=>({name,type,intro,practice,id}));
+const kinds=['Руководителем','Администратором','Самостоятельно','Мной'];
+const statusLabels={done:'Пройдено',started:'В процессе',fresh:'Не начато',cancelled:'Отменено'};
+const signals={late:'Просрочено',soon:'Срок в ближайшие 7 дней',fresh:'Не начато',done:'Пройдено'};
+const isActive = a => a.status==='started'||a.status==='fresh';
+const isLate = a => isActive(a) && !!a.until && a.until<now;
+const isSoon = a => isActive(a) && a.until>=now && a.until<endOfWeek;
+const accountable = a => a.status!=='cancelled';
+const eligible = a => isActive(a) && a.course.type!=='Программа';
+const assignments=[];
+let activeIndex=0;
+for(const person of people){
+  const i=person.id;
+  const ids=i<4?[[0,1,2,3],[0,3,5,7],[0,7,8,1],[0,3,6,9]][i]:[i%3===0?0:1+(i%3),4+i%3,7+i%3,1+(i+1)%3];
+  if(i>=9&&i<=18)ids[0]=i+1;
+  for(const [slot,cid] of ids.entries()){
+    const course=courses[cid];
+    const late=i<8 && (i===1||i===2 ? slot===1||slot===2 : slot===0||i<4&&slot===1);
+    const soon=i<9&&slot===3;
+    const active=late||soon||i>=9&&i<22&&slot===2;
+    const status=active ? (++activeIndex<=32 && activeIndex%2===0 ? 'fresh' : 'started') : 'done';
+    const repeated=cid===0&&(i===1||i===2);
+    const due=late?day(i===0&&slot===0?5:6+(i+slot)%7):soon?day(13+i%7):active?i%2?day(20+i%9):null:day(14+i%12);
+    const until=due?Date.parse(due+'T18:00:00+03:00'):null;
+    const complete=day(6+(i+slot)%7);
+    const lastPossible=late?4:status==='fresh'?13:active?11:Number(complete.slice(-2));
+    const assigned=day(cid===0&&i<3?1:1+(i*7+slot*3)%lastPossible);
+    const program=course.type==='Программа';
+    const score=program||cid>=10?null:status==='done'?80+5*((i+slot)%5):status==='started'?i===0?40:i===3?0:50:null;
+    const attempts=i===21&&cid===0
+      ? [40,100,60,85,40].map((score,index)=>({date:day(4+index*2),status:score>=80?'done':'failed',score}))
+      : repeated
+      ? [{date:day(2),status:'done',score:100},{date:day(8),status:i===1?'failed':'done',score:i===1?40:85}]
+      : status==='fresh'?[]:[{date:status==='done'?complete:day(11),status,score}];
+    assignments.push({id:`${i}-${cid}`,person,course,status,due,until,assigned,attempts,program,
+      kind:program?kinds[1+i%2]:kinds[(i+slot)%4],mandatory:!program&&(i+slot)%3!==2,
+      rating:program||status!=='done'?null:4+(i+slot)%2});
+  }
+  if(i%6===0){
+    const course=courses.find(c=>!ids.includes(c.id)&&c.type==='Онлайн-курс');
+    assignments.push({id:`${i}-${course.id}`,person,course,status:'cancelled',due:day(10),until:Date.parse(day(10)+'T18:00:00+03:00'),assigned:day(4),attempts:[],kind:kinds[1]});
+  }
+}
+// В демо нагрузка различается. Переносится целое назначение со всеми его результатами.
+for(const [from,to,course] of [[22,0,8],[23,2,6],[19,8,5],[21,2,4]]){
+  const record=assignments.find(a=>a.person.id===from&&a.course.id===course&&a.status==='done');
+  if(record&&!assignments.some(a=>a.person.id===to&&a.course.id===course)){
+    record.person=people[to];
+    record.id=to+'-'+course;
+  }
+}
+function result(a){
+  const last=a.attempts.at(-1);
+  const credit=a.attempts.findLast(x=>x.status==='done');
+  const graded=a.attempts.filter(x=>x.score!==null);
+  const best=graded.reduce((acc,x)=>!acc||x.score>acc.score?x:acc,null);
+  return {last,credit,best,shown:credit||last};
+}
+function summary(rows){
+  const counted=rows.filter(accountable);
+  const late=counted.filter(isLate);
+  const done=counted.filter(a=>a.status==='done').length;
+  const fresh=counted.filter(a=>a.status==='fresh').length;
+  const active=counted.filter(isActive);
+  const byDeadline=active.filter(a=>a.until).sort((a,b)=>a.until-b.until);
+  return {total:counted.length,done,active:active.length,started:active.length-fresh,fresh,late:late.length,
+    peopleLate:new Set(late.map(a=>a.person.id)).size,soon:counted.filter(isSoon).length,
+    next:byDeadline[0],cancelled:rows.length-counted.length};
+}
+const scoreText = score => score==null?'Нет данных':`${score}%`;
+function materials(a){
+  const {last,best}=result(a);
+  const failed=last?.status==='failed';
+  const complete=last?.status==='done';
+  const empty=!last;
+  const date=last?.date;
+  const main=a.course.id===0;
+  const test=main?'Тест по работе с возражениями':`Проверка знаний. ${a.course.name}`;
+  const dateOfBest=best?.date;
+  const scored={name:test,type:'Тест',status:complete?'Сдан':'Не сдан',score:scoreText(last?.score),best:scoreText(best?.score),dateOfBest,
+    count:a.attempts.length,done:complete,reason:complete?'':'Проходной балл 80%',date,time:'6 мин',section:'Проверка знаний',bad:!complete};
+  if(a.course.type==='Тест')return [{...scored,name:a.course.name}];
+  if(a.course.id>=10)return [{name:a.course.name,type:a.course.type,section:'Содержание',date,done:complete,status:'Завершено',score:'Не оценивается'}];
+  if(a.program)return [a.course.intro,a.course.practice,'Итоговая проверка'].map((name,i)=>({
+    name,type:'Курс',status:complete||i===0?'Пройдено':i===1?'В процессе':'Не начато',done:complete||i===0,
+    section:'Курсы программы',date:complete||i===0?date:null,score:'Нет данных',reason:!complete&&i!==0?'Обязательный курс не завершён':''}));
+  const full=complete||failed;
+  const list=[
+    {name:main?'Как распознать возражение':a.course.intro,type:'Видео',status:'Изучено',score:'100% просмотрено',time:'8 мин 24 с',done:true,date,section:'Теория'},
+    {name:main?'Памятка по работе с возражениями':`Памятка. ${a.course.practice}`,type:'Файл',status:'Просмотрено',score:'Не оценивается',done:true,date,section:'Теория'},
+    {name:main?'Диалог с клиентом':`Практикум. ${a.course.intro}`,type:'SCORM',status:'Завершено',score:'Нет данных',note:'Пакет передал только статус завершения. Подробные результаты недоступны.',done:true,date,section:'Теория'},
+    {name:main?'Подготовить ответ клиенту':`Задание. ${a.course.practice}`,type:'Задание',status:full?'Выполнено':'В работе',score:full?'10 из 10 баллов':'Ожидает сдачи',best:full?'10 из 10 баллов':null,dateOfBest:full?date:null,count:full?1:0,done:full,reason:full?'':'Обязательное задание не завершено',date,section:'Проверка знаний'},
+    scored
+  ];
+  if(!main)list.push({name:'Обратная связь о курсе',type:'Анонимный опрос',status:'Нет данных',score:'Не оценивается',note:'Опрос анонимный. Индивидуальные ответы и факт участия скрыты.',optional:true,section:'Обратная связь'});
+  return list;
+}
+function courseItems(a){
+  const blank=!a.attempts.length;
+  return materials(a).map(m=>{
+    if(!blank||m.optional)return m;
+    return {name:m.name,type:m.type,section:m.section,status:'Не начато',done:false,score:'—',reason:accountable(a)?'Обязательный материал не начат':''};
+  });
+}
