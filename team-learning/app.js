@@ -1,20 +1,52 @@
 'use strict';
 const params=new URLSearchParams(location.search);
 const preset=params.get('state');
-const initialFilters=()=>({team:'',period:'',status:'',dept:'',kind:'',source:''});
+const month='Декабрь 2026';
+const mayAssign=!params.has('noAssign');
+const firstStates=['first','first-read','first-dialog','first-result'];
+const initialFilters=()=>({team:'',period:month,status:'',dept:'',kind:'',source:''});
 const state={
   tab:params.get('tab')==='content'?'content':'people',filters:initialFilters(),
   signal:Object.hasOwn(signals,params.get('signal'))?params.get('signal'):'',query:preset==='none'?'Бенедиктов':'',open:params.has('open')?Number(params.get('open')):null,
   mode:preset,sort:params.get('signal')==='late'?'late':params.get('signal')==='soon'?'due':'roster',selected:[],detail:null,
   columns:['dept','total','done','active','late','due','passed','avg','rating'],
-  attention:false,material:null,range:null
+  attention:false,material:null,departments:[],range:null,
+  structure:['structure','reset'].includes(preset)||params.has('structure')
 };
+if(preset==='structure'){state.filters.period='Последние 7 дней';state.filters.status=statusLabels.started}
+if(firstStates.includes(preset)){state.query=newcomer.name;state.open=newcomer.id;if(preset==='first-dialog'||preset==='first-result'||innerWidth<1200)state.selected=['p24']}
+if(preset==='reassigned'){state.open=1;state.query='Илья Миронов'}
+if(preset==='mixed'){state.tab='content'}
+if(preset==='failed')state.filters.status=statusLabels.failed;
 if(preset==='empty')state.filters.period='Ноябрь 2026';
-if(preset==='selected')state.selected=['p0','p1'];
+if(['selected','assign','award'].includes(preset))state.selected=['p0','p1'];
+if(preset==='one')state.selected=['p0'];
+if(['one','selected'].includes(preset)){state.signal='late';state.sort='late';panel=true}
+if(preset==='branch'){
+  state.departments=withChildren(allDepartments.find(d=>d.id==='commerce')).map(n=>n.label);
+  state.filters.dept=state.departments[0]+' +'+(state.departments.length-1);panel=true;
+}
+if(preset==='in-progress'){state.filters.status=statusLabels.started;panel=true}
+if(['sales','sales-status'].includes(preset)){state.filters.dept='Продажи';state.departments=['Продажи'];if(preset==='sales-status')state.filters.status=statusLabels.started;panel=true}
+if(preset==='applied-period'){state.range=[day(1),day(13)];state.filters.period=rangeLabel(state.range)}
+if(preset==='sales-open'){state.open=0;state.departments=['Продажи'];state.filters.dept='Продажи';panel=true}
+if(preset==='late-person'){state.selected=['p0']}
+if(preset==='open-course'){state.tab='content';state.open=0;state.selected=['a0-0']}
+
 const selectedPeople=()=>state.selected.some(x=>x.startsWith('p'));
 const selectedAssignments=()=>state.selected.some(x=>x.startsWith('a'));
+const personMatches=p=>{
+  const f=state.filters;
+  if(state.structure&&p.dept!=='Продажи')return false;
+  if(f.dept&&!state.departments.includes(p.dept))return false;
+  if(!f.team)return true;
+  if(f.team==='Прямые подчинённые')return p.direct;
+  if(f.team==='В подчинённых командах')return !p.direct;
+  return f.team===p.name
+};
 const inPeriod=a=>{
-  if(state.range)return a.assigned>=state.range[0]&&a.assigned<=state.range[1];
+  if(state.range)return a.assigned>=(state.range[0]||day(1))&&a.assigned<=(state.range[1]||day(13));
+  if(state.filters.period===month)return a.assigned.startsWith('2026-12');
   if(state.filters.period==='Ноябрь 2026')return a.assigned.startsWith('2026-11');
   if(state.filters.period==='Последние 7 дней')return a.assigned>=day(7)&&a.assigned<=day(13);
   return true;
@@ -22,65 +54,72 @@ const inPeriod=a=>{
 function filtered(){
   const f=state.filters;
   return assignments.filter(a=>{
-    if(!inPeriod(a)||f.kind&&f.kind!==a.course.type||f.dept&&f.dept!==a.person.dept)return false;
-    if(f.team==='Прямые подчинённые'&&!a.person.direct)return false;
-    if(f.team==='В подчинённых командах'&&a.person.direct)return false;
-    if(f.team&&people.some(p=>p.name===f.team)&&a.person.name!==f.team)return false;
+    if(!personMatches(a.person)||!inPeriod(a)||f.kind&&f.kind!==a.course.type)return false;
     if(f.status&&statusLabels[a.status]!==f.status)return false;
     if(f.source==='Обязательное')return a.mandatory;
     if(f.source==='Руководителем')return a.kind==='Мной'||a.kind===f.source;
     return !f.source||a.kind===f.source;
   });
 }
-function grouped(all){
-  const peopleView=state.tab==='people';
+function grouped(all,peopleView=state.tab==='people',query=state.query){
   const test={late:isLate,soon:isSoon,done:a=>a.status==='done',fresh:a=>a.status==='fresh'}[state.signal]||(()=>true);
   const groups=new Map();
   for(const a of all){
     const info=peopleView?a.person:a.course;
-    if(!test(a)||!info.name.toLowerCase().includes(state.query.toLowerCase().trim()))continue;
+    if(!test(a)||!info.name.toLowerCase().includes(query.toLowerCase().trim()))continue;
     if(!groups.has(info.id))groups.set(info.id,{info,rows:[]});
     groups.get(info.id).rows.push(a);
+  }
+  if(peopleView&&!state.signal&&!state.filters.status&&!state.filters.source&&!state.filters.kind){
+    for(const info of people)if(personMatches(info)&&!groups.has(info.id)&&info.name.toLowerCase().includes(query.toLowerCase().trim())&&!assignments.some(x=>x.person===info)&&!state.range&&(!state.filters.period||state.filters.period===month)){
+      groups.set(info.id,{info,rows:[]});
+    }
   }
   const result=Array.from(groups.values());
   const time=g=>g.stats.next?.until||Infinity;
   for(const g of result){
     g.stats=summary(g.rows);
-    g.rows.sort((a,b)=>a.person.id-b.person.id||a.course.id-b.course.id);
+    g.rows.sort((a,b)=>a.person.id-b.person.id||a.course.id-b.course.id||b.assigned.localeCompare(a.assigned));
     if(['due','late','count'].includes(state.sort))g.rows.sort((a,b)=>(isActive(a)&&a.until||Infinity)-(isActive(b)&&b.until||Infinity));
   }
   const compare={
     name:(a,b)=>a.info.name.localeCompare(b.info.name,'ru'),
     due:(a,b)=>time(a)-time(b), late:(a,b)=>Number(!a.stats.late)-Number(!b.stats.late)||time(a)-time(b),
     count:(a,b)=>b.stats.late-a.stats.late||time(a)-time(b),done:(a,b)=>b.stats.done-a.stats.done,
-    roster:(a,b)=>a.info.id-b.info.id
+    roster:(a,b)=>{
+     const rank=id=>peopleView?(id===24 ? 0.5 : id):id===2 ? 0.5 : id;
+     return rank(a.info.id)-rank(b.info.id)
+    }
   };
   return result.sort(compare[state.sort]);
 }
-function renderBar(){
-  const count=state.selected.length;
-  const peopleMode=selectedPeople();
-  const allow=reminders().length>0;
-  const all=peopleMode&&grouped(filtered()).length===count;
-  $('#bar').innerHTML=count&&!state.detail?`<section class="bulk" aria-label="Действия с выбранными">
-    <b>Выбрано · ${count}</b>${button('unselect',closeIcon,'iconbtn',named('Снять выделение'))}
-    <div class="bulk-buttons">${button('remind','Напомнить','btn primary',allow?'':'disabled title="Нет активных курсов"')}
-    ${peopleMode?button('assign','Назначить','btn')+button('award','Выдать награду','btn',all?'disabled title="Выберите отдельных сотрудников"':''):''}</div>
-    ${!allow?'<small>Нет активных курсов для напоминания</small>':''}</section>`:'';
-  document.body.classList.toggle('has-selection',!!$('#bar').firstChild);
-  document.body.style.setProperty('--bar-height',`${$('#bar').offsetHeight}px`);
-}
+const desktopLayout=matchMedia('(min-width:1200px)');
+function dashboard(){ return desktopLayout.matches ? vDashboard() : adaptive.dashboard() }
+function renderBar(){ return desktopLayout.matches ? vBar() : adaptive.renderBar() }
+desktopLayout.addEventListener('change',()=>{
+  const wasHistory=dialog.open && dialog.classList.contains('history-layer');
+  const attempt=dialog.querySelector('[data-action^="attempt:"][aria-expanded="true"]');
+  const wasFilters=dialog.open && dialog.classList.contains('filter-menu');
+  const wasTree=dialog.open && dialog.classList.contains('dep-dialog');
+  if (wasHistory || wasFilters)closeModal();
+  refresh();
+  if(wasFilters)filtersPanel($('.filters-btn'));
+  if(wasTree)renderTree();
+  if(wasHistory && $(actionSel('history')))openHistory($(actionSel('history')),Number(attempt?.dataset.action.split(':')[1])||0);
+});
 function refresh(focusId){
-  $('#main').innerHTML=state.detail?detailView():dashboard();
+  $('#main').innerHTML=state.detail?(desktopLayout.matches?detailView():adaptive.detailView()):dashboard();
   document.title=state.detail?'Детали прохождения · Skillaz LMS':'Обучение команды · Skillaz LMS';
   renderBar();
+  if($('.loading'))$('.loading').inert=true;
   const bulk=$('[data-choice="all"]');
   if(bulk)bulk.indeterminate=selectedPeople()&&!bulk.checked;
   if(focusId)document.querySelector(focusId)?.focus({preventScroll:true});
 }
 const actionSel=key=>`[data-action="${CSS.escape(key)}"]`;
 function reset(){
-  Object.assign(state,{query:'',filters:initialFilters(),range:null,signal:'',sort:'roster',mode:null,open:null,selected:[]});
+  panel=false;
+  Object.assign(state,{query:'',filters:initialFilters(),departments:[],range:null,signal:'',sort:'roster',mode:null,open:null,selected:[]});
 }
 function resetRows(){
   state.open=null;
@@ -115,11 +154,13 @@ function toast(message){
   toast.timer=setTimeout(()=>$('#toast').textContent='',3500);
 }
 function selectFilter(key,value){
+  panel=true;
   if(key==='signal'){
     state.signal=Object.keys(signals).find(id=>signals[id]===value)||'';
     state.sort=state.signal==='late'?'late':state.signal==='soon'?'due':'roster';
   }else state.filters[key]=value;
-  if(key==='period'&&!value.includes(' — '))state.range=null;
+  if(key==='dept'&&!value)state.departments=[];
+  if(key==='period'&&value!==rangeLabel(state.range))state.range=null;
   if(key==='kind'&&!sources().includes(state.filters.source))state.filters.source='';
   resetRows();
   refresh();
@@ -131,6 +172,7 @@ function modalFilter(key,value){
   else closeModal();
 }
 function updateList(){
+  if(state.mode==='error'||state.mode==='loading')return;
   const groups=grouped(filtered());
   const replace=document.createElement('template');
   replace.innerHTML=dashboard();
@@ -168,7 +210,7 @@ document.addEventListener('change',e=>{
   $('#announce').textContent=`Выбрано · ${state.selected.length}`;
 });
 document.addEventListener('click',e=>{
-  const el=e.target.closest('button');
+  let el=e.target.closest('button');
   if(!el){
     const row=e.target.closest('[data-row]');
     if(row&&!e.target.closest('label,input'))row.querySelector('.expand').click();
@@ -187,18 +229,32 @@ document.addEventListener('click',e=>{
       else modal('Меню портала',menuItems(),'','filters',el);
       return;
     case 'home':reset();state.tab='people';break;
-    case 'section':toast('В прототипе доступно обучение команды');return;
+    case 'structure':case 'section':
+      if(action==='structure'||value==='0'){structurePicker(el);return}
+      toast('В прототипе доступно обучение команды');return;
     case 'more':modal('Моя команда',teamSections.map((n,i)=>button(i===1?'close':'section:'+i,n+(i===1?icon('check-outlined'):''),'option')).join(''),'','pop',el);return;
+    case 'scope':
+      state.structure=value==='sales';closeModal();reset();refresh();return;
+    case 'trendCut':trend(el,value);return;
+    case 'repeatOne':repeatOne(value);return;
+    case 'firstCourse':
+      if(!mayAssign||preset==='first-read')return;
+      state.selected=['p24'];renderBar();actionModal('assign',el);return;
     case 'tab':
       if(value===state.tab)return;
       state.tab=value;state.query='';resetRows();
       if(!sources().includes(state.filters.source))state.filters.source='';
       break;
-    case 'filter':openFilter(value,el);return;
+    case 'panel':panel=!panel;refresh(actionSel('panel'));return;
+    case 'filter':
+      if(value!=='all'&&$('#modal').open&&$('#modal').classList.contains('filter-menu')){
+        closeModal();panel=true;refresh();el=$('.add-filter');
+      }
+      openFilter(value,el);return;
     case 'pick':modalFilter(value,el.dataset.value);return;
-    case 'range':customRange();return;
+    case 'range':customRange(el);return;
     case 'setRange':saveRange();return;
-    case 'clear':selectFilter(value,'');if($('#modal').open)filtersPanel();else $(actionSel('filter:all'))?.focus({preventScroll:true});return;
+    case 'clear':selectFilter(value,value==='period'?month:'');if($('#modal').open)filtersPanel();else $(actionSel('filter:all'))?.focus({preventScroll:true});return;
     case 'clearQuery':state.query='';resetRows();break;
     case 'reset':reset();if($('#modal').open)closeModal();break;
     case 'close':closeModal();return;
@@ -207,11 +263,11 @@ document.addEventListener('click',e=>{
     case 'trend':trend(el);return;
     case 'rules':rules(el);return;
     case 'metric':
-      state.signal=state.signal===value?'':value;
+      state.signal=state.signal===value?'':value;panel=true;
       state.sort=state.signal==='late'?'late':state.signal==='soon'?'due':'roster';
       resetRows();refresh(actionSel(key));
       $('#announce').textContent=`В списке · ${grouped(filtered()).length}`;
-      if(state.signal&&$('.tags').getBoundingClientRect().top<80)$('.tags').scrollIntoView({block:'start'});
+      
       return;
     case 'sort':
       if(!value){sortMenu(el);return}
@@ -235,7 +291,7 @@ document.addEventListener('click',e=>{
     case 'detail':toDetail(value,el);return;
     case 'back':
       if(history.state?.detail)history.back();
-      else {history.replaceState(null,'',location.pathname);reset();state.tab='people';route()}
+      else {history.replaceState(null,'',location.pathname+location.search);reset();state.tab='people';route()}
       return;
     case 'show':state.attention=value==='attention';state.material=null;break;
     case 'material':state.material=state.material===Number(value)?null:Number(value);break;
@@ -255,7 +311,30 @@ window.addEventListener('resize',()=>{document.body.style.setProperty('--bar-hei
 history.scrollRestoration='manual';
 shell();
 route();
-if(preset==='filters')openFilter('all',$('.filters-btn'));
-if(preset==='reminder'){
+if(['tree','dept','dept-closed','branch-picked'].includes(preset)){
+ openDepartments($('.filters-btn'),preset==='tree');
+ if(preset==='branch-picked'){pendingDepartments=new Set(withChildren(allDepartments.find(d=>d.id==='commerce')).map(n=>n.label));renderTree()}
+ if(preset==='dept-closed'){expandedDepartments.delete('commerce');renderTree()}
+}
+
+if(preset==='sort')sortMenu($('.sort'));
+if(preset==='columns')columnMenu($('.columns'));
+if(Object.hasOwn(filterNames,params.get('pick')))openFilter(params.get('pick'),$('.add-filter'));
+if(['assign','award','late-person','open-course','nudge'].includes(preset))actionModal(['late-person','open-course'].includes(preset)?'remind':preset,null);
+if(['dates','calendar','range-error'].includes(preset)){customRange($(actionSel('filter:period'))||$('.filters-btn'),true);if(preset==='calendar')showCalendar(0);if(preset==='range-error'){$('#since').value='31.11.2026';saveRange()}}
+if(preset==='applied'){state.departments=['Продажи'];state.filters.dept='Продажи';state.range=[day(1),day(13)];state.filters.period=rangeLabel(state.range);refresh()}
+if(preset==='filters')openFilter('all',$('.add-filter')||$('.filters-btn'));
+if(['reminder','partial','retried'].includes(preset)&&!state.detail){
+  state.signal='late';state.sort='late';
   state.selected=['p0','p1'];refresh();actionModal('remind',$(actionSel('remind')));
 }
+
+if(!state.detail){
+  if(preset==='rules')rules($(actionSel('rules')));
+  if(preset==='trend'||preset==='january')trend($(actionSel('trend')),preset==='january'?'jan':'feb');
+  if(['partial','retried'].includes(preset)){confirmAction('remind');if(preset==='retried')repeatOne('3',true)}
+  if(['first-dialog','first-result'].includes(preset)&&mayAssign){actionModal('assign',$(actionSel('assign')));if(preset==='first-result')confirmAction('assign')}
+}
+if(preset==='dates-empty')customRange($('.add-filter'),false);
+if(preset==='calendar-end'){customRange($('.add-filter'),true);showCalendar(1)}
+if(preset==='sent')modal('Подтверждение','<p>Действие подтверждено</p><p class="hint">Деморежим. Изменения видны только в этом примере.</p>',button('close','К списку','btn primary'));

@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Обучение команды · Skillaz LMS</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="data.js"></script>
-  <script defer src="views.js"></script>
-  <script defer src="details.js"></script>
-  <script defer src="overlays.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="filters.css?v=6">
+  <link rel="stylesheet" media="(min-width:1200px)" href="desktop.css?v=6">
+  <script defer src="data.js?v=6"></script>
+  <script defer src="views.js?v=6"></script>
+  <script defer src="details.js?v=6"></script>
+  <script defer src="overlays.js?v=6"></script>
+  <script defer src="filters.js?v=6"></script>
+  <script defer src="desktop.js?v=6"></script>
+  <script defer src="adaptive.js?v=6"></script>
+  <script defer src="app.js?v=6"></script>
 </head>
 <body>
   <aside id="sidebar" aria-label="Меню портала"></aside>
@@ -17,6 +22,7 @@
   <main id="main"></main>
   <div id="bar"></div>
   <dialog aria-labelledby="modalTitle" id="modal"></dialog>
+  <dialog id="calendar" aria-label="Выберите период"></dialog>
   <div id="toast" role="status"></div>
   <div id="announce" class="sr" aria-live="polite"></div>
 </body>

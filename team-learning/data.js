@@ -5,7 +5,7 @@ const firstDay=Date.UTC(mskDate.getUTCFullYear(),mskDate.getUTCMonth(),mskDate.g
 const endOfWeek=firstDay+7*86400000;
 const deadlineRange=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'}).formatRange(new Date(firstDay),new Date(endOfWeek-1)).replace(/\s*[–—]\s*/,'–');
 const day = n => `2026-12-${String(n).padStart(2,'0')}`;
-const dateLabel = iso => iso ? new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'Europe/Moscow'}).format(new Date(iso)) : 'Без срока';
+const dateLabel = iso => iso ? new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'Europe/Moscow'}).format(new Date(iso)).replaceAll(".", "") : 'Без срока';
 const roster = [
   ['Марина Котова','Менеджер по продажам','Продажи',3],
   ['Илья Миронов','Ведущий менеджер по продажам','Продажи',4],
@@ -56,7 +56,7 @@ const courses = [
   ['Обратная связь в команде','Статья']
 ].map(([name,type,intro,practice],id)=>({name,type,intro,practice,id}));
 const kinds=['Руководителем','Администратором','Самостоятельно','Мной'];
-const statusLabels={done:'Пройдено',started:'В процессе',fresh:'Не начато',cancelled:'Отменено'};
+const statusLabels={done:'Пройдено',started:'В процессе',fresh:'Не начато',failed:'Завершено без зачёта',cancelled:'Отменено'};
 const signals={late:'Просрочено',soon:'Срок в ближайшие 7 дней',fresh:'Не начато',done:'Пройдено'};
 const isActive = a => a.status==='started'||a.status==='fresh';
 const isLate = a => isActive(a) && !!a.until && a.until<now;
@@ -105,10 +105,36 @@ for(const [from,to,course] of [[22,0,8],[23,2,6],[19,8,5],[21,2,4]]){
     record.id=to+'-'+course;
   }
 }
+// Новый сотрудник не имеет назначений. В составе программы нет самостоятельных записей.
+const newcomer={id:24,name:'Софья Лебедева',job:'Стажёр',dept:'Продажи',direct:true};
+people.push(newcomer);
+const byId=id=>assignments.find(a=>a.id===id);
+courses[1].flat=true;
+courses[2].parts=[courses[0].name,'Знакомство с клиентом','Этапы сопровождения'];
+for(const id of ['4-5','5-9','7-5','8-3']){
+ const a=byId(id);
+ a.status='failed';a.rating=null;a.attempts=[{date:day(12),status:'failed',score:60}];
+}
+const earlier=byId('1-0');
+const recent={...earlier,id:'1-0-new',status:'started',assigned:day(11),due:day(24),until:Date.parse(day(24)+'T18:00:00+03:00'),attempts:[{date:day(12),status:'started',score:null}],rating:null,related:earlier.id};
+earlier.related=recent.id;
+assignments.push(recent);
+// Один и тот же тест, две шкалы. Баллы сохранены в единицах попытки.
+const changed=byId('21-0');
+changed.attempts=[
+  {date:day(4),status:'failed',score:null,missing:true,rule:'previous'},
+  {date:day(6),status:'done',score:20,max:20,pass:15,rule:'previous'},
+  {date:day(8),status:'failed',score:60,max:100,pass:80,rule:'current'},
+  {date:day(10),status:'done',score:85,max:100,pass:80,rule:'current'},
+  {date:day(12),status:'failed',score:40,max:100,pass:80,rule:'current'}
+];
+const changedRules=a=>a.attempts.some(t=>t.rule&&t.rule!==a.attempts.at(-1)?.rule);
+const points=t=>t?.score==null?'—':t.max?`${t.score} из ${t.max}`:scoreText(t.score);
+const peerScore=t=>t?.score==null?null:100*t.score/(t.max||100);
 function result(a){
   const last=a.attempts.at(-1);
   const credit=a.attempts.findLast(x=>x.status==='done');
-  const graded=a.attempts.filter(x=>x.score!==null);
+  const graded=a.attempts.filter(x=>x.score!=null&&x.rule===last?.rule&&x.max===last?.max&&x.pass===last?.pass);
   const best=graded.reduce((acc,x)=>!acc||x.score>acc.score?x:acc,null);
   return {last,credit,best,shown:credit||last};
 }
@@ -119,7 +145,8 @@ function summary(rows){
   const fresh=counted.filter(a=>a.status==='fresh').length;
   const active=counted.filter(isActive);
   const byDeadline=active.filter(a=>a.until).sort((a,b)=>a.until-b.until);
-  return {total:counted.length,done,active:active.length,started:active.length-fresh,fresh,late:late.length,
+  return {total:counted.length,done,failed:counted.filter(a=>a.status==='failed').length,
+    lateStarted:late.filter(a=>a.status==='started').length,lateFresh:late.filter(a=>a.status==='fresh').length,active:active.length,started:active.length-fresh,fresh,late:late.length,
     peopleLate:new Set(late.map(a=>a.person.id)).size,soon:counted.filter(isSoon).length,
     next:byDeadline[0],cancelled:rows.length-counted.length};
 }
@@ -133,11 +160,11 @@ function materials(a){
   const main=a.course.id===0;
   const test=main?'Тест по работе с возражениями':`Проверка знаний. ${a.course.name}`;
   const dateOfBest=best?.date;
-  const scored={name:test,type:'Тест',status:complete?'Сдан':'Не сдан',score:scoreText(last?.score),best:scoreText(best?.score),dateOfBest,
-    count:a.attempts.length,done:complete,reason:complete?'':'Проходной балл 80%',date,time:'6 мин',section:'Проверка знаний',bad:!complete};
+  const scored={name:test,type:'Тест',status:complete?'Сдан':last?.score==null?'Не начато':'Не сдан',score:points(last),best:points(best),dateOfBest,
+    count:a.attempts.length,done:complete,reason:complete?'':last?.pass?'Для зачёта нужно '+last.pass+' из '+last.max:'Проходной балл 80%',date,time:'6 мин',section:'Проверка знаний',bad:!complete};
   if(a.course.type==='Тест')return [{...scored,name:a.course.name}];
   if(a.course.id>=10)return [{name:a.course.name,type:a.course.type,section:'Содержание',date,done:complete,status:'Завершено',score:'Не оценивается'}];
-  if(a.program)return [a.course.intro,a.course.practice,'Итоговая проверка'].map((name,i)=>({
+  if(a.program)return (a.course.parts||[a.course.intro,a.course.practice,'Итоговая проверка']).map((name,i)=>({
     name,type:'Курс',status:complete||i===0?'Пройдено':i===1?'В процессе':'Не начато',done:complete||i===0,
     section:'Курсы программы',date:complete||i===0?date:null,score:'Нет данных',reason:!complete&&i!==0?'Обязательный курс не завершён':''}));
   const full=complete||failed;
@@ -154,6 +181,7 @@ function materials(a){
 function courseItems(a){
   const blank=!a.attempts.length;
   return materials(a).map(m=>{
+    if(a.course.flat)m={...m,section:''};
     if(!blank||m.optional)return m;
     return {name:m.name,type:m.type,section:m.section,status:'Не начато',done:false,score:'—',reason:accountable(a)?'Обязательный материал не начат':''};
   });

@@ -1,0 +1,97 @@
+.dep-dialog{width:min(620px,100%);height:618px;margin:min(80px,7dvh) auto auto}
+.dep-dialog .modal-head h2,.date-entry h2,.calendar-header h2{font-size:18px;line-height:24px}
+.dep-dialog .modal-body{display:flex;flex-direction:column;flex:1;min-height:0;padding:20px 24px 0}
+.dep-dialog .search{flex:0 0 40px;margin-bottom:8px}
+.dep-dialog .search input{width:100%;height:100%}
+#department-list{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1;padding-bottom:16px}
+#department-list>p{padding:24px 12px;text-align:center}
+.dep-row{display:flex;align-items:center;padding-left:calc(32px * var(--level));min-height:40px;border-radius:8px}
+.dep-row:hover{background:var(--bg)}
+.dep-row label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;padding-block:6px}
+.dep-row input{flex:none}
+.dep-arrow,.dep-stub{display:grid;place-items:center;flex:0 0 20px;height:40px;margin-right:8px}
+.dep-arrow[aria-expanded=false] .icon,.next .icon{transform:rotate(-90deg)}
+.dep-back .icon,.previous .icon{transform:rotate(90deg)}
+.dep-dialog .modal-foot{min-height:72px;gap:12px;padding:16px 24px}
+.dep-cancel,.dep-reset{font-weight:600;min-height:40px;padding-inline:12px}
+.dep-reset{margin-right:auto}
+.dep-dialog .primary span{font-weight:400}
+.dep-back{display:none}
+.date-entry.pop{width:376px;overflow:visible;border-radius:12px}
+.date-entry .modal-body,.date-entry.pop .modal-body{padding:16px 20px}
+.date-entry.pop .modal-head{position:absolute;inset:auto 0 100% auto;opacity:0;width:1px;height:1px;overflow:hidden;padding:0}
+.date-entry.pop .modal-head h2{display:none}
+.date-entry .period-body>p:first-child{margin:0 0 12px}
+.date-entry .primary{margin-top:20px;width:100%}
+.sg-range{display:flex;align-items:center;gap:12px;color:var(--muted)}
+.date-field{height:32px;min-width:0;flex:1;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.date-field input{padding:0 0 0 8px;flex:1;width:100%;border:0;outline:0;background:transparent;color:var(--ink);height:30px}
+.date-field input::placeholder{color:var(--light)}
+.date-field .iconbtn{flex:none}
+.date-field .icon{width:16px;height:16px}
+.date-field:focus-within{border-color:var(--blue)}
+.date-field:has([aria-invalid=true]){border-color:var(--red)}
+#datesError:not(:empty){font-size:13px;margin-top:8px}
+#calendar{width:640px;max-width:100%;margin:0;position:fixed;inset:auto;box-shadow:0 4px 24px #20262b1f;border-radius:16px;font-variant-numeric:tabular-nums}
+#calendar::backdrop{background:transparent}
+#calendar:focus{outline:none}
+#calendar[open]{flex-direction:row;align-items:flex-start;overflow:auto;max-height:calc(100dvh - 16px)}
+.month{flex:1;min-width:0;padding-bottom:12px}
+.month-title,.calendar-header{position:relative;display:flex;align-items:center;justify-content:center;height:56px;font-weight:600}
+.month-title .iconbtn,.calendar-header .iconbtn{position:absolute;right:12px}
+.month-title .previous{left:12px;right:auto}
+.weekdays,.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;padding:0 16px}
+.weekdays{font-size:13px;height:28px;align-items:center;color:var(--muted);border-bottom:1px solid var(--line)}
+.dates{margin-top:8px;row-gap:4px;grid-auto-rows:32px}
+#calendar .day{display:flex;align-items:center;justify-content:center;position:relative}
+.day span{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;z-index:1}
+.day.weekend{color:var(--red)}
+.day.today span{box-shadow:inset 0 0 0 1px var(--line)}
+.day.inside:before{content:'';position:absolute;inset:0;background:var(--bg)}
+.day.start:before{left:50%}
+.day.end:before{right:50%}
+.day:hover span{background:var(--bg)}
+.day.edge span{background:var(--ink);color:var(--paper)}
+#calendar .day:focus-visible{outline:0}
+#calendar .day:focus-visible span{box-shadow:0 0 0 2px var(--blue)}
+@media(min-width:1280px){
+    .date-entry.pop .modal-head button{display:none}
+  .month{min-height:320px}
+}
+@media(max-width:1279px){
+  .dep-dialog,.date-entry,.date-entry.pop,#calendar{width:100%;max-width:100%;margin:auto 0 0;max-height:calc(100dvh - 8px);border-radius:24px 24px 0 0}
+  .dep-dialog{height:calc(100dvh - 8px)}
+  .dep-back{display:inline-flex}
+  .dep-dialog .modal-head,.date-entry .modal-head,.date-entry.pop .modal-head,.calendar-header{opacity:1;position:relative;inset:auto;display:flex;align-items:center;justify-content:center;min-height:60px;height:60px;padding:8px 52px 0;text-align:center;width:100%;border-bottom:1px solid var(--line)}
+  .dep-dialog .modal-head:before,.date-entry .modal-head:before,.calendar-header:before{content:'';width:40px;height:4px;position:absolute;top:10px;left:calc(50% - 20px);background:var(--line);border-radius:4px}
+  .dep-dialog .dep-back,.date-entry .dep-back{position:absolute;left:16px}
+  .dep-dialog .modal-head [data-action=close]{display:none}
+  .dep-dialog .modal-body,.date-entry .modal-body{padding:16px}
+  .dep-row{padding-left:calc(24px * var(--level))}
+  .dep-row label{flex-direction:row-reverse;justify-content:space-between;gap:12px}
+  .dep-dialog .modal-foot{padding:16px;flex-wrap:nowrap}
+  .dep-cancel{display:none}
+  .dep-dialog .modal-foot .btn{flex:1}
+  .date-entry .modal-head [data-action=close]{position:absolute;right:16px}
+  .date-entry.pop .modal-head h2{display:block}
+  .date-entry.pop{overflow:auto}
+  #calendar[open]{inset:auto 0 0;margin:0;flex-direction:column;align-items:stretch;height:min(80dvh,800px);max-height:calc(100dvh - 8px);overflow:hidden}
+  #calendar::backdrop{background:rgb(32 38 43 / 60%)}
+  .calendar-header{flex-shrink:0}
+  #calendar>.weekdays{height:32px;flex:none}
+  #cal-scroll{position:relative;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;flex:1;padding-bottom:16px;scrollbar-width:thin}
+  #cal-scroll .month-title{height:48px;justify-content:flex-start;padding:12px 24px 0}
+  #cal-scroll .month{padding:0}
+  #cal-scroll .dates{margin:0}
+}
+@media(max-width:599px){
+  .sg-range{flex-direction:column;gap:12px;align-items:stretch}
+  .sg-range>span{display:none}
+  .date-field{flex:0 0 32px}
+  .dep-row{padding-left:calc(16px * var(--level))}
+  .dep-reset{padding:0}
+  .dep-row label{padding-right:2px}
+  .tags .tag{min-width:0;white-space:normal}
+}
+
+@media (max-width:1199px){.dep-tip{display:none}}

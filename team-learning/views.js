@@ -33,7 +33,7 @@ function navigation(){
 }
 const metrics=[
   ['late','kit-clock-outlined','red'],
-  ['soon','calendar-outlined','blue'],
+  ['soon','calendar-outlined','warning'],
   ['fresh','book-outlined','violet'],
   ['done','check-outlined','green']
 ];
@@ -43,54 +43,41 @@ function overview(t){
     const value=key==='done'?`${Math.round(t.done/t.total*100)}%`:t[key];
     const active=state.signal===key;
     return button('metric:'+key,`<span class="metric-icon ${tone}">${icon(symbol)}</span><span class="metric-body">
-      <span class="metric-name">${signals[key]}</span><span class="figure">${t.total?value:'Нет данных'}${t.total?`<small>${labels[key]}</small>`:''}</span></span>`,
+      <span class="metric-name">${key==='soon'?'Ближайшие 7 дней':signals[key]}</span><span class="figure">${t.total?value:'Нет данных'}${t.total?`<small>${labels[key]}</small>`:''}</span></span>`,
       'metric '+(active?'active ':'')+(!t.total?'empty':''),`aria-pressed="${active}" ${!t.total?'disabled':''}`);
   }).join('');
-  const statuses=[['done','green'],['started','blue'],['fresh','gray']];
+  const statuses=[['done','green'],['started','blue'],['fresh','gray'],['failed','neutral']];
+  const parts=[['green',t.done],['blue',t.started,t.lateStarted],['gray',t.fresh,t.lateFresh],['neutral',t.failed]];
   return `<section aria-label="Сводка по назначениям" class="overview"><div class="metrics">${cards}</div>
-    ${t.total?`<div class="distribution" aria-hidden="true">${statuses.filter(([key])=>t[key]).map(([key,tone])=>`<span class="${tone}" style="flex:${t[key]}"></span>`).join('')}</div>`:''}
+    ${t.total?`<div class="distribution" role="img" aria-label="Всего ${t.total}. Пройдено ${t.done}. В процессе ${t.started}, просрочено ${t.lateStarted}. Не начато ${t.fresh}, просрочено ${t.lateFresh}. Завершено без зачёта ${t.failed}.">${parts.filter(([tone,n])=>n).map(([tone,n,late])=>`<span class="${tone}" style="flex:${n}">${late?`<i class="red" style="width:${100*late/n}%"></i>`:""}</span>`).join('')}</div>`:''}
     <div class="legend">${t.total?statuses.map(([key,tone])=>`<span><i class="dot ${tone}"></i>${statusLabels[key]} <b>${t[key]}</b></span>`).join(''):''}
+    ${t.late?`<span class="overdue-key"><i class="dot red"></i>Из активных просрочено <b>${t.late}</b></span>`:''}
     <span class="legend-end">${taskText(t.total)} ${button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))}</span></div></section>`;
 }
 function searchField(){
-  const hint=state.tab==='people'?'Поиск сотрудника':'Поиск курса';
+  const hint=state.tab==='people'?'Поиск сотрудника':'Поиск курса или программы';
   return `<div class="search">${icon('magnifier-outlined')}<input type="search" id="query" placeholder="${hint}" aria-label="${hint}" value="${esc(state.query)}"></div>`;
 }
-const filterNames={team:'Сотрудники',period:'Дата назначения',status:'Статус',dept:'Департамент',kind:'Тип обучения',source:'Тип назначения',signal:'Показатель'};
-function toolbar(){
-  const selected=Object.entries(state.filters).filter(([,v])=>v);
-  if(state.signal)selected.push(['signal',signals[state.signal]]);
-  const quick=(k,label)=>button('filter:'+k,label+chevron,'btn quick '+(state.filters[k]?'applied':''),`aria-haspopup="dialog"`);
-  return `<div class="toolbar">${searchField()}${button('filter:all',icon('adjustments-outlined')+'Фильтры'+(selected.length?` <b>${selected.length}</b>`:''),'btn filters-btn','aria-haspopup="dialog"')}
-    ${quick('team',state.filters.team?'Сотрудники':'Все сотрудники')}${quick('period','Дата назначения')}${quick('status','Статус')}</div>
-    ${selected.length?`<div class="tags">${selected.map(([k,v])=>button('clear:'+k,`${k==='signal'?'':filterNames[k]+' · '}${esc(v)} ${closeIcon}`,'tag blue',named(`Убрать условие «${filterNames[k]}»`))).join('')}${button('filter:all',icon('sg-plus')+'Фильтр','link')}${button('reset','Сбросить','link')}</div>`:''}`;
-}
+const filterNames={team:'Сотрудники',period:'Дата назначения',status:'Статус',dept:'Подразделения',kind:'Тип обучения',source:'Тип назначения',signal:'Показатель'};
 function tab(label,id,count){
   return button('tab:'+id,`${label}${count==null?'':` <span>${count}</span>`}`,state.tab===id?'active':'',`aria-pressed="${state.tab===id}"`);
 }
 const sortNames={roster:'По списку',name:'По алфавиту',due:'По сроку',late:'По просрочке',count:'По числу просрочек',done:'По числу зачётов'};
-function listTools(groups){
-  const byPeople=state.tab==='people';
-  return `<div class="list-tools"><div class="tabs" aria-label="Представление списка">${tab('Сотрудники','people',byPeople?groups.length:null)}${tab('Контент','content',!byPeople?groups.length:null)}</div>
-    <div class="tools">${button('sort',icon('arrow-up-down-outlined')+`<span>${sortNames[state.sort]}</span>`,'btn sort',named('Сортировка · '+sortNames[state.sort]))}
-    ${button('columns',icon('columns'),'btn columns',named('Настроить столбцы'))}</div></div>
-    ${state.query?`<div class="tags local"><span>В списке</span>${state.query?button('clearQuery',esc(state.query)+closeIcon,'tag blue',named('Очистить поиск')):''}</div>`:''}`;
-}
 function personLabel(p){
   return `<span class="identity">${avatar(p)}<span><b>${p.name}</b><small>${p.job}<span class="dept"> · ${p.dept}</span></small></span></span>`;
 }
 function courseLabel(c){
-  return `<span class="identity"><span class="cover ${c.type==='Программа'?'violet':'blue'}">${icon(c.type==='Программа'?'sg-blocks':'book-outlined')}</span><span><b>${c.name}</b><small>${c.type}</small></span></span>`;
+  return `<span class="identity"><img class="cover" src="assets/${coverFor(c)}" alt=""><span><b>${c.name}</b><small>${c.type}</small></span></span>`;
 }
 function expiry(a,withDay=false){
   if(!a)return '—';
   if(!a.due)return 'Без срока';
   const date=dateLabel(a.due);
   if(isLate(a))return `<span class="expired">${withDay?'Просрочено · ':''}${date}</span>`;
-  return date;
+  return isActive(a)&&a.until-firstDay<3*86400000?'<span class="warning">'+date+'</span>':date;
 }
 function courseStats(rows){
-  const scores=rows.map(a=>result(a).credit?.score).filter(x=>x!=null);
+  const scores=rows.map(a=>peerScore(result(a).credit)).filter(x=>x!=null);
   const ratings=rows.map(a=>a.rating).filter(x=>x!=null);
   const avg=(arr,digits)=> (arr.reduce((s,n)=>s+n,0)/arr.length).toFixed(digits).replace('.',',');
   return [scores.length?avg(scores,0)+'%':'Нет данных',ratings.length?avg(ratings,1)+' из 5':'Нет данных'];
@@ -100,22 +87,9 @@ function summaries(g){
   const s=stats;
   const [avg,rating]=courseStats(rows);
   const passed=`${s.done} из ${s.total}`;
-  const late=s.late?`<span class="tag red late">${icon('kit-clock-outlined')}${s.late}</span>`:'—';
+  const late=s.late?`<span class="tag red late">${s.late}</span>`:s.total?'—':'<span class="tag gray">0</span>';
   const data={dept:info.dept,total:s.total,done:s.done,active:s.active,late,due:s.next?expiry(s.next):s.active?'Без срока':'—',avg,rating,passed};
   return columnDefs().map(([k,label])=>`<span class="cell kpi c-${k} ${!state.columns.includes(k)?'hidden-col':''}"><small>${label}</small>${data[k]}</span>`).join('');
-}
-function nestedItem(a,byPeople){
-  const {shown,credit}=result(a);
-  const text=credit?'Зачтено':statusLabels[a.status];
-  const tone=credit?'green':isActive(a)&&a.status==='started'?'blue':'gray';
-  const value=shown?.score!=null?`<b>${scoreText(shown.score)}</b> · ${dateLabel(shown.date)}`:credit?dateLabel(credit.date):a.status==='started'?'Нет данных':'—';
-  const label=byPeople?a.course.name:a.person.name;
-  return `<div class="nested-row" data-id="${a.id}">
-    <div class="inner-name">${eligible(a)?check('a'+a.id,'Выбрать назначение · '+label,state.selected.includes('a'+a.id),selectedPeople()):'<span class="check-space"></span>'}
-    ${button('detail:'+a.id,byPeople?courseLabel(a.course):personLabel(a.person),'row-link')}</div>
-    <div class="status-pair">${tag(tone,text)}<span>${expiry(a,true)}</span></div>
-    <span class="result-value"><small>${credit?'Зачёт':shown?.score!=null?'Последний тест':'Результат'}</small>${value}</span>
-    ${button('detail:'+a.id,'Подробнее','link detail-link',named('Подробнее · '+label))}</div>`;
 }
 function groupRow(g){
   const person=state.tab==='people';
@@ -123,45 +97,33 @@ function groupRow(g){
   const open=state.open===id;
   const selected=state.selected.includes('p'+id);
   const [avg,rating]=courseStats(g.rows);
+  const first=person&&!g.rows.length;
+  const emptyRow=first?`<div class="first-course"><span>Пока нет назначений</span>${mayAssign&&preset!=='first-read'?button('firstCourse','Назначить первый курс','link'):''}</div>`:'';
   const secondary=!person?`<div class="course-info">Средний балл за зачёт · ${avg} <span>Рейтинг · ${rating}</span>${button('rules',icon('info'),'iconbtn',named('Расчёт балла и рейтинга'))}</div>`:'';
   return `<article class="compact-row ${open?'opened':''} ${selected?'selected':''}">
     <div class="row grid" data-row="${id}">
-    <div class="cell leading">${person?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):''}
+    <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):''}
     ${button('open:'+id,`${chevron}${person?personLabel(g.info):courseLabel(g.info)}`,'expand',`aria-expanded="${open}" aria-controls="group-${id}"`)}</div>
-    ${g.stats.total?summaries(g):`<span class="cancelled">Отменено · ${g.rows.length}</span>`}</div>
-    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?secondary+g.rows.map(a=>nestedItem(a,person)).join(''):''}</div>
+    ${first||g.stats.total?summaries(g):`<span class="cancelled">Отменено · ${g.rows.length}</span>`}</div>
+    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+secondary+vNested(g,person):''}</div>
   </article>`;
 }
 function columnDefs(){
-  return state.tab==='people'?[['dept','Департамент'],['total','Назначено'],['done','Зачтено'],['active','Активно'],['late','Просрочено'],['due','Ближайший срок']]:
+  return state.tab==='people'?[['dept','Подразделение'],['total','Назначено'],['done','Зачтено'],['active','Активно'],['late','Просрочено'],['due','Ближайший срок']]:
     [['passed','Зачтено'],['avg','Средний балл'],['rating','Рейтинг'],['late','Просрочено'],['due','Ближайший срок']];
 }
 function list(groups){
   const person=state.tab==='people';
   const cols=columnDefs().filter(([key])=>state.columns.includes(key));
-  const sizes={dept:'1.4fr',total:'100px',done:'88px',active:'88px',late:'116px',due:'140px',avg:'128px',rating:'100px',passed:'100px'};
+  const sizes={dept:'1.9fr',total:'88px',done:'78px',active:'72px',late:'100px',due:'135px',avg:'128px',rating:'100px',passed:'100px'};
   const widths=cols.map(([key])=>sizes[key]).join(' ');
   const title=(key,label)=>button('sort:'+key,label+(['name','due','count','done'].includes(key)&&state.sort===key?icon('arrow-up-down-outlined'):''),'sort-label');
   return `<div class="table ${person?'employees':'content'} ${state.columns.includes('dept')?'with-dept':''}" style="--sizes:${widths};--compact-sizes:${cols.filter(([key])=>key!=='dept').map(([key])=>sizes[key]).join(' ')}">
-    <div class="thead grid"><div class="leading">${person?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):''}
+    <div class="thead grid"><div class="leading">${person&&canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):''}
     ${title('name',person?'Сотрудник':'Название')}</div>
     ${cols.map(([k,label])=>`<span class="c-${k}">${['due','late','done','passed'].includes(k)?title(k==='late'?'count':k==='passed'?'done':k,label):label}</span>`).join('')}</div>
     ${groups.map(groupRow).join('')}</div>`;
 }
 function empty(title,message,action,label){
   return `<section class="empty-state"><h2>${title}</h2><p>${message}</p>${action?button(action,label,'btn primary'):''}</section>`;
-}
-function dashboard(){
-  const all=filtered();
-  const groups=grouped(all);
-  const loading=state.mode==='loading';
-  const error=state.mode==='error';
-  const top=`${navigation()}<div class="title-line"><h1 tabindex="-1">Обучение команды</h1>
-    ${button('trend',icon('kit-clock-rewind-outlined','history')+'Динамика','btn trend',named('Динамика обучения'))}</div>${toolbar()}`;
-  if(loading)return top+`<section class="empty-state" aria-busy="true"><h2>Загружаем данные команды</h2>${'<div class="skeleton"></div>'.repeat(4)}</section>`;
-  if(error)return top+empty('Не удалось загрузить обучение','Проверьте соединение и попробуйте ещё раз.','retry','Повторить');
-  const noPeriod=!assignments.some(inPeriod);
-  const none=noPeriod?empty('Нет назначений за период','Выберите другие даты назначения.','filter:period','Изменить период'):
-    empty('Ничего не найдено','Измените запрос или условия фильтрации.','reset','Сбросить фильтры');
-  return top+overview(summary(all))+`<section id="results">${listTools(groups)}${groups.length?list(groups):none}</section>`;
 }
