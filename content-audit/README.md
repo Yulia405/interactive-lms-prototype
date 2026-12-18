@@ -1,10 +1,19 @@
-# ИИ-аудитор в Skillaz AI
+# Skillaz AI для администратора
 
-[Открыть демо](https://yulia405.github.io/interactive-lms-prototype/content-audit/) · [Все 26 примеров и роли](https://yulia405.github.io/interactive-lms-prototype/content-audit/guide.html) · [Снимки экранов](https://yulia405.github.io/interactive-lms-prototype/content-audit/gallery.html)
+[Открыть демо](https://yulia405.github.io/interactive-lms-prototype/content-audit/) · [Все 32 примера и роли](https://yulia405.github.io/interactive-lms-prototype/content-audit/guide.html) · [Снимки экранов](https://yulia405.github.io/interactive-lms-prototype/content-audit/gallery.html)
 
 Кликабельный прототип для настольного браузера. Все данные демонстрационные. Ответы заданы в JavaScript, операции имитируются в текущей вкладке. Для проверки используйте вымышленные данные. Внешних запросов к LMS и ИИ нет.
 
-## Что проверить
+## Помощь по системе
+
+[Открыть справку](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=help#reset) или задать вопрос из отчёта. Нажмите на значок наушников или напишите вопрос в поле ввода. В этой версии есть 16 демонстрационных инструкций. Поиск работает локально по темам и формулировкам. Ответы не требуют доступа к рабочей базе знаний.
+
+1. [Настройка теста](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=helpAnswer#reset). Нажмите «Показать шаги» и «Открыть раздел». В предпросмотре раздела можно посмотреть пример настроек. Сами значения не меняются.
+2. [Уточнение](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=helpClarify#reset). На вопрос «Как назначить?» выберите курс или план адаптации.
+3. [Ограниченный доступ](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=helpLimited#reset). Вместо перехода в закрытый раздел показано пояснение. [Нет инструкции](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=helpEmpty#reset). Уточните запрос или выберите другую тему.
+4. В отчёте отметьте правку и задайте вопрос «Как создать курс?». Нажмите «В отчёт». Выбор и черновик сохранятся.
+
+## Проверить материалы
 
 1. В редакторе откройте «Проверить материалы» → «Найди устаревшие данные». Допишите «сроке хранения заказа. Его сократили с 7 до 5 дней». Отключите архив через «Изменить», запустите проверку, закройте и снова откройте панель.
 2. [Уточнение](https://yulia405.github.io/interactive-lms-prototype/content-audit/index.html?demo=ready#reset). Ответьте «Нет». Текст про акцию должен сохранить 7 дней. Любой ответ меняет только предложение.
@@ -22,4 +31,4 @@
 
 ## Запуск
 
-Откройте `index.html` через статический веб-сервер. Зависимости и ключи API не требуются. Модель и демоданные находятся в `model.js`, представления в `ui.js`, обработчики в `actions.js`, оформление в `style.css`. Лицензия Inter находится в `assets/OFL.txt`.
+Откройте `index.html` через статический веб-сервер. Зависимости и ключи API не требуются. Модель и демоданные находятся в `model.js`, представления в `ui.js`, обработчики в `actions.js`, справка в `help.js` и `topics.js`, оформление в `style.css`. Лицензия Inter находится в `assets/OFL.txt`.

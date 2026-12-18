@@ -6,7 +6,7 @@ function pos(){return $('.scroll')?.scrollTop||0}
 function keep(focus=''){render(pos(),focus)}
 function toggle(list,id,value){return value?unique([...list,id]):list.filter(x=>x!==id)}
 function conversation(){
- draft='';group=canAudit?'audit':'';job=fresh();editId=null;editValue='';returnFromHistory=false;source=null;to('welcome')
+ context=null;shell();draft='';group=canAudit?'audit':'';job=fresh();editId=null;editValue='';returnFromHistory=false;source=null;to('welcome')
 }
 function input(t){draft=t;render(pos(),'#message')}
 function journalOpen(){previous=screen==='history'||screen==='source'?'welcome':screen;to('history')}
@@ -21,6 +21,7 @@ function setAnswer(value){
 function inform(q,reply){job={...fresh('info',q),reply};to('chat')}
 function send(){
  const q=draft.trim();if(!q)return;
+ if(systemHelp.handle(q))return systemHelp.open(q);
  draft='';returnFromHistory=false;
  const t=q.toLowerCase(),auditQuery=/аудит|прове[рь]|истори|устар|срок|правильн|ключ|отчёт|сверь|ответы/.test(t);
  if(!canAudit)return inform(q,auditQuery?'Проверка материалов, история операций и ответы к тестам доступны только с соответствующими правами в редакторе.':'Для поиска материалов выберите «Найти материалы» в новом чате.');
@@ -66,10 +67,12 @@ function action(raw){
   return
  }
  if(a==='new')return conversation();
- if(a==='toggleGroup'){if(k==='audit'&&!canAudit)return;group=group===k?'':k;render();$('.prompt [aria-expanded="true"]')?.parentNode.scrollIntoView({block:'nearest'});return}
+ if(a==='help')return systemHelp.actions(k,arg);
+ if(a==='toggleGroup'){if(['audit','help'].includes(k)&&!canAudit)return;group=group===k?'':k;render();$('.prompt [aria-expanded="true"]')?.parentNode.scrollIntoView({block:'nearest'});return}
+ if(a==='command'&&k==='help'&&!canAudit)return;
  if(a==='command'&&k!=='audit')return input(k==='find'&&arg==='0'?'Найди материал по ':groups[k][1][+arg]+' ');
  if(a==='send')return send();
- if(a==='lesson'){if(off)return;panelOpen=true;source={id:'lesson'+k,from:screen==='source'?'welcome':screen,pos:position};return to('source')}
+ if(a==='lesson'){if(off)return;if(systemHelp.isHelp())systemHelp.actions('exit');panelOpen=true;source={id:'lesson'+k,from:screen==='source'?'welcome':screen,pos:position};return to('source')}
  if(a==='backSource')return to(source.from,source.pos);
  if(!canAudit)return;
  switch(a){
@@ -133,7 +136,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.target.id==='message'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
- if(e.key==='Escape'&&panelOpen){if(editId!==null&&screen==='report')action('cancelEdit');else action('close')}
+ if(e.key==='Escape'&&panelOpen){if(editId!==null&&screen==='report')action('cancelEdit');else if(systemHelp.isHelp())action('help:exit');else action('close')}
 });
 window.addEventListener('pagehide',()=>{if(panelOpen)scrollPos=pos();save()});
 setInterval(()=>{

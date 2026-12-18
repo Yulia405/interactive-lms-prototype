@@ -15,7 +15,7 @@ const findings=[
  {level:'Рекомендация',tone:'',title:'Абзац повторяется в двух уроках',quote:'Сверьте номер заказа и дату покупки в электронном чеке.',why:'Один и тот же шаг описан в обоих уроках. При обновлении инструкции тексты могут разойтись.',fix:'Оставьте инструкцию в первом уроке, во втором дайте ссылку на неё.',links:['Проверка покупки','Оформление возврата']}
 ];
 const scenarios={
- entry:'Методолог в редакторе',scope:'Область поиска',ready:'Вопрос об акциях',report:'Отчёт по фрагментам',confirm:'Подтверждение двух правок',done:'Итог применения',history:'История операций',undo:'Проверка перед отменой',partialUndo:'Частичная отмена',course:'Проверка курса',issues:'Три замечания',test:'Сверка теста с уроками',home:'Методолог на главной',employee:'Сотрудник без права аудита',noKey:'Нет доступа к ключам теста',off:'Модуль отключён',read:'Скрытые связи и архив',changed:'Версия статьи изменилась',links:'Изменились связи статьи',denied:'Пропало право изменения',lost:'Пропало право чтения',empty:'Совпадений нет',partial:'Частичная проверка',error:'Ошибка запуска',long:'30 предложений',allUndo:'Полная отмена'
+ entry:'Методолог в редакторе',help:'Быстрые вопросы',helpAnswer:'Ответ о настройке теста',helpSteps:'Пошаговая инструкция',helpClarify:'Уточнение вопроса',helpEmpty:'Нет инструкции',helpLimited:'Ограниченный доступ',scope:'Область поиска',ready:'Вопрос об акциях',report:'Отчёт по фрагментам',confirm:'Подтверждение двух правок',done:'Итог применения',history:'История операций',undo:'Проверка перед отменой',partialUndo:'Частичная отмена',course:'Проверка курса',issues:'Три замечания',test:'Сверка теста с уроками',home:'Методолог на главной',employee:'Сотрудник без права аудита',noKey:'Нет доступа к ключам теста',off:'Модуль отключён',read:'Скрытые связи и архив',changed:'Версия статьи изменилась',links:'Изменились связи статьи',denied:'Пропало право изменения',lost:'Пропало право чтения',empty:'Совпадений нет',partial:'Частичная проверка',error:'Ошибка запуска',long:'30 предложений',allUndo:'Полная отмена'
 };
 const demo=new URLSearchParams(location.search).get('demo')||'entry';
 const employee=demo==='employee', home=employee||demo==='home', keyAllowed=demo!=='noKey'&&!employee, off=demo==='off';
@@ -105,6 +105,18 @@ function rollback(){
 }
 function preset(){
  if(['entry','employee','home','off'].includes(demo))return;
+ if(demo.startsWith('help')){
+  group='help';
+  const examples={
+   helpAnswer:{q:'Где настроить количество попыток теста?',id:'quiz'},
+   helpSteps:{q:'Как назначить план адаптации?',id:'plan',open:true},
+   helpClarify:{q:'Как назначить?',prompt:'Что вы хотите назначить?',ids:['assign','plan']},
+   helpEmpty:{q:'Как изменить логотип компании?'},
+   helpLimited:{q:'Как назначить план адаптации?',id:'plan'}
+  };
+  if(Object.hasOwn(examples,demo)){screen='help';context={from:'welcome',position:0,draft:'',turns:[examples[demo]],target:null}}
+  return
+ }
  screen='chat';job.scope.archive=demo==='scope'||demo==='read';job.mode=demo;
  if(['course','issues','test','noKey'].includes(demo)){job=fresh(demo==='test'?'test':'course',demo==='test'?'Сверь тест с уроками':'Проверь этот курс');if(demo==='course')return}
  if(demo==='scope'||demo==='error')return;
@@ -118,6 +130,5 @@ function preset(){
  if(['undo','partialUndo','allUndo'].includes(demo)){screen='undo';returnFromHistory=true}
  if(demo==='partialUndo'){rollback();screen='rolled'}
 }
-if(!location.pathname.endsWith('guide.html')&&!restore())preset();
+if(document.getElementById('panel')&&!restore())preset();
 if(location.hash==='#reset')history.replaceState(null,'',location.pathname+location.search);
-

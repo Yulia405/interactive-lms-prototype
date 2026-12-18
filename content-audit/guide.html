@@ -1,5 +1,6 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Примеры проверки материалов</title><link rel="stylesheet" href="style.css"></head><body>
-<main class="guide col"><div class="stack"><div class="sub">Skillgrid Studio · Демонстрационный прототип</div><h1>Проверить материалы</h1><p>Откройте любой пример. Проверки, изменения и отмена выполняются на демоданных. Ссылка на пример открывает его с начала.</p><a href="gallery.html">Посмотреть снимки основных экранов</a></div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Skillaz AI для администратора</title><link rel="stylesheet" href="style.css?v=2"></head><body>
+<main class="guide col"><div class="stack"><div class="sub">Skillgrid Studio · Демонстрационный прототип</div><h1>Skillaz AI для администратора</h1><p>Откройте любой пример. Проверки, изменения и отмена выполняются на демоданных. Ссылка на пример открывает его с начала.</p><a href="gallery.html">Посмотреть снимки основных экранов</a></div>
+<section class="stack"><h2>Помощь по системе</h2><p>Откройте группу и выберите вопрос или напишите «Как настроить попытки теста?». Отправьте сообщение, раскройте шаги и откройте раздел. Для возврата к незавершённой проверке используйте стрелку вверху панели.</p><p class="sub">Справка работает на демонстрационных примерах. Настройки не изменяются.</p><nav id="help"></nav></section>
 <section class="stack"><h2>Срок хранения заказа</h2><p>Откройте «Найди устаревшие данные» и допишите запрос.</p>
 <p class="note">сроке хранения заказа. Его сократили с 7 до 5 дней</p>
 <p>Нажмите «Изменить», отключите архив и запустите проверку. Ответьте «Нет» про акцию. В отчёте выберите все доступные правки и отдельно отметьте общую статью. Во второй карточке измените текст на «Заберите заказ в течение 5 дней». Сохраните формулировку и перейдите к подтверждению.</p>
@@ -7,9 +8,9 @@
 <section class="stack"><h2>Курс и тест</h2><p>В редакторе откройте Skillaz AI и выберите «Проверь этот курс». Из отчёта можно перейти к цитатам из уроков и теста. Проверка курса не изменяет материалы.</p><nav id="second"></nav></section>
 <section class="stack"><h2>Права, пропуски и другие состояния</h2><nav id="more"></nav></section>
 <p class="sub">Примеры открываются в светлой теме для настольного компьютера. Чтобы начать новый разговор, нажмите значок с плюсом в шапке панели. Операции сохраняются в истории текущего примера во вкладке.</p></main>
-<script src="model.js"></script><script>
+<script src="model.js?v=2"></script><script>
 for(const [id,title] of Object.entries(scenarios)){
- const parent=['entry','scope','ready','report','confirm','done','history','undo','partialUndo'].includes(id)?'main':['course','issues','test'].includes(id)?'second':'more';
+ const parent=id.startsWith('help')?'help':['entry','scope','ready','report','confirm','done','history','undo','partialUndo'].includes(id)?'main':['course','issues','test'].includes(id)?'second':'more';
  const a=document.createElement('a');a.textContent=title;a.href='index.html?demo='+id+'#reset';document.getElementById(parent).append(a)
 }
 </script></body></html>

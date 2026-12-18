@@ -1,7 +1,7 @@
 'use strict';
 const $=q=>document.querySelector(q);
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const assets={new:'72ba1c5979634849',close:'b17462a8f05fff3a',compass:'b906f8a0500e9c2a',down:'4138f416e33f78b1',find:'b02eeb9ee649fdc3',up:'869cba3fff30ef12',learn:'f03904b699de3f28',send:'51d1134232fd3b74',audit:'d6f833954c53eb30',text:'7ad32de28576f257',right:'e6fa53c45bd380d1',copy:'432b5b9e6361918c',like:'6e11b78cc4bac454',dislike:'1862a26720ab9fde',bell:'0ac0a79b88981a62',ai:'c0ee132904bd635e',smallDown:'1f8bac659257aaee',search:'ccdecf5339794bcb',slim:'762f1972a128ec87',people:'bdd39aec7d7e17f0',company:'46a5e52466954512',chart:'a153bbead0cae5f7',career:'6f2400f9987e69b9',mentor:'33583604ebfd30ee',trophy:'c6c35de37be4b3a2',folder:'58117891420f0ded',external:'d2a97d7fa12a6c2b',support:'443c26c7a72eef86',star:'b701c9a4993bedd3'};
+const assets={help:'443c26c7a72eef86',new:'72ba1c5979634849',close:'b17462a8f05fff3a',compass:'b906f8a0500e9c2a',down:'4138f416e33f78b1',find:'b02eeb9ee649fdc3',up:'869cba3fff30ef12',learn:'f03904b699de3f28',send:'51d1134232fd3b74',audit:'d6f833954c53eb30',text:'7ad32de28576f257',right:'e6fa53c45bd380d1',copy:'432b5b9e6361918c',like:'6e11b78cc4bac454',dislike:'1862a26720ab9fde',bell:'0ac0a79b88981a62',ai:'c0ee132904bd635e',smallDown:'1f8bac659257aaee',search:'ccdecf5339794bcb',slim:'762f1972a128ec87',people:'bdd39aec7d7e17f0',company:'46a5e52466954512',chart:'a153bbead0cae5f7',career:'6f2400f9987e69b9',mentor:'33583604ebfd30ee',trophy:'c6c35de37be4b3a2',folder:'58117891420f0ded',external:'d2a97d7fa12a6c2b',support:'443c26c7a72eef86',star:'b701c9a4993bedd3'};
 const icon=(name,size='')=>`<i aria-hidden="true" class="ico ${size}" style="--mask:url('assets/${assets[name]||name}.svg')"></i>`;
 const button=(act,txt,cls='btn',attrs='')=>`<button type="button" class="${cls}" data-act="${act}" ${attrs}>${txt}</button>`;
 const tool=(act,label,img,cls='')=>button(act,icon(img,'s'),'square '+cls,`title="${label}" aria-label="${label}"`);
@@ -17,15 +17,15 @@ const visual=i=>`<span class="visual">${icon(i)}</span>`;
 const docLink=(id,name)=>button('source:'+id,esc(name),'source');
 const shellMenus=[['people','Моя команда'],['company','Моя компания'],['audit','Заявки и запросы'],['chart','Эффективность'],['learn','Обучение'],['career','Карьера'],['mentor','Наставничество'],['trophy','Оценка'],['folder','Другое'],['external','Внешние ссылки']];
 function shell(){
- const menus=home?shellMenus:[['people','Пользователи'],['company','Организация'],['learn','Обучение'],['folder','Курсы'],['audit','Статьи'],['trophy','Тесты'],['chart','Отчёты'],['external','Внешние ссылки']];
+ const menus=context?.target&&['plan','planIssue','stages','deadline','template'].includes(context.target)?[['people','Пользователи'],['company','Организация'],['learn','Обучение'],['compass','Адаптация'],['folder','Курсы'],['trophy','Тесты'],['chart','Отчёты']]:home?shellMenus:[['people','Пользователи'],['company','Организация'],['learn','Обучение'],['folder','Курсы'],['audit','Статьи'],['trophy','Тесты'],['chart','Отчёты'],['external','Внешние ссылки']];
  $('#shell').innerHTML=`<div class="sidebar">
  <div class="logo"><img alt="" src="assets/af6348a1deb73e0f.svg"><img alt="Skillaz" src="assets/a3e17deef60b0375.svg"></div>
  <div class="navsearch row between"><span>${icon('search','s')}Поиск по меню</span>${icon('slim')}</div>
- ${menus.map(([i,t],j)=>`<div class="navitem ${!home&&j===3?'nested active':!home&&[4,5].includes(j)?'nested':''}">${icon(i)}${t}${!home&&j>=3&&j<=5||home&&!j?'':icon(!home&&j===2?'up':'smallDown','s')}</div>`).join('')}
+ ${menus.map(([i,t],j)=>`<div class="navitem ${(!home||context?.target)&&j===(context?.target==='quiz'?5:3)?'nested active':!home&&[3,4,5].includes(j)?'nested':''}">${icon(i)}${t}${!home&&j>=3&&j<=5||home&&!j?'':icon(!home&&j===2?'up':'smallDown','s')}</div>`).join('')}
  <div class="support"><div class="navitem">${icon('support')}Поддержка</div></div></div>
  <header class="apphead">${off?'':button('toggle',icon('ai','s')+'Skillaz AI','tap special','aria-controls="panel"')}<span class="square bell sub">${icon('bell','s')}</span>
  <div class="row profile"><img src="assets/avatar-female.png" alt="" class="person">Анна Орлова ${icon('smallDown','s soft')}</div></header>
- <div class="canvas">${home?employeeHome():courseEditor()}</div>`;
+ <div class="canvas">${context?.target?systemHelp.destination():home?employeeHome():courseEditor()}</div>`;
 }
 function employeeHome(){
  const tiles=[['compass','План адаптации','Пройти тест на знание регламента информационной безопасности'],['learn','Курс','Корпоративная культура. Как её не испортить и построить'],['star','Оценка','Пульс команды. Квартальная оценка']];
@@ -42,20 +42,22 @@ function courseEditor(){
  <div class="group">${lessons.map(([t,k,id,i],j)=>button('lesson:'+id,`${visual(i)}<span class="compact grow"><span class="sub">${j===3?'Тест · 5 вопросов':'Урок '+(j+1)+' · '+k}</span><h3>${t}</h3></span>${icon('right')}`,'lesson row full')).join('')}</div></div></div>`
 }
 const groups={
+ help:['Помощь по системе',systemHelp.titles(systemHelp.suggested)],
  audit:['Проверить материалы',['Найди устаревшие данные',editor?'Проверь этот курс':'Проверь курс','Сверь тест с уроками','Покажи историю проверок']],
  compass:['Разобраться с адаптацией',['Покажи мой план адаптации','Что мне сделать сегодня?']],
  find:['Найти материалы',['Найди материал по описанию','Найди инструкцию','Найди обучение','Собери материалы по теме']],
  learn:['Помочь с обучением и развитием',['Какие курсы мне назначены?','Подбери обучение по теме']]
 };
 function welcome(){
- const names=['compass','find','learn'];if(canAudit)editor?names.unshift('audit'):names.push('audit');
+ const names=['compass','find','learn'];if(canAudit)editor?names.unshift('audit','help'):names.push('audit','help');
  return `<div class="col welcome-wrap"><div class="block intro"><img src="assets/60f27b7434d831b3.svg" alt=""><h2>Чем помочь?</h2><p class="sub">Напишите свой вопрос или выберите<br>действие ниже</p></div><div class="stack">${names.map(k=>{
  const [title,list]=groups[k],open=group===k;
  return `<div class="group prompt">${button('toggleGroup:'+k,`${icon(k)}<span class="grow">${title}</span>${icon(open?'up':'down')}`,'fold row',`aria-expanded="${open}"`)}${open?`<div class="chips">${list.map((v,i)=>chip('command:'+k+':'+i,v)).join('')}</div>`:''}</div>`
  }).join('')}</div></div>`
 }
 function composer(){
- return `<div class="composer"><div class="row message"><textarea id="message" rows="1" maxlength="2000" placeholder="Написать сообщение" aria-label="Написать сообщение">${esc(draft)}</textarea>${button('send',icon('send','s'),'btn small','aria-label="Отправить" '+(draft.trim()?'':'hidden'))}</div></div>`
+ const hint=systemHelp.isHelp()||screen==='welcome'&&group==='help'?'Задайте вопрос о работе в LMS':'Написать сообщение';
+ return `<div class="composer"><div class="row message"><textarea id="message" rows="1" maxlength="2000" placeholder="${hint}" aria-label="Написать сообщение">${esc(draft)}</textarea>${button('send',icon('send','s'),'btn small','aria-label="Отправить" '+(draft.trim()?'':'hidden'))}</div></div>`
 }
 const yesno=()=>`<div class="block"><p>${QUESTION}</p><div class="chips">${[['yes','Да'],['no','Нет'],['later','Уточню позже']].map(([k,t])=>chip('answer:'+k,t,job.answer===k)).join('')}</div>${job.answer?`<p class="sub">${({no:'Исключение. Для заказов по акции останется 7 дней.',yes:'Предложу 5 дней и для акций. Выберите правку вручную.',later:'Оставлю вопрос открытым. Остальные правки можно применить.'})[job.answer]}</p>`:''}</div>`;
 const status=j=>({queued:'В очереди',running:'Идёт проверка',ready:j.mode==='partial'?'Проверено частично':'Готово',applied:j.applied.length?'Правки применены':'Нет изменений',undone:j.undone.length===rollbackCount(j)?'Отменено':'Отменено частично'}[j.state]);
@@ -195,6 +197,7 @@ function sourceView(){
 }
 function view(){
  switch(screen){
+ case 'help':return systemHelp.view();
  case 'welcome':return ['',welcome(),''];
  case 'history':return [heading('История проверок','exitHistory','Назад'),journal(),''];
  case 'choose':return [heading('Выберите курс','new','Назад'),`<div class="stack">${courseSearch(true)}</div>`,''];
@@ -214,11 +217,10 @@ function resizeInput(){
 function render(pos=0,focus=''){
  const panel=$('#panel');panel.hidden=!panelOpen;$('#shell [data-act="toggle"]')?.setAttribute('aria-expanded',String(panelOpen));if(!panelOpen){panel.innerHTML='';save();return}
  const [before,body,after]=view();
- panel.innerHTML=`<div class="head"><h3>Skillaz AI</h3>${tool('new','Новый чат','new')}${tool('close','Закрыть','close')}</div>
+ panel.innerHTML=`<div class="head"><h3>Skillaz AI</h3>${canAudit&&screen!=='welcome'&&!systemHelp.isHelp()&&!context?tool('help:open','Помощь по системе','support'):''}${tool('new','Новый чат','new')}${tool('close','Закрыть','close')}</div>
  ${before}<div class="scroll ${screen==='welcome'?'welcome':''}"><div class="${screen==='welcome'?'col welcome-wrap':'sections'}">${body}</div></div>
  ${after}${composer()}`;
  resizeInput();const box=$('.scroll');box.scrollTop=pos;
  if(focus){const el=$(focus);if(el){el.focus({preventScroll:true});el.setSelectionRange?.(el.value.length,el.value.length);el.scrollIntoView({block:'nearest'})}}
  scrollPos=box.scrollTop;save()
 }
-
