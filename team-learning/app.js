@@ -10,7 +10,7 @@ const state={
   signal:Object.hasOwn(signals,params.get('signal'))?params.get('signal'):'',query:preset==='none'?'Бенедиктов':'',open:params.has('open')?Number(params.get('open')):null,
   mode:preset,sort:params.get('signal')==='late'?'late':params.get('signal')==='soon'?'due':'roster',selected:[],detail:null,
   columns:['dept','total','done','active','late','due','passed','avg','rating'],
-  attention:false,material:null,departments:[],range:null,
+  attention:false,material:null,departments:[],range:null,programCourseId:null,
   structure:['structure','reset'].includes(preset)||params.has('structure')
 };
 if(preset==='structure'){state.filters.period='Последние 7 дней';state.filters.status=statusLabels.started}
@@ -125,22 +125,46 @@ function resetRows(){
   state.open=null;
   state.selected=[];
 }
+function detailAssignment(){
+  const assignment=byId(state.detail);
+  return state.programCourseId===null?assignment:programCourse(assignment,state.programCourseId);
+}
 function route(){
   const target=new URLSearchParams(location.hash.slice(1));
   state.detail=target.get('assignment');
+  state.programCourseId=target.get('course');
   state.material=target.get('item')!==null?Number(target.get('item')):null;
   state.attention=target.get('attention')==='1';
+  const pos=history.state;
+  const previous=pos?.programRow;
+  const restore=previous&&previous.assignment===state.detail&&state.programCourseId===null;
+  if(restore){
+    state.material=previous.material;
+    state.attention=previous.attention;
+  }
   if($('#modal').open)$('#modal').close();
   refresh();
-  const pos=history.state;
   if(state.detail&&target.has('history')&&$(actionSel('history')))openHistory($(actionSel('history')),Number(target.get('history'))||0);
-  if(state.detail){
+  if(restore){
+    window.scrollTo(0,previous.scroll);
+    const link=$(actionSel(previous.action));
+    link?.focus({preventScroll:true});
+    link?.scrollIntoView({block:'nearest'});
+  }else if(state.detail){
     window.scrollTo(0,0);
     $('#main h1')?.focus({preventScroll:true});
   }else{
     window.scrollTo(0,pos?.scroll||0);
     if(pos?.from)$(pos.from)?.focus({preventScroll:true});
   }
+}
+function toProgramCourse(id,el){
+  if(state.programCourseId!==null||!programCourse(byId(state.detail),id))return;
+  const programRow={assignment:state.detail,attention:state.attention,material:state.material,scroll:window.scrollY,action:el.dataset.action};
+  history.replaceState({...history.state,programRow},'',location.href);
+  const target=new URLSearchParams({assignment:state.detail,course:id});
+  history.pushState({detail:true},'','#'+target);
+  route();
 }
 function toDetail(id,el){
   const from=`[data-id="${id}"] .${el.classList.contains('row-link')?'row-link':'detail-link'}`;
@@ -289,8 +313,13 @@ document.addEventListener('click',e=>{
       }
       return;
     case 'detail':toDetail(value,el);return;
+    case 'programCourse':toProgramCourse(value,el);return;
     case 'back':
       if(history.state?.detail)history.back();
+      else if(state.programCourseId!==null&&byId(state.detail)?.program){
+        history.replaceState(null,'','#assignment='+encodeURIComponent(state.detail));
+        route();
+      }
       else {history.replaceState(null,'',location.pathname+location.search);reset();state.tab='people';route()}
       return;
     case 'show':state.attention=value==='attention';state.material=null;break;

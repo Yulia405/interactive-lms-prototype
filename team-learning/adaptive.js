@@ -122,8 +122,8 @@ function dashboard(){
   return top+overview(summary(all))+`<section id="results">${listTools(groups)}${state.tab==='content'&&groups.some(g=>g.info.type==='Программа')?`<div class="content-note">${icon('info')}<span>Курсы программы видны в её составе. В этот список курс попадает, только если его назначили ещё и отдельно.</span></div>`:''}${groups.length?list(groups):none}</section>`;
 }
 function detailView(){
-  const a=assignments.find(item=>item.id===state.detail);
-  const back=button('back',icon('sg-arrow-left')+'Обучение команды','back link');
+  const a=detailAssignment();
+  const back=detailBack(a,true);
   if(!a)return back+empty('Нет доступа к назначению','Проверьте, что сотрудник входит в вашу команду.','back','К списку');
   const {last,credit}=result(a);
   const materials=courseItems(a);
@@ -132,12 +132,12 @@ function detailView(){
   const attention=materials.filter(m=>m.bad||(!m.optional&&!m.done&&accountable(a)));
   const visible=state.attention?attention:materials;
   const groups=[...new Set(visible.map(m=>m.section))];
-  const deadline=a.due?(isLate(a)?tag('red',`Просрочено · ${dateLabel(a.due)}, 18:00`):`Срок до ${dateLabel(a.due)}, 18:00`):'Без срока';
+  const deadline=a.parent&&a.due?'Дедлайн программы '+titleForDate(a.due):a.due?(isLate(a)?tag('red',`Просрочено · ${dateLabel(a.due)}, 18:00`):`Срок до ${dateLabel(a.due)}, 18:00`):'Без срока';
   const materialList=groups.map(title=>`<section class="material-group">${title?`<h3>${title}</h3>`:''}${visible.filter(m=>m.section===title).map(m=>materialRow(m,materials.indexOf(m),a)).join('')}</section>`).join('');
   const other=a.related&&byId(a.related);
   const related=other?`<div class="assignment-switch"><div><b>Назначено ${dateLabel(a.assigned)}</b> ${tag(credit?'green':'blue',credit?'Зачтено':statusLabels[a.status])}</div>${button('detail:'+other.id,(a.id===recent.id?'Прошлое назначение':'Новое назначение')+' · '+dateLabel(other.assigned),'link')}</div>`:'';
   return `<div class="return-line">${back}${eligible(a)&&canRemind?button('nudge',icon('bell-outlined')+'Напомнить','btn'):''}</div>
-    <div class="detail-title"><h1 tabindex="-1">${a.course.name}</h1>${tag('gray',a.course.type)}</div>
+    <div class="detail-title"><h1 tabindex="-1">${a.course.name}</h1>${tag('gray',a.course.type)}</div>${programContext(a)}
     <div class="who">${personLabel(a.person)}<div class="who-actions"><div class="due">${deadline}</div>${a.attempts.length&&!a.program?button('history',icon('kit-clock-rewind-outlined')+'История прохождений · '+a.attempts.length,'btn history-open','aria-haspopup="dialog"'):''}</div></div>
     ${related}${historyCards(a,done,required.length)}
     ${a.program&&a.course.id===2?`<p class="preserved">${icon('info')}<span>«Работа с возражениями» входит в эту программу.${assignments.some(x=>x.person===a.person&&x.course.id===0&&accountable(x))?' У сотрудника есть и отдельное назначение курса. '+button('detail:'+a.person.id+'-0','Открыть отдельное назначение','link'):''}</span></p>`:''}
@@ -145,7 +145,7 @@ function detailView(){
     <div class="materials-heading"><h2>${a.program?'Состав программы':'Материалы курса'}</h2><span>${last?'Прохождение от '+dateLabel(last.date):'Прохождение не начато'}</span></div>
     <div class="tabs material-tabs">${button('show:all',(a.program?'Все курсы':'Все материалы')+` <span>${materials.length}</span>`,!state.attention?'active':'',`aria-pressed="${!state.attention}"`)}
     ${button('show:attention',`Требуют внимания <span>${attention.length}</span>`,state.attention?'active':'',`aria-pressed="${state.attention}"`)}</div>
-    ${visible.length?`<div class="materials"><div class="material-grid material-thead"><span>Название и тип</span><span>Статус</span><span>Последний результат</span><span>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</span><span>Попытки</span></div>${materialList}</div>`:
+    ${visible.length?`<div class="materials${a.program?' program-courses':''}"><div class="material-grid material-thead"><span>Название и тип</span><span>Статус</span><span>Последний результат</span><span>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</span><span>Попытки</span></div>${materialList}</div>`:
       empty('Всё в порядке','Материалов, требующих внимания, нет.','show:all','Показать все')}
     <p class="footnote">Прогресс учитывает завершённые обязательные ${a.program?'курсы':'материалы'}. ${changedRules(a)?'Лучший балл выбран среди попыток с одинаковыми правилами оценки. В истории сохранены баллы по обеим шкалам.':a.attempts.length>1?'Лучший балл и число попыток теста показаны за всё время.':'При одной попытке лучший балл отдельно не повторяется.'}</p>`;
 }

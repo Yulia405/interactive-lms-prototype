@@ -19,6 +19,14 @@ function historyCards(a,done,total){
   cards.push(scorecard(a.program?'Прогресс по курсам':'Прогресс по материалам',`${done} из ${total}`,`<span class="meter"><span style="width:${100*done/total}%"></span></span>`));
   return `<section class="scores ${repeated?'repeated':''}" aria-label="Результаты прохождения">${cards.join('')}</section>`;
 }
+function programContext(a){
+  return a.parent?`<small class="program-context">В программе «${esc(a.parent.course.name)}»</small>`:'';
+}
+function detailBack(a,compact=false){
+  const toProgram=a?.parent||(state.programCourseId!==null&&byId(state.detail)?.program);
+  const title=toProgram?'К программе':compact?'Обучение команды':'Назад';
+  return button('back',icon('sg-arrow-left')+title,compact?'back link':'back');
+}
 function materialRow(m,index,a){
   const tone=m.bad?(a.status==='failed'?'neutral':'red'):m.done?'green':m.status==='В работе'?'blue':'gray';
   const symbols={'Видео':'ds-play','Файл':'attachment','Тест':'task','Задание':'task','SCORM':'sg-blocks','Анонимный опрос':'task','Курс':'book-outlined'};
@@ -41,13 +49,14 @@ function materialRow(m,index,a){
       <div class="last-score"><small>Последний результат</small><span class="${m.bad&&a.status!=='failed'?'expired':''}">${latest}</span>${m.bad&&m.date?`<span class="sub">${dateLabel(m.date)}</span>`:''}</div>
       <div class="best-score ${!showBest?'desktop-only':''}"><small>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</small>${showBest?`<b>${m.best}</b><span class="sub">${dateLabel(m.dateOfBest)}</span>`:'—'}</div>
       <div class="tries ${!m.count?'desktop-only':''}"><small>Попытки</small>${attempts}</div>
+      ${a.program?button('programCourse:'+m.courseId,'Подробнее','link detail-link program-course-link',named('Подробнее · '+m.name)):''}
       ${details.length?button('material:'+index,chevron,'iconbtn fold '+(open?'up':''),named((open?'Скрыть сведения · ':'Сведения · ')+m.name)+` aria-expanded="${open}"`):''}
     </div>
     ${open?`<div class="extra">${details.map(s=>`<span>${s}</span>`).join('')}</div>`:''}</article>`;
 }
 function detailView(){
-  const a=assignments.find(item=>item.id===state.detail);
-  const back=button('back',icon('sg-arrow-left')+'Назад','back');
+  const a=detailAssignment();
+  const back=detailBack(a);
   if(!a)return '<div class="return-line">'+back+'</div>'+vEmpty('access');
   const {last,credit}=result(a);
   const materials=courseItems(a);
@@ -56,12 +65,13 @@ function detailView(){
   const attention=materials.filter(m=>m.bad||(!m.optional&&!m.done&&accountable(a)));
   const visible=state.attention?attention:materials;
   const groups=[...new Set(visible.map(m=>m.section))];
-  const deadline=vDeadline(a);
+  const deadline=a.parent&&a.due?'Дедлайн программы '+titleForDate(a.due):vDeadline(a);
   const reminder=eligible(a)&&canRemind?button('nudge',icon('bell-outlined')+'Напомнить','btn '+(isLate(a)?'primary':'secondary')):'';
   const attempts=!a.program?button('history',icon('kit-clock-rewind-outlined')+'История прохождений <span class="postfix">'+a.attempts.length+'</span>','btn history-open','aria-haspopup="dialog"'):'';
   const type='<div class="type-info">'+icon(a.program?'sg-blocks':'graduation-hat')+a.course.type+'</div>';
-  const training=(a.program||a.course.id<10)&&!params.has('noCourse')?'<a class="link training-link" target="_blank" rel="noopener" href="course.html?id='+a.course.id+'" title="Открыть в новой вкладке">'+icon('link-outlined')+(a.program?'Открыть программу':'Открыть обучение')+'</a>':'';
-  const heading='<div class="detail-title"><h1 tabindex="-1">'+a.course.name+'</h1></div><div class="type-line">'+type+training+'</div>';
+  const target=a.parent?new URLSearchParams({assignment:a.parent.id,course:a.course.id}):new URLSearchParams({id:a.course.id});
+  const training=(a.parent||a.program||a.course.id<10)&&!params.has('noCourse')?'<a class="link training-link" target="_blank" rel="noopener" href="course.html?'+esc(target)+'" title="Открыть в новой вкладке">'+icon('link-outlined')+(a.program?'Открыть программу':'Открыть обучение')+'</a>':'';
+  const heading='<div class="detail-title"><h1 tabindex="-1">'+a.course.name+'</h1></div><div class="type-line">'+type+training+programContext(a)+'</div>';
   const materialList=groups.map(title=>`<section class="material-group">${title?`<h3>${title}</h3>`:''}${visible.filter(m=>m.section===title).map(m=>materialRow(m,materials.indexOf(m),a)).join('')}</section>`).join('');
   const other=a.related&&byId(a.related);
   const related=other?`<div class="assignment-switch"><div><b>Назначено ${dateLabel(a.assigned)}</b> ${tag(credit?'green':'blue',credit?'Зачтено':statusLabels[a.status])}</div>${button('detail:'+other.id,(a.id===recent.id?'Прошлое назначение':'Новое назначение')+' · '+dateLabel(other.assigned),'link')}</div>`:'';
@@ -73,7 +83,7 @@ function detailView(){
     <div class="materials-heading"><h2>${a.program?'Состав программы':'Материалы курса'}</h2><span>${last?'Прохождение от '+dateLabel(last.date):'Прохождение не начато'}</span></div>
     <div class="tabs material-tabs">${button('show:all',(a.program?'Все курсы':'Все материалы')+` <span>${materials.length}</span>`,!state.attention?'active':'',`aria-pressed="${!state.attention}"`)}
     ${button('show:attention',`Требуют внимания <span>${attention.length}</span>`,state.attention?'active':'',`aria-pressed="${state.attention}"`)}</div>
-    ${visible.length?`<div class="materials"><div class="material-grid material-thead"><span>Название и тип</span><span>Статус</span><span>Последний результат</span><span>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</span><span>Попытки</span></div>${materialList}</div>`:
+    ${visible.length?`<div class="materials${a.program?' program-courses':''}"><div class="material-grid material-thead"><span>Название и тип</span><span>Статус</span><span>Последний результат</span><span>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</span><span>Попытки</span></div>${materialList}</div>`:
       empty('Всё в порядке','Материалов, требующих внимания, нет.','show:all','Показать все')}
     <p class="footnote">Прогресс учитывает завершённые обязательные ${a.program?'курсы':'материалы'}. ${changedRules(a)?'Лучший балл выбран среди попыток с одинаковыми правилами оценки. В истории сохранены баллы по обеим шкалам.':a.attempts.length>1?'Лучший балл и число попыток теста показаны за всё время.':'При одной попытке лучший балл отдельно не повторяется.'}</p>`;
 }

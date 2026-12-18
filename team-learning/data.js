@@ -62,7 +62,7 @@ const isActive = a => a.status==='started'||a.status==='fresh';
 const isLate = a => isActive(a) && !!a.until && a.until<now;
 const isSoon = a => isActive(a) && a.until>=now && a.until<endOfWeek;
 const accountable = a => a.status!=='cancelled';
-const eligible = a => isActive(a) && a.course.type!=='Программа';
+const eligible = a => !a.parent && isActive(a) && a.course.type!=='Программа';
 const assignments=[];
 let activeIndex=0;
 for(const person of people){
@@ -110,7 +110,29 @@ const newcomer={id:24,name:'Софья Лебедева',job:'Стажёр',dept
 people.push(newcomer);
 const byId=id=>assignments.find(a=>a.id===id);
 courses[1].flat=true;
-courses[2].parts=[courses[0].name,'Знакомство с клиентом','Этапы сопровождения'];
+// Content belongs to its program. It does not create extra assignments or dashboard rows.
+const programPart=(id,name,intro,practice)=>({id,name,intro,practice,type:'Онлайн-курс'});
+courses[2].parts=[
+  courses[0],
+  programPart(20,'Знакомство с клиентом','Первая встреча','Вопросы для знакомства'),
+  programPart(21,'Этапы сопровождения','От первой встречи до продления','План сопровождения клиента')
+];
+courses[6].parts=[
+  programPart(22,'Анализ потребностей','Цели клиента','Выявление потребностей'),
+  programPart(23,'Закрытие сделки','Согласование условий','Фиксация договорённостей'),
+  programPart(24,'Итоговая проверка','Этапы продажи','Разбор переговоров')
+];
+
+function programCourse(parent,id){
+  if(!parent?.program||!accountable(parent))return;
+  const index=parent.course.parts.findIndex(c=>String(c.id)===id);
+  if(index<0)return;
+  const course=parent.course.parts[index];
+  const {last}=result(parent);
+  const status=!last?'fresh':last.status==='done'||index===0?'done':index===1?'started':'fresh';
+  const attempts=status==='fresh'?[]:[{date:last.date,status,score:null}];
+  return {parent,person:parent.person,course,status,attempts,due:parent.due,until:parent.until};
+}
 for(const id of ['4-5','5-9','7-5','8-3']){
  const a=byId(id);
  a.status='failed';a.rating=null;a.attempts=[{date:day(12),status:'failed',score:60}];
@@ -163,10 +185,14 @@ function materials(a){
   const scored={name:test,type:'Тест',status:complete?'Сдан':last?.score==null?'Не начато':'Не сдан',score:points(last),best:points(best),dateOfBest,
     count:a.attempts.length,done:complete,reason:complete?'':last?.pass?'Для зачёта нужно '+last.pass+' из '+last.max:'Проходной балл 80%',date,time:'6 мин',section:'Проверка знаний',bad:!complete};
   if(a.course.type==='Тест')return [{...scored,name:a.course.name}];
-  if(a.course.id>=10)return [{name:a.course.name,type:a.course.type,section:'Содержание',date,done:complete,status:'Завершено',score:'Не оценивается'}];
-  if(a.program)return (a.course.parts||[a.course.intro,a.course.practice,'Итоговая проверка']).map((name,i)=>({
-    name,type:'Курс',status:complete||i===0?'Пройдено':i===1?'В процессе':'Не начато',done:complete||i===0,
-    section:'Курсы программы',date:complete||i===0?date:null,score:'Нет данных',reason:!complete&&i!==0?'Обязательный курс не завершён':''}));
+  if(!a.parent&&a.course.id>=10)return [{name:a.course.name,type:a.course.type,section:'Содержание',date,done:complete,status:'Завершено',score:'Не оценивается'}];
+  if(a.program)return a.course.parts.map(course=>{
+    const part=programCourse(a,String(course.id));
+    const done=part.status==='done';
+    return {name:course.name,courseId:course.id,type:'Курс',status:statusLabels[part.status],done,
+      section:'Курсы программы',date:part.attempts.at(-1)?.date,score:last?'Нет данных':'—',
+      reason:done?'':'Обязательный курс не завершён'};
+  });
   const full=complete||failed;
   const list=[
     {name:main?'Как распознать возражение':a.course.intro,type:'Видео',status:'Изучено',score:'100% просмотрено',time:'8 мин 24 с',done:true,date,section:'Теория'},
@@ -182,7 +208,7 @@ function courseItems(a){
   const blank=!a.attempts.length;
   return materials(a).map(m=>{
     if(a.course.flat)m={...m,section:''};
-    if(!blank||m.optional)return m;
+    if(a.program||!blank||m.optional)return m;
     return {name:m.name,type:m.type,section:m.section,status:'Не начато',done:false,score:'—',reason:accountable(a)?'Обязательный материал не начат':''};
   });
 }

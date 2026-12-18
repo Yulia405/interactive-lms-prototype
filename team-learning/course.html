@@ -1,13 +1,14 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Учебная программа · Предпросмотр</title><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="desktop.css?v=6">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Учебная программа · Предпросмотр</title><link rel="stylesheet" href="style.css?v=7"><link rel="stylesheet" href="desktop.css?v=7">
 <style>@media(max-width:1024px){.course-layout{display:flex;flex-direction:column;gap:16px}.course-aside{order:-1;border:0;padding:0;max-width:349px}.course-material{padding-inline:0}}</style><body><aside id="sidebar"></aside><header id="header"></header><main id="main"></main>
-<script src="data.js?v=6"></script><script src="views.js?v=6"></script><script src="desktop.js?v=6"></script><script>
+<script src="data.js?v=7"></script><script src="views.js?v=7"></script><script src="desktop.js?v=7"></script><script>
 (()=>{
 shell();
 document.querySelector('[data-action="sidebar"]').onclick=()=>document.body.classList.toggle('slim');
 document.querySelector('.mobile-menu').onclick=()=>location.assign('index.html');
 
-const course=courses[Number(v6.get('id'))]||courses[0];
-const a=assignments.find(a=>a.course===course);
+const a=v6.has('course')?programCourse(byId(v6.get('assignment')),v6.get('course')):assignments.find(a=>a.course===(courses[Number(v6.get('id'))]||courses[0]));
+if(!a){$('#main').innerHTML=vEmpty('access');return}
+const course=a.course;
 const list=courseItems(a);
 document.title=course.name;
 $('#main').innerHTML='<div class="return-line"><button id="back-to-training" class="back">'+icon('sg-arrow-left')+'Назад</button><span class="muted">Предпросмотр обучения</span></div><div class="course-layout"><div><h1>'+course.name+'</h1><div class="type-line">'+icon('graduation-hat')+course.type+'</div><h2 class="materials-heading">Содержание</h2>'+list.map(m=>'<div class="course-material"><b>'+m.name+'</b><small>'+m.type+'</small></div>').join('')+'</div><aside class="course-aside"><img class="course-banner" src="assets/'+coverFor(course)+'" alt=""></aside></div>';

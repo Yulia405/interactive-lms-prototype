@@ -183,6 +183,21 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .material-name .icon{color:var(--muted)}
 .material-name small{font-size:13px}
 .material-toggle{width:100%}
+.program-context{font:inherit;color:var(--muted)}
+.detail-title+.program-context{margin-top:8px}
+.type-line .program-context{margin-top:0}
+@media(min-width:768px){
+  .program-courses .material-grid{grid-template-columns:minmax(0,2fr) minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,1fr) 64px 88px 32px}
+  .program-courses .material-item .material-grid{padding-inline:0}
+}
+@media(min-width:768px) and (max-width:1024px){
+  .program-courses .material-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 64px 80px 32px}
+}
+@media(max-width:767px){
+  .program-courses .material-grid{grid-template-columns:minmax(0,1fr) auto 32px}
+  .program-courses .material-grid .last-score:has(+.desktop-only){grid-column:1}
+  .program-course-link{grid-column:2/-1;align-self:center}
+}
 .material-grid .last-score small,.material-grid .best-score small,.tries small{display:none}
 .problem .last-score{font-weight:600}
 .status-block small{margin-top:4px}

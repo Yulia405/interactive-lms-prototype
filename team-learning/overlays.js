@@ -181,7 +181,7 @@ function attemptMaterials(a,t){
     }).join('')).join('');
 }
 function openHistory(el,expanded=0){
-  const a=assignments.find(s=>s.id===state.detail);
+  const a=detailAssignment();
   if(!a||a.program)return;
   const {last,credit,best}=result(a);
   const items=a.attempts.map((t,i)=>{
@@ -193,7 +193,7 @@ function openHistory(el,expanded=0){
     return `<article class="history-item">${button('attempt:'+number,label,'history-row',`aria-controls="attempt-${number}" aria-expanded="${open}"`)}
       <div class="attempt-panel" id="attempt-${number}" ${open?'':'hidden'}>${attemptMaterials(a,t)}</div></article>`;
   }).reverse().join('');
-  modal('История прохождений',`<div class="history-context"><b>${a.course.name}</b>${personLabel(a.person)}</div>
+  modal('История прохождений',`<div class="history-context"><b>${a.course.name}</b>${programContext(a)}${personLabel(a.person)}</div>
   ${changedRules(a)?`<p class="grade-rule">С 8 декабря оценка по 100-балльной шкале. Лучшую попытку выбираем только среди прохождений по одинаковым правилам.</p>`:''}
   <div class="history-summary"><b>${a.attempts.length?'Прохождения · '+a.attempts.length:'Прохождений пока нет'}</b>${a.attempts.length?'<span>Сначала новые</span>':''}</div>${items}`,'','history-layer',el);
   if(expanded)dialog.querySelector('[aria-expanded="true"]')?.scrollIntoView({block:'nearest'});
