@@ -175,7 +175,7 @@ function attemptMaterials(a,t){
   const list=courseItems({...a,attempts:[t],status:t.status==='done'?'done':'started'});
   return (t.max?`<p class="grade-rule">Баллы · ${points(t)}. Для зачёта нужно ${t.pass} из ${t.max}.</p>`:'')+[...new Set(list.map(m=>m.section))].map(group=>(group?`<h3>${group}</h3>`:'')+
     list.filter(m=>m.section===group).map(m=>{
-      const score=m.type==='Тест'||m.type==='Задание'&&m.done?` · ${m.score}`:'';
+      const score=m.type==='Тест'||m.type==='Задание'&&m.done?` · ${materialScore(m,'score','history-test-'+a.attempts.indexOf(t)+'-'+list.indexOf(m))}`:'';
       const status=m.type==='SCORM'?'Завершено · Нет данных о балле':m.status+score;
       return `<div class="history-material"><span>${m.name}<small>${m.type}</small></span><span class="${m.bad?'expired':m.done&&m.type==='Тест'?'positive':''}">${status}</span></div>`;
     }).join('')).join('');

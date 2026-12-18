@@ -27,6 +27,54 @@ function detailBack(a,compact=false){
   const title=toProgram?'К программе':compact?'Обучение команды':'Назад';
   return button('back',icon('sg-arrow-left')+title,compact?'back link':'back');
 }
+// Баллы относятся только к попытке теста. Результат курса и просмотр видео остаются без подсказки.
+function materialScore(m,field,id){
+  if(!desktopLayout.matches||m.type!=='Тест')return m[field];
+  const test=field==='best'?m.bestTest:m.lastTest;
+  if(!test||!Number.isFinite(test.percent))return m[field];
+  const label=scoreText(test.percent);
+  if(!test.pointsMode||!Number.isFinite(test.earned)||!Number.isFinite(test.maximum)||test.maximum<=0)return label;
+  const tip='Набрано '+test.earned.toLocaleString('ru-RU')+' из '+test.maximum.toLocaleString('ru-RU')+' баллов';
+  return `<span class="test-result"><button type="button" class="test-percent" aria-describedby="${id}">${label}${icon('help')}</button><span class="test-hint" id="${id}" role="tooltip" hidden><span>${tip}</span></span></span>`;
+}
+function showTestHint(trigger){
+  const tip=trigger.nextElementSibling;
+  for(const other of document.querySelectorAll('.test-hint:not([hidden])')){
+    if(other!==tip)other.hidden=true;
+  }
+  const rect=trigger.getBoundingClientRect();
+  const panel=trigger.closest('.modal-body');
+  const bounds=panel?.getBoundingClientRect();
+  tip.hidden=false;
+  const edge=Math.min(innerHeight,bounds?.bottom??innerHeight);
+  const dateBelow=trigger.closest('.last-score,.best-score')?.querySelector('.sub');
+  const roomAbove=rect.top-(bounds?.top??0)>=tip.offsetHeight;
+  tip.classList.toggle('above',roomAbove&&(dateBelow||edge-rect.bottom<tip.offsetHeight));
+  const center=rect.left+rect.width/2, half=tip.offsetWidth/2;
+  const limit=Math.min(innerWidth,bounds?.right??innerWidth)-8;
+  tip.style.setProperty('--shift',Math.min(0,limit-center-half)+'px');
+}
+for(const name of ['focusin','pointerover','click']){
+  document.addEventListener(name,e=>{
+    const trigger=e.target.closest('.test-percent');
+    if(trigger)showTestHint(trigger);
+  });
+}
+for(const name of ['focusout','pointerout']){
+  document.addEventListener(name,e=>{
+    const wrap=e.target.closest('.test-result');
+    if(!wrap||wrap.contains(e.relatedTarget))return;
+    if(name==='pointerout'&&wrap.querySelector(':focus-visible'))return;
+    wrap.querySelector('.test-hint').hidden=true;
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const hints=document.querySelectorAll('.test-hint:not([hidden])');
+  if(!hints.length)return;
+  e.preventDefault();
+  hints.forEach(tip=>tip.hidden=true);
+});
 function materialRow(m,index,a){
   const tone=m.bad?(a.status==='failed'?'neutral':'red'):m.done?'green':m.status==='В работе'?'blue':'gray';
   const symbols={'Видео':'ds-play','Файл':'attachment','Тест':'task','Задание':'task','SCORM':'sg-blocks','Анонимный опрос':'task'};
@@ -39,7 +87,7 @@ function materialRow(m,index,a){
   ].filter(Boolean);
   const open=state.material===index;
   const showBest=m.best&&m.count>1;
-  const latest=m.score==='—'?'—':m.score;
+  const latest=materialScore(m,'score','last-test-'+index);
   const attempts=m.count==null?'—':m.count;
   const image=a.program?courseImage({id:m.courseId}):icon(symbols[m.type]||'book-outlined');
   const name=`<span class="material-name${a.program?' identity':''}">${image}<span><b>${m.name}</b><small>${m.type}${m.optional?' · По желанию':''}</small></span></span>`;
@@ -48,7 +96,7 @@ function materialRow(m,index,a){
       ${details.length?button('material:'+index,name,'material-toggle',`aria-expanded="${open}"`):name}
       <div class="status-block">${tag(tone,m.status)}${m.reason?`<small>${m.reason}</small>`:''}</div>
       <div class="last-score"><small>Последний результат</small><span class="${m.bad&&a.status!=='failed'?'expired':''}">${latest}</span>${m.bad&&m.date?`<span class="sub">${dateLabel(m.date)}</span>`:''}</div>
-      <div class="best-score ${!showBest?'desktop-only':''}"><small>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</small>${showBest?`<b>${m.best}</b><span class="sub">${dateLabel(m.dateOfBest)}</span>`:'—'}</div>
+      <div class="best-score ${!showBest?'desktop-only':''}"><small>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</small>${showBest?`<b>${materialScore(m,'best','best-test-'+index)}</b><span class="sub">${dateLabel(m.dateOfBest)}</span>`:'—'}</div>
       <div class="tries ${!m.count?'desktop-only':''}"><small>Попытки</small>${attempts}</div>
       ${a.program?button('programCourse:'+m.courseId,'Подробнее','link detail-link program-course-link',named('Подробнее · '+m.name)):''}
       ${details.length?button('material:'+index,chevron,'iconbtn fold '+(open?'up':''),named((open?'Скрыть сведения · ':'Сведения · ')+m.name)+` aria-expanded="${open}"`):''}
@@ -71,7 +119,7 @@ function detailView(){
   const attempts=!a.program?button('history',icon('kit-clock-rewind-outlined')+'История прохождений <span class="postfix">'+a.attempts.length+'</span>','btn history-open','aria-haspopup="dialog"'):'';
   const type='<div class="type-info">'+icon(a.program?'sg-blocks':'graduation-hat')+a.course.type+'</div>';
   const target=a.parent?new URLSearchParams({assignment:a.parent.id,course:a.course.id}):new URLSearchParams({id:a.course.id});
-  const training=(a.parent||a.program||a.course.id<10)&&!params.has('noCourse')?'<a class="link training-link" target="_blank" rel="noopener" href="course.html?'+esc(target)+'" title="Открыть в новой вкладке">'+icon('link-outlined')+(a.program?'Открыть программу':'Открыть обучение')+'</a>':'';
+  const training=(a.parent||a.program||a.course.id<10)&&!params.has('noCourse')?'<a class="link training-link" target="_blank" rel="noopener" href="course.html?'+esc(target)+'" title="Открыть в новой вкладке">'+(a.program?'Открыть программу':'Открыть обучение')+icon('arrow-square-outlined')+'</a>':'';
   const heading='<div class="detail-title"><h1 tabindex="-1">'+a.course.name+'</h1></div><div class="type-line">'+type+training+programContext(a)+'</div>';
   const materialList=groups.map(title=>`<section class="material-group">${title?`<h3>${title}</h3>`:''}${visible.filter(m=>m.section===title).map(m=>materialRow(m,materials.indexOf(m),a)).join('')}</section>`).join('');
   const other=a.related&&byId(a.related);

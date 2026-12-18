@@ -131,6 +131,7 @@ function programCourse(parent,id){
   const {last}=result(parent);
   const status=!last?'fresh':last.status==='done'||index===0?'done':index===1?'started':'fresh';
   const attempts=status==='fresh'?[]:[{date:last.date,status,score:null}];
+  if(parent.id==='0-2'&&course.id===0&&attempts.length)attempts[0].test={percent:85,pointsMode:true,earned:17,maximum:20};
   return {parent,person:parent.person,course,status,attempts,due:parent.due,until:parent.until};
 }
 for(const id of ['4-5','5-9','7-5','8-3']){
@@ -138,6 +139,14 @@ for(const id of ['4-5','5-9','7-5','8-3']){
  a.status='failed';a.rating=null;a.attempts=[{date:day(12),status:'failed',score:60}];
 }
 const earlier=byId('1-0');
+// Явные примеры результатов теста по попыткам. Не восстанавливаем баллы по проценту.
+byId('0-0').attempts[0].test={percent:40,pointsMode:true,earned:8,maximum:20};
+earlier.attempts[0].test={percent:100,pointsMode:true,earned:20,maximum:20};
+earlier.attempts[1].test={percent:40,pointsMode:true,earned:8,maximum:20};
+byId('2-0').attempts[0].test={percent:100,pointsMode:true,earned:20,maximum:20};
+byId('2-0').attempts[1].test={percent:85,pointsMode:true,earned:17,maximum:20};
+byId('6-4').attempts[0].test={percent:90,pointsMode:true,earned:45,maximum:50};
+byId('3-3').attempts[0].test={percent:0,pointsMode:true,earned:0,maximum:20};
 const recent={...earlier,id:'1-0-new',status:'started',assigned:day(11),due:day(24),until:Date.parse(day(24)+'T18:00:00+03:00'),attempts:[{date:day(12),status:'started',score:null}],rating:null,related:earlier.id};
 earlier.related=recent.id;
 assignments.push(recent);
@@ -183,6 +192,7 @@ function materials(a){
   const test=main?'Тест по работе с возражениями':`Проверка знаний. ${a.course.name}`;
   const dateOfBest=best?.date;
   const scored={name:test,type:'Тест',status:complete?'Сдан':last?.score==null?'Не начато':'Не сдан',score:points(last),best:points(best),dateOfBest,
+    lastTest:last?.test,bestTest:best?.test,
     count:a.attempts.length,done:complete,reason:complete?'':last?.pass?'Для зачёта нужно '+last.pass+' из '+last.max:'Проходной балл 80%',date,time:'6 мин',section:'Проверка знаний',bad:!complete};
   if(a.course.type==='Тест')return [{...scored,name:a.course.name}];
   if(!a.parent&&a.course.id>=10)return [{name:a.course.name,type:a.course.type,section:'Содержание',date,done:complete,status:'Завершено',score:'Не оценивается'}];
