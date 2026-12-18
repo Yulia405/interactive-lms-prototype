@@ -43,7 +43,8 @@ function listTools(groups){
     ${state.query?`<div class="tags local"><span>В списке</span>${state.query?button('clearQuery',esc(state.query)+closeIcon,'tag blue',named('Очистить поиск')):''}</div>`:''}`;
 }
 function courseLabel(c){
-  return `<span class="identity"><span class="cover ${c.type==='Программа'?'violet':'blue'}">${icon(c.type==='Программа'?'sg-blocks':'book-outlined')}</span><span><b>${c.name}</b><small>${c.type}</small></span></span>`;
+  const image=c.type==='Онлайн-курс'?courseImage(c):`<span class="cover ${c.type==='Программа'?'violet':'blue'}">${icon(c.type==='Программа'?'sg-blocks':'book-outlined')}</span>`;
+  return `<span class="identity">${image}<span><b>${c.name}</b><small>${c.type}</small></span></span>`;
 }
 function expiry(a,withDay=false){
   if(!a)return '—';

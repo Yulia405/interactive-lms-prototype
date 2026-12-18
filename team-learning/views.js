@@ -66,8 +66,13 @@ const sortNames={roster:'По списку',name:'По алфавиту',due:'П
 function personLabel(p){
   return `<span class="identity">${avatar(p)}<span><b>${p.name}</b><small>${p.job}<span class="dept"> · ${p.dept}</span></small></span></span>`;
 }
+// Use the same image in the content list, program and course preview.
+const courseImages=['course.png','cover0.png','cover1.png','cover3.jpg'];
+const coverIndex={20:1,21:3,22:3,23:1,24:0};
+const coverFor=c=>courseImages[coverIndex[c.id]??(c.id%courseImages.length)];
+const courseImage=c=>`<img class="cover" src="assets/${coverFor(c)}" alt="">`;
 function courseLabel(c){
-  return `<span class="identity"><img class="cover" src="assets/${coverFor(c)}" alt=""><span><b>${c.name}</b><small>${c.type}</small></span></span>`;
+  return `<span class="identity">${courseImage(c)}<span><b>${c.name}</b><small>${c.type}</small></span></span>`;
 }
 function expiry(a,withDay=false){
   if(!a)return '—';

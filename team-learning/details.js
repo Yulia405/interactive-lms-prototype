@@ -29,7 +29,7 @@ function detailBack(a,compact=false){
 }
 function materialRow(m,index,a){
   const tone=m.bad?(a.status==='failed'?'neutral':'red'):m.done?'green':m.status==='В работе'?'blue':'gray';
-  const symbols={'Видео':'ds-play','Файл':'attachment','Тест':'task','Задание':'task','SCORM':'sg-blocks','Анонимный опрос':'task','Курс':'book-outlined'};
+  const symbols={'Видео':'ds-play','Файл':'attachment','Тест':'task','Задание':'task','SCORM':'sg-blocks','Анонимный опрос':'task'};
   const details=[
     m.time?`Время изучения · ${m.time}`:'',
     m.date?`Последняя активность · ${dateLabel(m.date)}`:'',
@@ -41,7 +41,8 @@ function materialRow(m,index,a){
   const showBest=m.best&&m.count>1;
   const latest=m.score==='—'?'—':m.score;
   const attempts=m.count==null?'—':m.count;
-  const name=`<span class="material-name">${icon(symbols[m.type]||'book-outlined')}<span><b>${m.name}</b><small>${m.type}${m.optional?' · По желанию':''}</small></span></span>`;
+  const image=a.program?courseImage({id:m.courseId}):icon(symbols[m.type]||'book-outlined');
+  const name=`<span class="material-name${a.program?' identity':''}">${image}<span><b>${m.name}</b><small>${m.type}${m.optional?' · По желанию':''}</small></span></span>`;
   return `<article class="material-item ${m.bad?'problem':''}">
     <div class="material-grid">
       ${details.length?button('material:'+index,name,'material-toggle',`aria-expanded="${open}"`):name}

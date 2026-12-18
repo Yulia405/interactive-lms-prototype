@@ -5,7 +5,6 @@ const canAward = !v6.has('noAward');
 const canPick = () => canRemind || canAward || (mayAssign && preset!=='first-read');
 let panel = !!v6.get('signal') || ['applied','structure','failed','filters','empty','tree','dept','dates','calendar','range-error','reminder','partial','retried','calendar-end','period','dates-empty','sales','sales-status','applied-period','dept-closed'].includes(v6.get('state'))||v6.has('pick');
 const titleForDate = iso => dateLabel(iso)+' '+iso.slice(0,4);
-const coverFor = c => ['course.png','cover0.png','cover1.png','cover3.jpg'][c.id===8?0:c.id%4];
 function vToolbar(){
   const active = ['period','team','dept','status','kind','source'].filter(k=>state.filters[k]).map(k=>[k,state.filters[k]]);
   if(!state.filters.period)active.unshift(['period','За всё время']);
