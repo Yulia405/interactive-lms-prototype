@@ -6,6 +6,7 @@ const mayAssign=!params.has('noAssign');
 const firstStates=['first','first-read','first-dialog','first-result'];
 const initialFilters=()=>({team:'',period:month,status:'',dept:'',kind:'',source:''});
 const state={
+  page:Number(params.get('page'))||1,
   tab:params.get('tab')==='content'?'content':'people',filters:initialFilters(),
   signal:Object.hasOwn(signals,params.get('signal'))?params.get('signal'):'',query:preset==='none'?'Бенедиктов':'',open:params.has('open')?Number(params.get('open')):null,
   mode:preset,sort:params.get('signal')==='late'?'late':params.get('signal')==='soon'?'due':'roster',selected:[],detail:null,
@@ -119,9 +120,11 @@ function refresh(focusId){
 const actionSel=key=>`[data-action="${CSS.escape(key)}"]`;
 function reset(){
   panel=false;
-  Object.assign(state,{query:'',filters:initialFilters(),departments:[],range:null,signal:'',sort:'roster',mode:null,open:null,selected:[]});
+  Object.assign(state,{query:'',filters:initialFilters(),departments:[],range:null,signal:'',sort:'roster',mode:null});
+  resetRows();
 }
 function resetRows(){
+  state.page=1;
   state.open=null;
   state.selected=[];
 }
@@ -269,6 +272,14 @@ document.addEventListener('click',e=>{
       state.tab=value;state.query='';resetRows();
       if(!sources().includes(state.filters.source))state.filters.source='';
       break;
+    case 'page':
+      if(!desktopLayout.matches||Number(value)===state.page)return;
+      state.page=Number(value);
+      state.open=null;
+      refresh('#results .expand');
+      window.scrollTo(0,0);
+      $('#announce').textContent='Страница '+state.page;
+      return;
     case 'panel':panel=!panel;refresh(actionSel('panel'));return;
     case 'filter':
       if(value!=='all'&&$('#modal').open&&$('#modal').classList.contains('filter-menu')){
@@ -296,6 +307,10 @@ document.addEventListener('click',e=>{
     case 'sort':
       if(!value){sortMenu(el);return}
       state.sort=value;
+      if(desktopLayout.matches){
+        state.page=1;
+        if(state.open!==null&&grouped(filtered()).findIndex(g=>g.info.id===state.open)>=vPageSize)state.open=null;
+      }
       if($('#modal').open){closeModal();refresh(actionSel('sort'));return}
       break;
     case 'columns':columnMenu(el);return;
@@ -320,7 +335,11 @@ document.addEventListener('click',e=>{
         history.replaceState(null,'','#assignment='+encodeURIComponent(state.detail));
         route();
       }
-      else {history.replaceState(null,'',location.pathname+location.search);reset();state.tab='people';route()}
+      else {
+        history.replaceState(null,'',location.pathname+location.search);
+        if(!desktopLayout.matches){reset();state.tab='people'}
+        route();
+      }
       return;
     case 'show':state.attention=value==='attention';state.material=null;break;
     case 'material':state.material=state.material===Number(value)?null:Number(value);break;

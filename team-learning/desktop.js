@@ -33,9 +33,8 @@ function vFilterOptions(el){
   modal('Добавить фильтр',optionsSearch()+keys.map(item).join('')+emptyOption+'<p class="hint">Показатель и поиск уточняют список. Остальные условия меняют и сводку.</p>','','filter-menu',el);
 }
 function vOverview(t){
-  const s=overview(t);
   const title='<div class="dist-heading"><div><b>Распределение назначений</b><span>'+t.total+'</span>'+button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))+'</div>'+button('trend',icon('kit-clock-rewind-outlined')+'Динамика','link')+'</div>';
-  return s.replace(/<span class="legend-end">.*?<\/button><\/span>/,'').replace('</section>','</div></section>').replace('</div>\n    ','</div><div class="breakdown">'+title);
+  return overview(t,title);
 }
 function vListTools(groups){
   const peopleMode=state.tab==='people';
@@ -57,12 +56,48 @@ function vLoading(){
     '<div class="list-tools"><div class="tabs" aria-label="Представление списка">'+tab('Сотрудники','people',null)+tab('Контент','content',null)+'</div></div><div class="table employees" style="--sizes:1.55fr 88px 78px 72px 100px 135px"><div class="thead grid"><span>Сотрудник</span>'+columnDefs().map(c=>'<span>'+c[1]+'</span>').join('')+'</div>'+
     ('<div class="row grid">'+block.repeat(7)+'</div>').repeat(10)+'</div></section>';
 }
+const vPageSize=20;
+function vPagination(count){
+  if(count<=1)return '';
+  const current=state.page;
+  const arrow=(step,label)=>button('page:'+(current+step),chevron,'page-item '+(step<0?'prev':'next'),named(label));
+  const numbers=Array.from({length:count},(_,i)=>{
+    const n=i+1;
+    return button('page:'+n,n,'page-item','aria-label="Страница '+n+'"'+(n===current?' aria-current="page"':''));
+  }).join('');
+  return '<nav class="pagination" aria-label="Страницы списка">'+
+    (current>1?arrow(-1,'Назад'):'')+numbers+
+    (current<count?arrow(1,'Далее'):'')+'</nav>';
+}
+function vPagedList(groups){
+  // Группировка, сортировка, счётчики и «Выбрать всех» относятся ко всей выборке.
+  const count=Math.ceil(groups.length/vPageSize);
+  const opened=state.open===null?-1:groups.findIndex(g=>g.info.id===state.open);
+  if(opened>=0)state.page=Math.floor(opened/vPageSize)+1;
+  else state.open=null;
+  state.page=Number.isSafeInteger(state.page)?Math.max(1,Math.min(state.page,count)):1;
+  const url=new URL(location.href);
+  const put=(key,value)=>value==null?url.searchParams.delete(key):url.searchParams.set(key,value);
+  put('page',state.page>1?state.page:null);
+  put('open',state.open);
+  put('tab',state.tab==='content'?state.tab:null);
+  if(url.href!==location.href){
+    try {history.replaceState(history.state,'',url)}
+    catch(error){
+      // При открытии HTML с диска некоторые браузеры запрещают менять query.
+      if(url.protocol!=='file:'||error.name!=='SecurityError')throw error;
+    }
+  }
+  if(!count)return vEmpty('empty');
+  const start=(state.page-1)*vPageSize;
+  return list(groups,groups.slice(start,start+vPageSize))+vPagination(count);
+}
 function vDashboard(){
   const all=filtered(), groups=grouped(all);
   const title=navigation()+'<h1 class="sr" tabindex="-1">Обучение команды</h1>';
   if(state.mode==='loading')return title+vLoading();
   const content=state.tab==='content'&&groups.some(g=>g.info.type==='Программа')?'<div class="content-note">'+icon('info')+'<span>Курсы программы показаны в её составе. Отдельно видны только самостоятельные назначения.</span></div>':'';
-  const result=state.mode==='error'?vEmpty('error'):vListTools(groups)+content+(groups.length?list(groups):vEmpty('empty'));
+  const result=state.mode==='error'?vEmpty('error'):vListTools(groups)+content+vPagedList(groups);
   return title+vOverview(summary(all))+vToolbar()+'<section id="results">'+result+'</section>';
 }
 function vItem(a,person){

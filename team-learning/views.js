@@ -37,7 +37,7 @@ const metrics=[
   ['fresh','book-outlined','violet'],
   ['done','check-outlined','green']
 ];
-function overview(t){
+function overview(t,title){
   const cards=metrics.map(([key,symbol,tone])=>{
     const labels={late:peopleText(t.peopleLate),soon:deadlineRange,fresh:'из '+t.total,done:`${t.done} из ${t.total}`};
     const value=key==='done'?`${Math.round(t.done/t.total*100)}%`:t[key];
@@ -46,13 +46,20 @@ function overview(t){
       <span class="metric-name">${key==='soon'?'Ближайшие 7 дней':signals[key]}</span><span class="figure">${t.total?value:'Нет данных'}${t.total?`<small>${labels[key]}</small>`:''}</span></span>`,
       'metric '+(active?'active ':'')+(!t.total?'empty':''),`aria-pressed="${active}" ${!t.total?'disabled':''}`);
   }).join('');
-  const statuses=[['done','green'],['started','blue'],['fresh','gray'],['failed','neutral']];
-  const parts=[['green',t.done],['blue',t.started,t.lateStarted],['gray',t.fresh,t.lateFresh],['neutral',t.failed]];
-  return `<section aria-label="Сводка по назначениям" class="overview"><div class="metrics">${cards}</div>
-    ${t.total?`<div class="distribution" role="img" aria-label="Всего ${t.total}. Пройдено ${t.done}. В процессе ${t.started}, просрочено ${t.lateStarted}. Не начато ${t.fresh}, просрочено ${t.lateFresh}. Завершено без зачёта ${t.failed}.">${parts.filter(([tone,n])=>n).map(([tone,n,late])=>`<span class="${tone}" style="flex:${n}">${late?`<i class="red" style="width:${100*late/n}%"></i>`:""}</span>`).join('')}</div>`:''}
-    <div class="legend">${t.total?statuses.map(([key,tone])=>`<span><i class="dot ${tone}"></i>${statusLabels[key]} <b>${t[key]}</b></span>`).join(''):''}
-    ${t.late?`<span class="overdue-key"><i class="dot red"></i>Из активных просрочено <b>${t.late}</b></span>`:''}
-    <span class="legend-end">${taskText(t.total)} ${button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))}</span></div></section>`;
+  const statuses=[
+    ['done','green',0], ['started','blue',t.lateStarted],
+    ['fresh','gray',t.lateFresh], ['failed','neutral',0]
+  ];
+  const labels=statuses.map(([key,tone,late])=>statusLabels[key]+' '+t[key]+(late?' (просрочено '+late+')':''));
+  const aria='Всего '+t.total+'. '+labels.join('. ')+'.';
+  const segments=statuses.filter(([key])=>t[key]>0).map(([key,tone])=>
+    '<span class="'+tone+'" style="flex:'+t[key]+'"></span>').join('');
+  const legend=statuses.map(([key,tone],idx)=>
+    '<span><i class="dot '+tone+'" aria-hidden="true"></i>'+labels[idx]+'</span>').join('');
+  return '<section aria-label="Сводка по назначениям" class="overview"><div class="metrics">'+cards+'</div>'+
+    '<div class="breakdown">'+title+(t.total?
+    '<div class="distribution" role="img" aria-label="'+esc(aria)+'">'+segments+'</div>'+
+    '<div class="legend" aria-hidden="true">'+legend+'</div>':'')+'</div></section>';
 }
 function searchField(){
   const hint=state.tab==='people'?'Поиск сотрудника':'Поиск курса или программы';
@@ -117,7 +124,7 @@ function columnDefs(){
   return state.tab==='people'?[['dept','Подразделение'],['total','Назначено'],['done','Зачтено'],['active','Активно'],['late','Просрочено'],['due','Ближайший срок']]:
     [['passed','Зачтено'],['avg','Средний балл'],['rating','Рейтинг'],['late','Просрочено'],['due','Ближайший срок']];
 }
-function list(groups){
+function list(groups,visibleGroups=groups){
   const person=state.tab==='people';
   const cols=columnDefs().filter(([key])=>state.columns.includes(key));
   const sizes={dept:'1.9fr',total:'88px',done:'78px',active:'72px',late:'100px',due:'135px',avg:'128px',rating:'100px',passed:'100px'};
@@ -127,7 +134,7 @@ function list(groups){
     <div class="thead grid"><div class="leading">${person&&canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):''}
     ${title('name',person?'Сотрудник':'Название')}</div>
     ${cols.map(([k,label])=>`<span class="c-${k}">${['due','late','done','passed'].includes(k)?title(k==='late'?'count':k==='passed'?'done':k,label):label}</span>`).join('')}</div>
-    ${groups.map(groupRow).join('')}</div>`;
+    ${visibleGroups.map(groupRow).join('')}</div>`;
 }
 function empty(title,message,action,label){
   return `<section class="empty-state"><h2>${title}</h2><p>${message}</p>${action?button(action,label,'btn primary'):''}</section>`;
