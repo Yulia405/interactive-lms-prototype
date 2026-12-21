@@ -1,0 +1,74 @@
+/* Десктоп. Считаем доступное место с учётом свёрнутого меню портала. */
+.plan-tools{container:plan / inline-size;min-width:0}
+.plan-tools .toolbar{display:flex;flex-flow:row nowrap;gap:12px;align-items:center}
+.plan-tools .toolbar .search{flex:0 1 clamp(240px,calc(93.125cqw - 654px),389px);height:40px}
+.plan-tools .search input,.plan-options .search input{width:100%;min-width:0}
+.plan-tools .toolbar .btn{height:40px;white-space:nowrap;min-width:0}
+.plan-tools .filters-btn{gap:6px;padding:0 12px}
+.plan-tools .filters-btn.focused,.plan-tools .filters-btn:focus-visible,
+.plan-tools .plan-quick:focus-visible,body:has(#modal[open].date-entry) .plan-tools .plan-period,
+body:has(#modal[open] [data-action="pick:period"]) .plan-tools .plan-period{
+  outline:none;border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)
+}
+.plan-tools .filter-value{color:var(--action);font-weight:600}
+.plan-tools .plan-quick{justify-content:space-between}
+.plan-tools .plan-quick.has-value{border-color:var(--ink)}
+.plan-tools .plan-quick>span,.plan-tools .value-trigger>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan-tools .plan-team{max-width:224px}
+.plan-tools .plan-status{max-width:220px}
+.plan-tools .plan-period{max-width:276px}
+.plan-tools .sort{margin-left:auto}
+.plan-tools .sort:not(:first-child) span{max-width:164px;overflow:hidden;text-overflow:ellipsis}
+.plan-tools .filter-row{gap:12px;margin-top:12px}
+.plan-tools .filter-trigger{min-width:0;max-width:min(100%,360px)}
+.plan-tools .filter-trigger .value-trigger{flex:1;min-width:0}
+.plan-tools .filter-trigger .end-trigger{flex:none}
+.plan-tools .filter-row .link{min-height:40px;border-radius:12px}
+.plan-tools .add-filter:focus-visible{outline:none;background:var(--blue-bg);color:var(--action)}
+.plan-tools .filter-trigger:has(:focus-visible){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.plan-tools .filter-trigger button:focus-visible{outline:none;color:var(--action)}
+.plan-tools .filter-row .clear-all{color:var(--muted)}
+.plan-tools .filter-row .clear-all:hover{color:var(--action)}
+@container plan (max-width:1400px){
+  .plan-tools .toolbar .sort,.plan-tools .toolbar .columns{width:40px;padding:0;flex:none}
+  .plan-tools .toolbar :is(.sort,.columns) :is(span,.chev){display:none}
+  .plan-tools .plan-team{max-width:184px}
+  .plan-tools .plan-status{max-width:168px}
+  .plan-tools .plan-period{max-width:224px}
+}
+@container plan (max-width:1160px){
+  .plan-tools .toolbar .btn{padding-inline:10px;gap:6px}
+  .plan-tools .toolbar .filters-btn{max-width:128px}
+  .plan-tools .plan-team{max-width:158px}
+  .plan-tools .plan-status{max-width:144px}
+  .plan-tools .plan-period{max-width:210px}
+  .plan-tools .toolbar .search{min-width:144px}
+  .plan-tools .toolbar .plan-quick{flex-shrink:1}
+}
+@container plan (max-width:1000px){
+  .plan-tools .plan-team{max-width:158px}
+  .plan-tools .plan-status{max-width:120px}
+  .plan-tools .plan-period{max-width:182px}
+  .plan-tools .toolbar .plan-quick{flex-shrink:0}
+  .plan-tools .toolbar .search{min-width:0}
+}
+/* Сохраняем доступное имя штатного диалога, визуально меню начинается с поиска. */
+#modal.plan-options,.pop:has([data-action="pick:period"]){width:256px;border-radius:12px}
+#modal.plan-options .modal-head,#modal.pop:has([data-action="pick:period"]) .modal-head,
+#modal.date-entry.pop .modal-head{display:none}
+#modal.plan-options .modal-body,#modal.pop:has([data-action="pick:period"]) .modal-body{padding:8px}
+#modal.plan-options .search{height:40px;margin-bottom:8px}
+#modal.plan-options .option,#modal.pop:has([data-action="pick:period"]) .option{
+  padding:0 12px;min-height:40px;border:0;border-radius:8px;line-height:20px
+}
+#modal.plan-options .option:focus-visible,#modal.pop:has([data-action="pick:period"]) .option:focus-visible{
+  outline:0;background:var(--bg)
+}
+#modal.plan-options #opt-empty{padding:8px 12px}
+#modal.pop [data-action="range"]{display:flex;width:100%;justify-content:flex-start;padding:0 12px;min-height:40px}
+#modal.date-entry.pop{width:376px;overflow:auto}
+#modal.date-entry.pop .modal-body{padding:20px}
+#modal.date-entry.pop .period-body>p:first-child{margin:0 0 12px}
+#modal.date-entry.pop .date-field{height:32px}
+#modal.date-entry.pop .date-field input{min-width:0}
+#modal.date-entry.pop .primary{display:flex;width:100%;margin-top:20px}

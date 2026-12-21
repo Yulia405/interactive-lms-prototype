@@ -5,33 +5,6 @@ const canAward = !v6.has('noAward');
 const canPick = () => canRemind || canAward || (mayAssign && preset!=='first-read');
 let panel = !!v6.get('signal') || ['applied','structure','failed','filters','empty','tree','dept','dates','calendar','range-error','reminder','partial','retried','calendar-end','period','dates-empty','sales','sales-status','applied-period','dept-closed'].includes(v6.get('state'))||v6.has('pick');
 const titleForDate = iso => dateLabel(iso)+' '+iso.slice(0,4);
-function vToolbar(){
-  const active = ['period','team','dept','status','kind','source'].filter(k=>state.filters[k]).map(k=>[k,state.filters[k]]);
-  if(!state.filters.period)active.unshift(['period','За всё время']);
-  if(state.signal)active.push(['signal',signals[state.signal]]);
-  const changed=active.filter(([k,v])=>v!==month).length;
-  const trigger=(k,v)=>{
-    const defaultPeriod=k==='period'&&v===month;
-    return '<div class="filter-trigger '+(defaultPeriod?'':'applied')+'">'+
-      button('filter:'+k,'<span>'+esc(v)+'</span>','value-trigger',named(filterNames[k]+' · '+v)+' aria-haspopup="dialog"')+
-      (defaultPeriod?button('filter:period',chevron,'end-trigger',named('Выбрать период')):button('clear:'+k,closeIcon,'end-trigger',named('Убрать условие «'+filterNames[k]+'»')))+'</div>';
-  };
-  const context=state.structure?'<div class="inherited">'+icon('sg-blocks')+'<div><small>Отбор из «Структуры»</small><b>Продажи · '+peopleText(people.filter(p=>p.dept==='Продажи').length)+'</b></div>'+button('structure','Изменить','link')+'</div>':'';
-  return context+'<div class="toolbar">'+
-    button('sort',icon('arrow-up-down-outlined')+sortNames[state.sort]+chevron,'btn sort',named('Сортировка · '+sortNames[state.sort]))+
-    '<div class="filter-trigger main-filter '+(panel?'focused':'')+'">'+
-      button('panel',icon('adjustments-outlined')+'Фильтры'+(changed?'<span class="filter-value">'+changed+'</span>':''),'filters-btn value-trigger','aria-expanded="'+panel+'"')+
-      (!panel&&changed?button('reset',closeIcon,'end-trigger',named('Сбросить фильтры')):'')+'</div>'+
-    (!panel?button('filter:period',icon('calendar-outlined')+esc(state.filters.period||'За всё время')+chevron,'btn sort',named('Дата назначения')):'')+
-    '<div class="fill"></div>'+searchField()+button('columns',icon('columns')+'Столбцы','btn columns',named('Настроить столбцы'))+'</div>'+
-    (panel?'<div class="filter-row">'+active.map(([k,v])=>trigger(k,v)).join('')+button('filter:all',icon('sg-plus')+'Фильтр','link add-filter','aria-haspopup="dialog"')+(changed?button('reset','Сбросить','link clear-all'):'')+'</div>':'');
-}
-function vFilterOptions(el){
-  const values={...state.filters,signal:signals[state.signal]||''};
-  const keys=Object.keys(filterNames).sort((a,b)=>Number(!!values[b])-Number(!!values[a]));
-  const item=k=>button('filter:'+k,'<span>'+filterNames[k]+(values[k]?' · '+esc(values[k]):'')+'</span>'+chevron,'option condition'+(values[k]?' active':''),'aria-haspopup="dialog"');
-  modal('Добавить фильтр',optionsSearch()+keys.map(item).join('')+emptyOption+'<p class="hint">Показатель и поиск уточняют список. Остальные условия меняют и сводку.</p>','','filter-menu',el);
-}
 function vOverview(t){
   const title='<div class="dist-heading"><div><b>Распределение назначений</b><span>'+t.total+'</span>'+button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))+'</div>'+button('trend',icon('kit-clock-rewind-outlined')+'Динамика','link')+'</div>';
   return overview(t,title);
@@ -106,7 +79,7 @@ function vItem(a,person){
   const score=shown?.score!=null?points(shown):credit?'Зачёт '+dateLabel(credit.date):a.status==='started'?'Нет данных':'—';
   const caption=a.related?(a===recent?'Новое · ':'Прошлое · '):'';
   return '<div class="nested-row" data-id="'+a.id+'"><div class="inner-name">'+
-    (!person&&canRemind?(eligible(a)?check('a'+a.id,'Напомнить · '+a.person.name,state.selected.includes('a'+a.id)):'<span class="check-space"></span>'):'')+
+    deskActions.itemCheck(a,person)+
     button('detail:'+a.id,person?courseLabel(a.course):personLabel(a.person),'row-link')+'</div>'+
     '<span>'+caption+dateLabel(a.assigned)+'</span><span>'+tag(tone,credit?'Зачтено':statusLabels[a.status])+'</span>'+
     '<span>'+expiry(a)+'</span><span>'+score+'</span>'+button('detail:'+a.id,'Подробнее','link detail-link',named('Подробнее · '+(person?a.course.name:a.person.name)))+'</div>';
@@ -124,13 +97,14 @@ function vDeadline(a){
 function vBar(){
   const n=state.selected.length;
   const isPeople=selectedPeople(),allow=reminders().length>0;
-  const all=isPeople&&n>1&&n===grouped(filtered()).length;
+  const all=isPeople&&state.pickAll;
+  const reason=msg=>'aria-disabled="true" data-reason="'+esc(msg)+'"';
   const tools=[
-   canRemind?button('remind',icon('bell-outlined')+'Напомнить','bar-act',allow?'':'disabled title="Нет активных курсов"'):'',
+   canRemind?button('remind',icon('bell-outlined')+'Напомнить','bar-act',allow?'':reason('Нет активных курсов для напоминания')):'',
    isPeople&&mayAssign&&preset!=='first-read'?button('assign',icon('sg-plus')+'Назначить курс','bar-act'):'',
-   isPeople&&canAward?button('award',icon('sg-trophy')+'Выдать награду','bar-act',all?'disabled title="Выберите отдельных сотрудников"':''):''
+   isPeople&&canAward?button('award',icon('sg-trophy')+'Выдать награду','bar-act',all?reason('Чтобы выдать награду, выберите сотрудников по отдельности'):''):''
   ].join('');
-  $('#bar').innerHTML=n&&!state.detail&&tools?'<section class="bulk" aria-label="Действия с выбранными"><b>Выбрано: '+n+'</b>'+tools+button('unselect',closeIcon,'iconbtn',named('Снять выделение'))+'</section>':'';
+  $('#bar').innerHTML=n&&!state.detail&&tools?'<section class="bulk" aria-label="Действия с выбранными"><b>'+(isPeople?peopleText(n):taskText(n))+'</b>'+tools+button('unselect',closeIcon,'iconbtn',named('Снять выделение'))+'</section>':'';
   document.body.classList.toggle('has-selection',!!$('#bar').firstChild);
   document.body.style.setProperty('--bar-height',$('#bar').offsetHeight+'px');
 }

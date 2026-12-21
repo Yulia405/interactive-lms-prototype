@@ -32,7 +32,7 @@ if(['sales','sales-status'].includes(preset)){state.filters.dept='Продажи
 if(preset==='applied-period'){state.range=[day(1),day(13)];state.filters.period=rangeLabel(state.range)}
 if(preset==='sales-open'){state.open=0;state.departments=['Продажи'];state.filters.dept='Продажи';panel=true}
 if(preset==='late-person'){state.selected=['p0']}
-if(preset==='open-course'){state.tab='content';state.open=0;state.selected=['a0-0']}
+if(preset==='open-course'){state.tab='content';state.open=0;if(canRemind)state.selected=['a0-0']}
 
 const selectedPeople=()=>state.selected.some(x=>x.startsWith('p'));
 const selectedAssignments=()=>state.selected.some(x=>x.startsWith('a'));
@@ -46,7 +46,7 @@ const personMatches=p=>{
   return f.team===p.name
 };
 const inPeriod=a=>{
-  if(state.range)return a.assigned>=(state.range[0]||day(1))&&a.assigned<=(state.range[1]||day(13));
+  if(state.range)return (!state.range[0]||a.assigned>=state.range[0])&&(!state.range[1]||a.assigned<=state.range[1]);
   if(state.filters.period===month)return a.assigned.startsWith('2026-12');
   if(state.filters.period==='Ноябрь 2026')return a.assigned.startsWith('2026-11');
   if(state.filters.period==='Последние 7 дней')return a.assigned>=day(7)&&a.assigned<=day(13);
@@ -56,7 +56,7 @@ function filtered(){
   const f=state.filters;
   return assignments.filter(a=>{
     if(!personMatches(a.person)||!inPeriod(a)||f.kind&&f.kind!==a.course.type)return false;
-    if(f.status&&statusLabels[a.status]!==f.status)return false;
+    if(f.status&&!f.status.split(', ').includes(statusLabels[a.status]))return false;
     if(f.source==='Обязательное')return a.mandatory;
     if(f.source==='Руководителем')return a.kind==='Мной'||a.kind===f.source;
     return !f.source||a.kind===f.source;
@@ -114,6 +114,7 @@ function refresh(focusId){
   renderBar();
   if($('.loading'))$('.loading').inert=true;
   const bulk=$('[data-choice="all"]');
+  deskActions.sync();
   if(bulk)bulk.indeterminate=selectedPeople()&&!bulk.checked;
   if(focusId)document.querySelector(focusId)?.focus({preventScroll:true});
 }
@@ -125,6 +126,7 @@ function reset(){
 }
 function resetRows(){
   state.page=1;
+  state.pickAll=false;
   state.open=null;
   state.selected=[];
 }
@@ -181,7 +183,7 @@ function toast(message){
   toast.timer=setTimeout(()=>$('#toast').textContent='',3500);
 }
 function selectFilter(key,value){
-  panel=true;
+  if(!desktopLayout.matches||!['team','period','status'].includes(key))panel=true;
   if(key==='signal'){
     state.signal=Object.keys(signals).find(id=>signals[id]===value)||'';
     state.sort=state.signal==='late'?'late':state.signal==='soon'?'due':'roster';
@@ -224,8 +226,11 @@ document.addEventListener('change',e=>{
   const input=e.target;
   const id=input.dataset.choice;
   if(!id)return;
-  if(id==='all')state.selected=input.checked?grouped(filtered()).map(g=>'p'+g.info.id):[];
+  if(id==='all')state.pickAll=input.checked;
+  if(desktopLayout.matches&&id.startsWith('c'))deskActions.toggle(id,input.checked);
+  else if(id==='all')state.selected=input.checked?grouped(filtered()).map(g=>'p'+g.info.id):[];
   else state.selected=input.checked?[...state.selected,id]:state.selected.filter(x=>x!==id);
+  if(!state.selected.length)state.pickAll=false;
   refresh(`[data-choice="${id}"]`);
   const active=document.activeElement;
   if(active?.dataset.choice&&state.selected.length){
@@ -247,6 +252,7 @@ document.addEventListener('click',e=>{
     }
     return;
   }
+  if(el.getAttribute('aria-disabled')==='true')return;
   const key=el.dataset.action;
   if(!key)return;
   const [action,value]=key.split(':');
@@ -266,7 +272,7 @@ document.addEventListener('click',e=>{
     case 'repeatOne':repeatOne(value);return;
     case 'firstCourse':
       if(!mayAssign||preset==='first-read')return;
-      state.selected=['p24'];renderBar();actionModal('assign',el);return;
+      state.pickAll=false;state.selected=['p24'];renderBar();actionModal('assign',el);return;
     case 'tab':
       if(value===state.tab)return;
       state.tab=value;state.query='';resetRows();
@@ -280,7 +286,8 @@ document.addEventListener('click',e=>{
       window.scrollTo(0,0);
       $('#announce').textContent='Страница '+state.page;
       return;
-    case 'panel':panel=!panel;refresh(actionSel('panel'));return;
+    case 'desk':deskActions.step(value);return;
+    case 'panel':panel=!panel;refresh(actionSel('panel'));if(panel&&desktopLayout.matches&&!planExtraFilters.some(planActive))vFilterOptions($('.add-filter'));return;
     case 'filter':
       if(value!=='all'&&$('#modal').open&&$('#modal').classList.contains('filter-menu')){
         closeModal();panel=true;refresh();el=$('.add-filter');
@@ -289,7 +296,8 @@ document.addEventListener('click',e=>{
     case 'pick':modalFilter(value,el.dataset.value);return;
     case 'range':customRange(el);return;
     case 'setRange':saveRange();return;
-    case 'clear':selectFilter(value,value==='period'?month:'');if($('#modal').open)filtersPanel();else $(actionSel('filter:all'))?.focus({preventScroll:true});return;
+    case 'removeExtra':selectFilter(value,'');vFilterOptions($('.add-filter'));return;
+    case 'clear':selectFilter(value,value==='period'?month:'');if($('#modal').open)filtersPanel();else ($(actionSel('filter:'+value))||$(actionSel('filter:all')))?.focus({preventScroll:true});return;
     case 'clearQuery':state.query='';resetRows();break;
     case 'reset':reset();if($('#modal').open)closeModal();break;
     case 'close':closeModal();return;
@@ -320,7 +328,7 @@ document.addEventListener('click',e=>{
       closeModal();refresh(actionSel('columns'));return;
     case 'open':
       state.open=state.open===Number(value)?null:Number(value);
-      if(selectedAssignments())state.selected=[];
+      if(!desktopLayout.matches&&selectedAssignments())state.selected=[];
       refresh(actionSel(key));
       if(state.open!==null){
         const entry=$(`[data-row="${value}"]`);
@@ -343,7 +351,7 @@ document.addEventListener('click',e=>{
       return;
     case 'show':state.attention=value==='attention';state.material=null;break;
     case 'material':state.material=state.material===Number(value)?null:Number(value);break;
-    case 'unselect':state.selected=[];break;
+    case 'unselect':state.pickAll=false;state.selected=[];break;
     case 'remind':case 'nudge':case 'assign':case 'award':actionModal(action,el);return;
     case 'confirm':confirmAction(value);return;
     case 'retry':
@@ -368,6 +376,9 @@ if(['tree','dept','dept-closed','branch-picked'].includes(preset)){
 if(preset==='sort')sortMenu($('.sort'));
 if(preset==='columns')columnMenu($('.columns'));
 if(Object.hasOwn(filterNames,params.get('pick')))openFilter(params.get('pick'),$('.add-filter'));
+if(desktopLayout.matches&&mayAssign&&preset==='choose-course'){state.selected=['p0','p1'];refresh();actionModal('assign',null);deskActions.step('datesNext')}
+if(desktopLayout.matches&&preset==='course-checks'&&canRemind){state.tab='content';state.open=0;state.selected=['a0-0'];refresh()}
+if(desktopLayout.matches&&preset==='statuses')openFilter('status',$(actionSel('filter:status')));
 if(['assign','award','late-person','open-course','nudge'].includes(preset))actionModal(['late-person','open-course'].includes(preset)?'remind':preset,null);
 if(['dates','calendar','range-error'].includes(preset)){customRange($(actionSel('filter:period'))||$('.filters-btn'),true);if(preset==='calendar')showCalendar(0);if(preset==='range-error'){$('#since').value='31.11.2026';saveRange()}}
 if(preset==='applied'){state.departments=['Продажи'];state.filters.dept='Продажи';state.range=[day(1),day(13)];state.filters.period=rangeLabel(state.range);refresh()}
@@ -380,9 +391,12 @@ if(['reminder','partial','retried'].includes(preset)&&!state.detail){
 if(!state.detail){
   if(preset==='rules')rules($(actionSel('rules')));
   if(preset==='trend'||preset==='january')trend($(actionSel('trend')),preset==='january'?'jan':'feb');
-  if(['partial','retried'].includes(preset)){confirmAction('remind');if(preset==='retried')repeatOne('3',true)}
+  if(['partial','retried'].includes(preset)&&canRemind&&dialog.open){confirmAction('remind');if(preset==='retried')repeatOne('3',true)}
   if(['first-dialog','first-result'].includes(preset)&&mayAssign){actionModal('assign',$(actionSel('assign')));if(preset==='first-result')confirmAction('assign')}
 }
 if(preset==='dates-empty')customRange($('.add-filter'),false);
 if(preset==='calendar-end'){customRange($('.add-filter'),true);showCalendar(1)}
 if(preset==='sent')modal('Подтверждение','<p>Действие подтверждено</p><p class="hint">Деморежим. Изменения видны только в этом примере.</p>',button('close','К списку','btn primary'));
+if(desktopLayout.matches && ['deadline-tip','late-tip'].includes(preset)){
+  requestAnimationFrame(()=>document.querySelector('.thead '+actionSel(preset==='deadline-tip'?'sort:due':'sort:count'))?.focus({preventScroll:true}));
+}

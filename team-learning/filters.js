@@ -140,7 +140,7 @@ function saveRange(){
     rangeInputs()[i].focus();
   };
   if(a===null||b===null)return fail(a===null?0:1,'Введите существующую дату в формате ДД.ММ.ГГГГ.');
-  if((a||day(1))>(b||day(13)))return fail(b?1:0,a&&b?'Дата окончания раньше даты начала.':a?'Укажите дату окончания.':'Укажите дату начала.');
+  if(a&&b&&a>b)return fail(b?1:0,a&&b?'Дата окончания раньше даты начала.':a?'Укажите дату окончания.':'Укажите дату начала.');
   state.range=a||b?[a,b]:null;
   modalFilter('period',rangeLabel(state.range));
 }
@@ -167,7 +167,7 @@ function positionCalendar(){
     if(active)$('#cal-scroll').scrollTop=active.offsetTop;
     return;
   }
-  const r=$('.sg-range').getBoundingClientRect();
+  const r=(dialog.classList.contains('desk-schedule')?rangeInputs()[fieldIndex].parentElement:$('.sg-range')).getBoundingClientRect();
   const h=dateDialog.offsetHeight;
   const y=r.bottom+h<innerHeight-8?r.bottom+4:r.top-h>8?r.top-h-4:Math.max(8,innerHeight-h-8);
   dateDialog.style.left=Math.max(8,Math.min(innerWidth-dateDialog.offsetWidth-8,r.left))+'px';
@@ -208,6 +208,7 @@ function drawCalendar(){
   const panels=Array.from({length:compact?19:2},(_,i)=>monthPanel(start+i,i,compact)).join('');
   dateDialog.innerHTML=compact?'<div class="calendar-header"><h2>Выберите период</h2>'+button('calendar-close',closeIcon,'iconbtn',named('Закрыть календарь'))+'</div>'+weekdayRow+'<div id="cal-scroll">'+panels+'</div>':panels;
   paintCalendar();
+  if(dialog.classList.contains('desk-schedule'))for(const btn of dateDialog.querySelectorAll('[data-iso]'))btn.disabled=btn.dataset.iso<day(13);
   const list=$('#cal-scroll');
   if(list)list.onscroll=()=>{
     if(list.scrollTop<30){
@@ -236,6 +237,9 @@ dateDialog.addEventListener('click',e=>{
   }
   const d=btn.dataset.iso;
   if(!d)return;
+  if(dialog.classList.contains('desk-schedule')){
+    const field=rangeInputs()[fieldIndex];field.value=formatLocal(d);field.removeAttribute('aria-invalid');$('#datesError').textContent='';dateDialog.close();field.focus({preventScroll:true});return;
+  }
   if(!firstPick&&!(fieldIndex===1&&chosen[0]&&!isCompactFilter())){
     firstPick=d;chosen=[d,''];
     if(!isCompactFilter()){ $('#since').value=formatLocal(d);$('#until').value=''; }

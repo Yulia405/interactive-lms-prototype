@@ -1,0 +1,11 @@
+/* .test-hint in desktop.css supplies the surface, type, spacing and tooltip-tip.svg. */
+.thead .test-hint.column-tip {
+  position: fixed;
+  bottom: auto;
+  z-index: 4;
+  max-width: min(320px, 100vw - 16px);
+  text-align: left;
+}
+.thead .column-tip > span {
+  white-space: normal;
+}

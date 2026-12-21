@@ -50,12 +50,15 @@ function structurePicker(el){
 }
 function filtersPanel(el){return desktopLayout.matches?vFilterOptions(el):adaptive.filtersPanel(el)}
 function openFilter(k,el){
+  if(k==='status'&&desktopLayout.matches)return statusPicker(el);
   if(k==='all'){filtersPanel(el);return}
   if(k==='dept'){openDepartments(el);return}
   const opts=options()[k];
   const activeFilters={...state.filters,signal:signals[state.signal]||''};
   const title=filterNames[k];
-  const items=['',...opts].map(v=>button('pick:'+k,`<span>${esc(v||({team:'Все сотрудники',period:'За всё время',status:'Все статусы'}[k]||'Все'))}</span>${v===activeFilters[k]?icon('check-outlined'):''}`,'option',`data-value="${esc(v)}"`)).join('');
+  const values=['',...opts];
+  if(desktopLayout.matches&&activeFilters[k]&&k!=='period')values.sort((a,b)=>Number(b===activeFilters[k])-Number(a===activeFilters[k]));
+  const items=values.map(v=>button('pick:'+k,`<span>${esc(v||({team:'Все сотрудники',period:'За всё время',status:'Все статусы'}[k]||'Все'))}</span>${v===activeFilters[k]?icon('check-outlined'):''}`,'option',`data-value="${esc(v)}"`)).join('');
   const range=k==='period'?button('range',icon('calendar-outlined')+'Произвольный период','link range'):'';
   modal(title,(opts.length>3?optionsSearch():'')+items+emptyOption+range,isSmall()?button('filter:all','К фильтрам','link'):'',isSmall()?'filters':'pop',el);
 }
@@ -100,11 +103,13 @@ function trend(el,cut='feb'){
   if(el?.dataset.action?.startsWith('trendCut'))$(actionSel('trendCut:'+cut))?.focus({preventScroll:true});
 }
 function reminders(){
+  if(desktopLayout.matches)return deskActions.rowsForReminder();
   if(state.detail)return assignments.filter(a=>a.id===state.detail&&eligible(a));
   const selected=state.selected;
   return grouped(filtered()).flatMap(g=>g.rows).filter(a=>eligible(a)&&(selected.includes('a'+a.id)||selected.includes('p'+a.person.id)));
 }
 function actionModal(type,el){
+  if(desktopLayout.matches)return deskActions.open(type,el);
   const remind=['remind','nudge'].includes(type);
   const rows=reminders();
   const targets=people.filter(p=>state.selected.includes('p'+p.id));
@@ -119,6 +124,7 @@ function actionModal(type,el){
     button('close','Отменить','btn')+button('confirm:'+type,remind?'Напомнить':type==='assign'?'Назначить':'Выдать','btn primary'),'',el);
 }
 function confirmAction(type){
+  if(desktopLayout.matches)return deskActions.confirm(type);
   if($('#message')&&!$('#message').value.trim()){
     $('#msgError').textContent='Введите сообщение';
     $('#message').focus();return;

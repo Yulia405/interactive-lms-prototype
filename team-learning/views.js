@@ -107,14 +107,14 @@ function groupRow(g){
   const person=state.tab==='people';
   const id=g.info.id;
   const open=state.open===id;
-  const selected=state.selected.includes('p'+id);
+  const selected=person?state.selected.includes('p'+id):g.rows.some(a=>state.selected.includes('a'+a.id));
   const [avg,rating]=courseStats(g.rows);
   const first=person&&!g.rows.length;
   const emptyRow=first?`<div class="first-course"><span>Пока нет назначений</span>${mayAssign&&preset!=='first-read'?button('firstCourse','Назначить первый курс','link'):''}</div>`:'';
   const secondary=!person?`<div class="course-info">Средний балл за зачёт · ${avg} <span>Рейтинг · ${rating}</span>${button('rules',icon('info'),'iconbtn',named('Расчёт балла и рейтинга'))}</div>`:'';
   return `<article class="compact-row ${open?'opened':''} ${selected?'selected':''}">
     <div class="row grid" data-row="${id}">
-    <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):''}
+    <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):!person?deskActions.courseCheck(g):''}
     ${button('open:'+id,`${chevron}${person?personLabel(g.info):courseLabel(g.info)}`,'expand',`aria-expanded="${open}" aria-controls="group-${id}"`)}</div>
     ${first||g.stats.total?summaries(g):`<span class="cancelled">Отменено · ${g.rows.length}</span>`}</div>
     <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+secondary+vNested(g,person):''}</div>
@@ -131,7 +131,7 @@ function list(groups,visibleGroups=groups){
   const widths=cols.map(([key])=>sizes[key]).join(' ');
   const title=(key,label)=>button('sort:'+key,label+(['name','due','count','done'].includes(key)&&state.sort===key?icon('arrow-up-down-outlined'):''),'sort-label');
   return `<div class="table ${person?'employees':'content'} ${state.columns.includes('dept')?'with-dept':''}" style="--sizes:${widths};--compact-sizes:${cols.filter(([key])=>key!=='dept').map(([key])=>sizes[key]).join(' ')}">
-    <div class="thead grid"><div class="leading">${person&&canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):''}
+    <div class="thead grid"><div class="leading">${person&&canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):!person?deskActions.courseCheck(null,groups):''}
     ${title('name',person?'Сотрудник':'Название')}</div>
     ${cols.map(([k,label])=>`<span class="c-${k}">${['due','late','done','passed'].includes(k)?title(k==='late'?'count':k==='passed'?'done':k,label):label}</span>`).join('')}</div>
     ${visibleGroups.map(groupRow).join('')}</div>`;
