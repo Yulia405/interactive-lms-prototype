@@ -46,15 +46,19 @@ function overview(t,title){
       <span class="metric-name">${key==='soon'?'Ближайшие 7 дней':signals[key]}</span><span class="figure">${t.total?value:'Нет данных'}${t.total?`<small>${labels[key]}</small>`:''}</span></span>`,
       'metric '+(active?'active ':'')+(!t.total?'empty':''),`aria-pressed="${active}" ${!t.total?'disabled':''}`);
   }).join('');
-  const statuses=[
-    ['done','green',0], ['started','blue',t.lateStarted],
-    ['fresh','gray',t.lateFresh], ['failed','neutral',0]
+  // The graph is a partition. Cards and filters still use the full status totals.
+  const groups=[
+    ['Пройдено','green',t.done],
+    ['В процессе без просрочки','blue',t.started-t.lateStarted],
+    ['Не начато без просрочки','gray',t.fresh-t.lateFresh],
+    ['Просрочено','red',t.late],
+    ['Завершено без зачёта','neutral',t.failed]
   ];
-  const labels=statuses.map(([key,tone,late])=>statusLabels[key]+' '+t[key]+(late?' (просрочено '+late+')':''));
+  const labels=groups.map(([label,_,count])=>label+' '+count);
   const aria='Всего '+t.total+'. '+labels.join('. ')+'.';
-  const segments=statuses.filter(([key])=>t[key]>0).map(([key,tone])=>
-    '<span class="'+tone+'" style="flex:'+t[key]+'"></span>').join('');
-  const legend=statuses.map(([key,tone],idx)=>
+  const segments=groups.filter(([,,n])=>n>0).map(([,tone,n])=>
+    '<span class="'+tone+'" style="flex:'+n+'"></span>').join('');
+  const legend=groups.map(([,tone],idx)=>
     '<span><i class="dot '+tone+'" aria-hidden="true"></i>'+labels[idx]+'</span>').join('');
   return '<section aria-label="Сводка по назначениям" class="overview"><div class="metrics">'+cards+'</div>'+
     '<div class="breakdown">'+title+(t.total?
@@ -69,7 +73,7 @@ const filterNames={team:'Сотрудники',period:'Дата назначен
 function tab(label,id,count){
   return button('tab:'+id,`${label}${count==null?'':` <span>${count}</span>`}`,state.tab===id?'active':'',`aria-pressed="${state.tab===id}"`);
 }
-const sortNames={roster:'По списку',name:'По алфавиту',due:'По сроку',late:'По просрочке',count:'По числу просрочек',done:'По числу зачётов'};
+const sortNames={roster:'По умолчанию',name:'По алфавиту',due:'По сроку',late:'По просрочке',count:'По числу просрочек',done:'По числу зачётов'};
 function personLabel(p){
   return `<span class="identity">${avatar(p)}<span><b>${p.name}</b><small>${p.job}<span class="dept"> · ${p.dept}</span></small></span></span>`;
 }
@@ -97,10 +101,10 @@ function courseStats(rows){
 function summaries(g){
   const {info,stats,rows}=g, peopleMode=state.tab==='people';
   const s=stats;
-  const [avg,rating]=courseStats(rows);
+
   const passed=`${s.done} из ${s.total}`;
   const late=s.late?`<span class="tag red late">${s.late}</span>`:s.total?'—':'<span class="tag gray">0</span>';
-  const data={dept:info.dept,total:s.total,done:s.done,active:s.active,late,due:s.next?expiry(s.next):s.active?'Без срока':'—',avg,rating,passed};
+  const data={dept:info.dept,total:s.total,done:s.done,active:s.active,late,due:s.next?expiry(s.next):s.active?'Без срока':'—',passed};
   return columnDefs().map(([k,label])=>`<span class="cell kpi c-${k} ${!state.columns.includes(k)?'hidden-col':''}"><small>${label}</small>${data[k]}</span>`).join('');
 }
 function groupRow(g){
@@ -108,26 +112,25 @@ function groupRow(g){
   const id=g.info.id;
   const open=state.open===id;
   const selected=person?state.selected.includes('p'+id):g.rows.some(a=>state.selected.includes('a'+a.id));
-  const [avg,rating]=courseStats(g.rows);
+
   const first=person&&!g.rows.length;
   const emptyRow=first?`<div class="first-course"><span>Пока нет назначений</span>${mayAssign&&preset!=='first-read'?button('firstCourse','Назначить первый курс','link'):''}</div>`:'';
-  const secondary=!person?`<div class="course-info">Средний балл за зачёт · ${avg} <span>Рейтинг · ${rating}</span>${button('rules',icon('info'),'iconbtn',named('Расчёт балла и рейтинга'))}</div>`:'';
   return `<article class="compact-row ${open?'opened':''} ${selected?'selected':''}">
     <div class="row grid" data-row="${id}">
     <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):!person?deskActions.courseCheck(g):''}
     ${button('open:'+id,`${chevron}${person?personLabel(g.info):courseLabel(g.info)}`,'expand',`aria-expanded="${open}" aria-controls="group-${id}"`)}</div>
     ${first||g.stats.total?summaries(g):`<span class="cancelled">Отменено · ${g.rows.length}</span>`}</div>
-    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+secondary+vNested(g,person):''}</div>
+    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+vNested(g,person):''}</div>
   </article>`;
 }
 function columnDefs(){
   return state.tab==='people'?[['dept','Подразделение'],['total','Назначено'],['done','Зачтено'],['active','Активно'],['late','Просрочено'],['due','Ближайший срок']]:
-    [['passed','Зачтено'],['avg','Средний балл'],['rating','Рейтинг'],['late','Просрочено'],['due','Ближайший срок']];
+    [['passed','Зачтено'],['late','Просрочено'],['due','Ближайший срок']];
 }
 function list(groups,visibleGroups=groups){
   const person=state.tab==='people';
   const cols=columnDefs().filter(([key])=>state.columns.includes(key));
-  const sizes={dept:'1.9fr',total:'88px',done:'78px',active:'72px',late:'100px',due:'135px',avg:'128px',rating:'100px',passed:'100px'};
+  const sizes={dept:'1.9fr',total:'88px',done:'78px',active:'72px',late:'100px',due:'135px',passed:'100px'};
   const widths=cols.map(([key])=>sizes[key]).join(' ');
   const title=(key,label)=>button('sort:'+key,label+(['name','due','count','done'].includes(key)&&state.sort===key?icon('arrow-up-down-outlined'):''),'sort-label');
   return `<div class="table ${person?'employees':'content'} ${state.columns.includes('dept')?'with-dept':''}" style="--sizes:${widths};--compact-sizes:${cols.filter(([key])=>key!=='dept').map(([key])=>sizes[key]).join(' ')}">

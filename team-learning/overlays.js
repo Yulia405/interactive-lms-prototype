@@ -74,12 +74,12 @@ function rules(el){
   modal('Как считаются показатели',`<div class="explanation">
     <p>Данные на 13 декабря 2026 года, 12:00 МСК. В сводке учтены назначения по выбранным условиям. Отменённые назначения и записи со статусом „Избранное“ исключены из расчёта.</p>
     <p><b>Завершено без зачёта</b> входит в общее число назначений, но не в «Пройдено». На полосе это тёмный сегмент.</p>
-    ${desktopLayout.matches ? `<p><b>Просрочено</b> — часть активных назначений. ${t.late ? `Среди просроченных в процессе — ${t.lateStarted}, ещё не начато — ${t.lateFresh}.` : "Просроченных назначений нет."} Каждое назначение учитывается один раз.</p>` : `<p><b>Просрочено</b> — часть активных назначений. Красная отметка показывает просрочку внутри статусов «В процессе» (${t.lateStarted}) и «Не начато» (${t.lateFresh}). Каждое назначение учитывается один раз.</p>`}
-    <p class="total-rule">Всего ${t.total} = ${t.done} пройдено + ${t.started} в процессе + ${t.fresh} не начато + ${t.failed} без зачёта.</p>
+    <p>Красный сегмент <b>«Просрочено»</b> объединяет активные назначения с истёкшим сроком. ${t.late ? `Среди просроченных в процессе — ${t.lateStarted}, ещё не начато — ${t.lateFresh}.` : "Просроченных назначений нет."}</p>
+    <p class="total-rule">Всего ${t.total} = ${t.done} пройдено + ${t.started-t.lateStarted} в процессе без просрочки + ${t.fresh-t.lateFresh} не начато без просрочки + ${t.late} просрочено + ${t.failed} без зачёта.</p>
     <p><b>Срок в ближайшие 7 дней</b> — сегодня и ещё шесть календарных дней, до конца последнего дня по МСК. В демо это ${deadlineRange}. Интервал сдвигается каждый день. Назначения без срока в эти две группы не попадают.</p>
-    <p><b>Не начато</b> — статус. У такого назначения тоже может истечь срок. Складывать показатели нельзя.</p>
+    <p>Карточка <b>«Не начато»</b> включает и просроченные назначения. На полосе они учтены только в красном сегменте.</p>
     <p><b>Пройдено</b> — доля зачтённых назначений. Зачёт сохраняется при неудачной пересдаче.</p>
-    <p>В «Контенте» средний балл учитывает последние зачёты с оценкой по шкале 0–100%. Рейтинг — средняя оценка курса по пятибалльной шкале среди ответивших.</p>
+    
     <p>Поиск и выбор показателя сужают только список.</p></div>`,button('close','Понятно','btn primary'),'',el);
 }
 function trend(el,cut='feb'){
@@ -93,7 +93,7 @@ function trend(el,cut='feb'){
   const dateButton=(v,label)=>button('trendCut:'+v,label,v===cut?'active':'',`aria-pressed="${v===cut}"`);
   modal('Динамика обучения',`<p>Интервалы показывают <b>дату назначения</b>. Результат — <b>состояние на дату среза</b>.</p>
     <div class="trend-heading"><b>Дата назначения</b><span>Пройдено на 13 декабря</span></div>${rows.length?blocks.join(''):'Нет данных'}
-    <p class="hint">Срез на 13 декабря 2026, 12:00 МСК. Средний балл за зачёт · ${courseStats(rows)[0]}.</p>
+    <p class="hint">Срез на 13 декабря 2026, 12:00 МСК.</p>
     <section class="cohort"><h3>Пример расчёта</h3>
     <p>Курс «Работа с возражениями» назначен 22 января, зачтён 7 февраля.</p>
     <div class="tabs">${dateButton('jan','Срез на 31 января')}${dateButton('feb','Срез на 28 февраля')}</div>
@@ -102,59 +102,9 @@ function trend(el,cut='feb'){
     <p aria-live="polite">${feb?'В январской группе стало на один зачёт больше. В февральскую группу курс не переходит.':'На 31 января курс ещё в процессе. Он уже входит в 12 январских назначений.'}</p></section>`,button('close','Закрыть','btn'),'',el);
   if(el?.dataset.action?.startsWith('trendCut'))$(actionSel('trendCut:'+cut))?.focus({preventScroll:true});
 }
-function reminders(){
-  if(desktopLayout.matches)return deskActions.rowsForReminder();
-  if(state.detail)return assignments.filter(a=>a.id===state.detail&&eligible(a));
-  const selected=state.selected;
-  return grouped(filtered()).flatMap(g=>g.rows).filter(a=>eligible(a)&&(selected.includes('a'+a.id)||selected.includes('p'+a.person.id)));
-}
-function actionModal(type,el){
-  if(desktopLayout.matches)return deskActions.open(type,el);
-  const remind=['remind','nudge'].includes(type);
-  const rows=reminders();
-  const targets=people.filter(p=>state.selected.includes('p'+p.id));
-  const titles={assign:'Назначить курс',award:'Выдать награду',remind:'Напомнить об обучении',nudge:'Напомнить об обучении'};
-  const recipients=remind?[...new Set(rows.map(a=>a.person.name))]:targets.map(p=>p.name);
-  const options=type==='award'?['За интерес к обучению','Знаток продукта']:courses.filter(c=>c.type==='Онлайн-курс').map(c=>c.name);
-  const choices=`<label class="field">${type==='award'?'Награда':'Курс'}<select id="demoChoice">${options.map(s=>`<option>${s}</option>`).join('')}</select></label>`;
-  const reminder=`<div class="recipients">${rows.map(a=>`<div><b>${a.person.name}</b><small>${a.course.name} · ${expiry(a,true)}</small></div>`).join('')}</div>
-    <label class="field">Сообщение<textarea maxlength="500" rows="3" id="message">Пожалуйста, завершите обучение. Если нужна помощь, напишите мне.</textarea></label><p class="expired" id="msgError" role="alert"></p>`;
-  const title=remind?`${peopleText(recipients.length)} · ${taskText(rows.length)}`:recipients.join(', ');
-  modal(titles[type],`<p>${title}</p>${remind?reminder:choices}<p class="hint">Деморежим. ${remind?'Уведомления не отправляются.':'Изменения видны только в этом примере.'}</p>`,
-    button('close','Отменить','btn')+button('confirm:'+type,remind?'Напомнить':type==='assign'?'Назначить':'Выдать','btn primary'),'',el);
-}
-function confirmAction(type){
-  if(desktopLayout.matches)return deskActions.confirm(type);
-  if($('#message')&&!$('#message').value.trim()){
-    $('#msgError').textContent='Введите сообщение';
-    $('#message').focus();return;
-  }
-  if(type==='remind'||type==='nudge'){
-    if(!canRemind)return;
-    const rows=reminders();
-    if(!rows.length)return;
-    dispatchRows=rows.map((item,i)=>({item,status:rows.length>=4&&i===2?'skip':rows.length>=4&&i===3?'error':'accepted'}));
-    for(const {item,status} of dispatchRows)if(status==='skip'){
-      item.status='done';item.attempts.push({date:day(13),status:'done',score:90});
-    }
-    state.selected=[];refresh();showDispatch();return;
-  }
-  if(type==='assign'){
-    if(!mayAssign||preset==='first-read')return;
-    const course=courses.find(c=>c.name===$('#demoChoice').value);
-    const targets=people.filter(p=>state.selected.includes('p'+p.id));
-    if(!course||!targets.length)return;
-    for(const person of targets){
-      assignments.push({id:'local-'+assignments.length,person,course,status:'fresh',assigned:day(13),due:null,until:null,attempts:[],program:false,kind:'Мной',mandatory:true,rating:null});
-    }
-    closeModal();state.selected=[];state.open=targets.length===1?targets[0].id:null;refresh();
-    toast('Курс назначен · '+course.name);return;
-  }
-  const note=$('#demoChoice')?`Демо · ${$('#demoChoice').value} · ${peopleText(state.selected.length)}`:`Демо · Напоминание подтверждено · ${taskText(reminders().length)}`;
-  closeModal();
-  if(!state.detail)state.selected=[];
-  refresh();toast(note);
-}
+function reminders(){return deskActions.rowsForReminder()}
+function actionModal(type,el){return deskActions.open(type,el)}
+function confirmAction(type){return deskActions.confirm(type)}
 
 var dispatchRows;
 function showDispatch(){

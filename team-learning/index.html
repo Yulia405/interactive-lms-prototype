@@ -3,33 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Обучение команды · Skillaz LMS</title>
-  <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="filters.css?v=9">
-  <link rel="stylesheet" media="(min-width:1200px)" href="desktop.css?v=10">
-  <script defer src="data.js?v=9"></script>
-  <script defer src="views.js?v=11"></script>
-  <script defer src="details.js?v=9"></script>
-  <script defer src="overlays.js?v=11"></script>
-  <script defer src="filters.js?v=11"></script>
-  <script defer src="desktop.js?v=11"></script>
-  <script defer src="adaptive.js?v=9"></script>
-  <link rel="stylesheet" media="(min-width:1200px)" href="plan-tools.css?v=11">
-  <link rel="stylesheet" media="(min-width:1200px)" href="column-tips.css?v=11">
-  <link rel="stylesheet" media="(min-width:1200px)" href="actions.css?v=11">
-  <script defer src="plan-tools.js?v=11"></script>
-  <script defer src="column-tips.js?v=11"></script>
-  <script defer src="actions.js?v=11"></script>
-  <script defer src="app.js?v=11"></script>
+  <title>Обучение команды · Проверка адаптива</title>
+  <link rel="stylesheet" href="style.css?v=12">
+  <style>
+    html,body{height:100%;overflow:hidden}
+    body{display:grid;grid-template-rows:auto minmax(0,1fr)}
+    .viewer{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:12px;padding:12px 24px;background:var(--paper);border-bottom:1px solid var(--line)}
+    .viewer nav{display:flex;align-items:center;gap:12px}
+    .viewer nav button{border-radius:20px;padding:0 16px;min-height:40px;background:var(--bg);color:var(--muted);white-space:nowrap}
+    .viewer nav [aria-pressed=true]{color:var(--paper);background:var(--ink)}
+    .viewer nav [aria-pressed=false]:hover{color:var(--ink)}
+    .viewer output{color:var(--muted);font-variant-numeric:tabular-nums;justify-self:end}
+    .workspace{position:relative;overflow:hidden}
+    #viewport{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:var(--paper);outline:1px solid var(--line);border-radius:16px}
+    iframe{transform-origin:top left;display:block;border:0}
+    @media(max-width:820px){.viewer{display:flex;justify-content:center;padding:8px}.viewer>b,.viewer output{display:none}}
+    @media(max-width:431px){.viewer nav{gap:4px}.viewer nav button{padding:0 12px}}
+    @media(max-width:359px){.viewer nav button{padding:0 8px;font-size:13px}}
+    @media(max-width:419px){#viewport{border-radius:0}}
+  </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="Меню портала"></aside>
-  <header id="header"></header>
-  <main id="main"></main>
-  <div id="bar"></div>
-  <dialog aria-labelledby="modalTitle" id="modal"></dialog>
-  <dialog id="calendar" aria-label="Выберите период"></dialog>
-  <div id="toast" role="status"></div>
-  <div id="announce" class="sr" aria-live="polite"></div>
+  <header class="viewer">
+    <b>Обучение команды</b>
+    <nav aria-label="Устройство">
+      <button type="button" data-device="desktop" aria-pressed="false">Компьютер</button>
+      <button type="button" data-device="tablet" aria-pressed="false">Планшет</button>
+      <button type="button" data-device="phone" aria-pressed="true">Смартфон</button>
+    </nav>
+    <output aria-live="polite"></output>
+  </header>
+  <div class="workspace">
+    <div id="viewport"><iframe title="Обучение команды"></iframe></div>
+  </div>
+  <script>
+    const host=document.querySelector('.workspace'),box=document.querySelector('#viewport');
+    const frame=document.querySelector('iframe'),buttons=[...document.querySelectorAll('[data-device]')];
+    const query=new URLSearchParams(location.search);
+    const sizes={desktop:[1440,1000],tablet:[768,1024],phone:[390,844]};
+    let device=Object.hasOwn(sizes,query.get('device'))?query.get('device'):'phone';
+    function fit(){
+      const [width,h]=sizes[device];
+      const gap=host.clientWidth>width+32?16:0;
+      const scale=Math.min(1,host.clientWidth/width);
+      const height=Math.min(h,Math.floor((host.clientHeight-2*gap)/scale));
+      box.style.width=width*scale+'px';box.style.height=height*scale+'px';
+      frame.width=width;frame.height=height;frame.style.transform='scale('+scale+')';
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.device===device)));
+      document.querySelector('output').textContent=width+' × '+height+' px';
+    }
+    for(const b of buttons)b.addEventListener('click',()=>{
+      if(device===b.dataset.device)return;
+      device=b.dataset.device;fit();
+      const url=new URL(location.href);url.searchParams.set('device',device);
+      if(location.protocol!=='file:')history.replaceState(null,'',url);
+    });
+    new ResizeObserver(fit).observe(host);fit();
+    query.delete('device');
+    if(!['state','tab','open','page','signal','pick','structure'].some(s=>query.has(s))&&!location.hash)query.set('state','demo');
+    frame.src='team.html?'+query+location.hash;
+  </script>
 </body>
 </html>

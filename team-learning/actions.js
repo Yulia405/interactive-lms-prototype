@@ -32,13 +32,20 @@ const deskActions=(()=>{
  };
  function itemCheck(a,person){
    if(!canRemind)return '';
-   if(!allowed(a))return '<span class="check-space"></span>';
+   if(!allowed(a)){
+     if(person&&desktopLayout.matches)return '<span class="check-space"></span>';
+     const reason=a.program?'По программе нельзя отправить напоминание':a.archived?'Курс в архиве':
+       a.status==='cancelled'?'Назначение отменено':a.status==='done'?'Курс уже пройден':
+       a.status==='failed'?'Обучение завершено без зачёта':'Нет активного назначения';
+     return '<span class="desk-choice" tabindex="0" role="group" aria-label="'+esc(a.person.name+'. '+reason)+'" data-reason="'+esc(reason)+'">'+
+       check('a'+a.id,'Напоминание недоступно. '+reason,false,true)+'</span>';
+   }
    const hint=person?'Напомнить о курсе «'+a.course.name+'» для '+a.person.name:'Напомнить · '+a.person.name;
    const locked=person&&selectedPeople();
    return '<span class="desk-choice"'+(locked?' tabindex="0" role="group" aria-label="Снимите выбор сотрудников" data-reason="Выберите курсы в окне «Напомнить» или снимите выбор сотрудников"':'')+'>'+check('a'+a.id,hint,state.selected.includes('a'+a.id),locked)+'</span>';
  }
  function sync(){
-   if(!desktopLayout.matches||state.tab!=='content')return;
+   if(state.tab!=='content')return;
    const groups=grouped(filtered());
    for(const node of document.querySelectorAll('#results [data-choice^="c"]')){
      node.indeterminate=!node.checked&&groupKeys(node.dataset.choice,groups).some(k=>state.selected.includes(k));

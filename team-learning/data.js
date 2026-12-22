@@ -138,6 +138,9 @@ for(const id of ['4-5','5-9','7-5','8-3']){
  const a=byId(id);
  a.status='failed';a.rating=null;a.attempts=[{date:day(12),status:'failed',score:60}];
 }
+// Explicit demonstration of a distinct, readable standalone assignment.
+byId('0-2').separateAssignments={0:['0-0']};
+byId('0-0').readable=true;
 const earlier=byId('1-0');
 // Явные примеры результатов теста по попыткам. Не восстанавливаем баллы по проценту.
 byId('0-0').attempts[0].test={percent:40,pointsMode:true,earned:8,maximum:20};
@@ -148,6 +151,7 @@ byId('2-0').attempts[1].test={percent:85,pointsMode:true,earned:17,maximum:20};
 byId('6-4').attempts[0].test={percent:90,pointsMode:true,earned:45,maximum:50};
 byId('3-3').attempts[0].test={percent:0,pointsMode:true,earned:0,maximum:20};
 const recent={...earlier,id:'1-0-new',status:'started',assigned:day(11),due:day(24),until:Date.parse(day(24)+'T18:00:00+03:00'),attempts:[{date:day(12),status:'started',score:null}],rating:null,related:earlier.id};
+recent.testInProgress={count:1};
 earlier.related=recent.id;
 assignments.push(recent);
 // Один и тот же тест, две шкалы. Баллы сохранены в единицах попытки.

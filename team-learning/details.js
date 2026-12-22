@@ -9,15 +9,15 @@ function historyCards(a,done,total){
   const lastStatus=last?.status==='failed'?'Без зачёта':last?.status==='done'?'Зачтено':statusLabels[a.status];
   if(repeated&&credit)cards.push(scorecard('Зачтённый результат',points(credit),`${dateLabel(credit.date)} · Зачтено`,'positive'));
   if(last?.status==='started'){
-    cards.push(scorecard('Последнее прохождение','В процессе',dateLabel(last.date)+' · Зачёта пока нет'));
+    cards.push(scorecard('Последнее прохождение','В процессе',dateLabel(last.date)+(credit?' · Зачёт сохранён':' · Зачёта пока нет')));
   }else if(last){
     cards.push(scorecard(credit&&!repeated?'Зачтённый результат':'Последнее прохождение',
       last.score==null?lastStatus:points(last),[dateLabel(last.date),last.score!==null?lastStatus:''].filter(Boolean).join(' · '),
       last.status==='failed'?'muted':last.status==='done'?'positive':''));
   }else cards.push(scorecard('Статус',statusLabels[a.status],'Попыток пока нет'));
   if(repeated&&best)cards.push(scorecard('Лучший результат',points(best),dateLabel(best.date)+(changedRules(a)?' · По текущим правилам':' · За всё время')));
-  cards.push(scorecard(a.program?'Прогресс по курсам':'Прогресс по материалам',`${done} из ${total}`,`<span class="meter"><span style="width:${100*done/total}%"></span></span>`));
-  return `<section class="scores ${repeated?'repeated':''}" aria-label="Результаты прохождения">${cards.join('')}</section>`;
+  cards.push(scorecard(a.program?'Прогресс по курсам':'Прогресс по материалам',`${done} из ${total}`,`<span class="meter"><span style="width:${total?100*done/total:0}%"></span></span>`));
+  return `<section data-cards="${cards.length}" class="scores ${repeated?'repeated':''}" aria-label="Результаты прохождения">${cards.join('')}</section>`;
 }
 function programContext(a){
   return a.parent?`<small class="program-context">В программе «${esc(a.parent.course.name)}»</small>`:'';
@@ -76,13 +76,13 @@ document.addEventListener('keydown',e=>{
   hints.forEach(tip=>tip.hidden=true);
 });
 function materialRow(m,index,a){
-  const tone=m.bad?(a.status==='failed'?'neutral':'red'):m.done?'green':m.status==='В работе'?'blue':'gray';
+  const tone=m.status==='В процессе'?'blue':m.status==='Не начато'?'gray':m.bad?(a.status==='failed'?'neutral':'red'):m.done?'green':m.status==='В работе'?'blue':'gray';
   const symbols={'Видео':'ds-play','Файл':'attachment','Тест':'task','Задание':'task','SCORM':'sg-blocks','Анонимный опрос':'task'};
   const details=[
     m.time?`Время изучения · ${m.time}`:'',
     m.date?`Последняя активность · ${dateLabel(m.date)}`:'',
     m.date&&m.done?`Завершено · ${dateLabel(m.date)}`:'',
-    m.type==='Задание'&&m.count?`Попыток за это прохождение · ${m.count}`:'',
+    m.type==='Задание'&&m.count!=null?`Попыток за это прохождение · ${m.count}`:'',
     m.note||''
   ].filter(Boolean);
   const open=state.material===index;
@@ -95,7 +95,7 @@ function materialRow(m,index,a){
     <div class="material-grid">
       ${details.length?button('material:'+index,name,'material-toggle',`aria-expanded="${open}"`):name}
       <div class="status-block">${tag(tone,m.status)}${m.reason?`<small>${m.reason}</small>`:''}</div>
-      <div class="last-score"><small>Последний результат</small><span class="${m.bad&&a.status!=='failed'?'expired':''}">${latest}</span>${m.bad&&m.date?`<span class="sub">${dateLabel(m.date)}</span>`:''}</div>
+      <div class="last-score"><small>Последний результат</small><span class="${m.bad&&m.status!=='Не начато'&&a.status!=='failed'?'expired':''}">${latest}</span>${(m.bad||m.status==='В процессе')&&m.date?`<span class="sub">${dateLabel(m.date)}</span>`:''}</div>
       <div class="best-score ${!showBest?'desktop-only':''}"><small>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</small>${showBest?`<b>${materialScore(m,'best','best-test-'+index)}</b><span class="sub">${dateLabel(m.dateOfBest)}</span>`:'—'}</div>
       <div class="tries ${!m.count?'desktop-only':''}"><small>Попытки</small>${attempts}</div>
       ${a.program?button('programCourse:'+m.courseId,'Подробнее','link detail-link program-course-link',named('Подробнее · '+m.name)):''}
@@ -108,7 +108,7 @@ function detailView(){
   const back=detailBack(a);
   if(!a)return '<div class="return-line">'+back+'</div>'+vEmpty('access');
   const {last,credit}=result(a);
-  const materials=courseItems(a);
+  const materials=courseItems(a).map(m=>a.testInProgress&&m.type==='Тест'?{...m,status:'В процессе',reason:'Пока нет результата',count:a.testInProgress.count,time:null,bad:false}:m);
   const required=materials.filter(m=>!m.optional);
   const done=required.filter(m=>m.done).length;
   const attention=materials.filter(m=>m.bad||(!m.optional&&!m.done&&accountable(a)));
@@ -125,14 +125,28 @@ function detailView(){
   const other=a.related&&byId(a.related);
   const related=other?`<div class="assignment-switch"><div><b>Назначено ${dateLabel(a.assigned)}</b> ${tag(credit?'green':'blue',credit?'Зачтено':statusLabels[a.status])}</div>${button('detail:'+other.id,(a.id===recent.id?'Прошлое назначение':'Новое назначение')+' · '+dateLabel(other.assigned),'link')}</div>`:'';
   const normal='<div class="return-line">'+back+reminder+'</div>'+heading+'<div class="who">'+personLabel(a.person)+'<div class="who-actions"><div class="due">'+deadline+'</div>'+attempts+'</div></div>';
+
   const start=normal;
+  const notices=programNotice(a);
   return `${start}${related}${historyCards(a,done,required.length)}
-    ${a.program&&a.course.id===2?`<p class="preserved">${icon('info')}<span>«Работа с возражениями» входит в эту программу.${assignments.some(x=>x.person===a.person&&x.course.id===0&&accountable(x))?' У сотрудника есть и отдельное назначение курса. '+button('detail:'+a.person.id+'-0','Открыть отдельное назначение','link'):''}</span></p>`:''}
-    ${credit&&last!==credit?`<p class="preserved">${icon('info')}Зачёт от ${dateLabel(credit.date)} сохранён. Повторное прохождение ${dateLabel(last.date)} завершилось без зачёта.</p>`:''}
+    ${notices}
+    ${credit&&last?.status==='failed'&&credit.date&&last.date?`<p class="preserved">${icon('info')}Зачёт от ${dateLabel(credit.date)} сохранён. Повторное прохождение ${dateLabel(last.date)} завершилось без зачёта.</p>`:''}
     <div class="materials-heading"><h2>${a.program?'Состав программы':'Материалы курса'}</h2><span>${last?'Прохождение от '+dateLabel(last.date):'Прохождение не начато'}</span></div>
     <div class="tabs material-tabs">${button('show:all',(a.program?'Все курсы':'Все материалы')+` <span>${materials.length}</span>`,!state.attention?'active':'',`aria-pressed="${!state.attention}"`)}
     ${button('show:attention',`Требуют внимания <span>${attention.length}</span>`,state.attention?'active':'',`aria-pressed="${state.attention}"`)}</div>
     ${visible.length?`<div class="materials${a.program?' program-courses':''}"><div class="material-grid material-thead"><span>Название и тип</span><span>Статус</span><span>Последний результат</span><span>${changedRules(a)?'Лучший сопоставимый':'Лучший за всё время'}</span><span>Попытки</span></div>${materialList}</div>`:
-      empty('Всё в порядке','Материалов, требующих внимания, нет.','show:all','Показать все')}
+      empty('Всё в порядке',a.program?'Курсов, требующих внимания, нет.':'Материалов, требующих внимания, нет.','show:all','Показать все')}
     <p class="footnote">Прогресс учитывает завершённые обязательные ${a.program?'курсы':'материалы'}. ${changedRules(a)?'Лучший балл выбран среди попыток с одинаковыми правилами оценки. В истории сохранены баллы по обеим шкалам.':a.attempts.length>1?'Лучший балл и число попыток теста показаны за всё время.':'При одной попытке лучший балл отдельно не повторяется.'}</p>`;
+}
+
+function programNotice(a){
+  // A match by title or user alone is not evidence of a separate assignment.
+  return a.program?a.course.parts.map(part=>{
+    const ref=a.separateAssignments?.[part.id];
+    if(!ref||ref.length!==1)return '';
+    const linked=byId(ref[0]);
+    if(!linked||linked===a||linked.person.id!==a.person.id||linked.course.id!==part.id||
+       linked.parent||linked.program||linked.archived||linked.readable!==true||!accountable(linked))return '';
+    return `<p class="preserved standalone">${icon('info')}<span>У сотрудника два назначения курса «${esc(part.name)}» — в программе и отдельно. ${button('detail:'+linked.id,'Открыть отдельное назначение','link')}</span></p>`;
+  }).join(''):'';
 }

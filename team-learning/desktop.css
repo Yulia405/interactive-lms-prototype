@@ -15,7 +15,7 @@
 .metric-icon.violet{background:#af8bf514}
 .metric .figure{font-size:22px;line-height:28px;letter-spacing:-.4px;margin-top:4px}
 .figure small{font-size:12px;line-height:16px;letter-spacing:normal}
-.metric.active{border-color:var(--blue)}
+.metric.active{border:2px solid var(--blue);box-shadow:none;padding:19px 23px}
 .breakdown{border-radius:16px;background:var(--bg);padding:16px 20px;margin-bottom:24px}
 .dist-heading,.dist-heading>div,.filter-row,.filter-trigger,.value-trigger,.end-trigger,.type-line,.type-info,.back,.bar-act,.nested-head,.assign-card>div{display:flex;align-items:center}
 .dist-heading{justify-content:space-between;margin-bottom:12px}
@@ -225,3 +225,15 @@ h2{font-size:18px;line-height:24px}
 @media (max-width:1419px) {
   .employees.with-dept .grid{grid-template-columns:minmax(0,3.35fr) var(--sizes)}
 }
+
+@media (max-width:1419px){.metric.active{padding:15px}}
+@media (max-width:1279px){.metric.active{padding:11px}}
+.preserved.standalone{background:var(--bg)}
+.preserved.standalone .icon{color:var(--muted)}
+.scores[data-cards="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scores[data-cards="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.content .nested:has(.desk-choice) .nested-head>span:first-child{padding-left:28px}
+.content .nested-row .inner-name{display:flex;align-items:center;gap:8px}
+.content .nested-row .desk-choice .check{width:20px}
+.content .desk-choice:has(:disabled) input{opacity:1;background:var(--bg);border-color:var(--line)}
+.content .desk-choice:focus-visible{outline:2px solid var(--blue);border-radius:4px}

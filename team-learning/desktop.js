@@ -42,7 +42,7 @@ function vPagination(count){
     (current>1?arrow(-1,'Назад'):'')+numbers+
     (current<count?arrow(1,'Далее'):'')+'</nav>';
 }
-function vPagedList(groups){
+function vPagedList(groups,renderList=list){
   // Группировка, сортировка, счётчики и «Выбрать всех» относятся ко всей выборке.
   const count=Math.ceil(groups.length/vPageSize);
   const opened=state.open===null?-1:groups.findIndex(g=>g.info.id===state.open);
@@ -63,7 +63,7 @@ function vPagedList(groups){
   }
   if(!count)return vEmpty('empty');
   const start=(state.page-1)*vPageSize;
-  return list(groups,groups.slice(start,start+vPageSize))+vPagination(count);
+  return renderList(groups,groups.slice(start,start+vPageSize))+vPagination(count);
 }
 function vDashboard(){
   const all=filtered(), groups=grouped(all);
@@ -94,17 +94,39 @@ function vDeadline(a){
   const left=Math.round((Date.parse(a.due+'T00:00:00+03:00')-firstDay)/86400000);
   return '<span class="'+(isLate(a)?'expired':left<3?'warning':'')+'">Дедлайн '+titleForDate(a.due)+' ('+(left===0?'сегодня':String(left).replace('-','−')+' дн.')+')</span>';
 }
+
+// All breakpoints use the same permission checks, selection model and transitions.
+function selectionActions(){
+  const acts=[],staff=selectedPeople();
+  if(canRemind)acts.push(['remind','bell-outlined','Напомнить',reminders().length?'':'Нет активных курсов для напоминания']);
+  if(staff&&mayAssign&&preset!=='first-read')acts.push(['assign','sg-plus','Назначить курс']);
+  if(staff&&canAward)acts.push(['award','sg-trophy','Выдать награду',state.pickAll?'Чтобы выдать награду, выберите сотрудников по отдельности':'']);
+  return acts;
+}
+function selectionButton([action,symbol,label,why],inMenu=false){
+  const help=why?'aria-disabled="true" data-reason="'+esc(why)+'"':'aria-haspopup="dialog"';
+  const content=inMenu?'<span>'+label+(why?'<small>'+esc(why)+'</small>':'')+'</span>':label;
+  return button(action,icon(symbol)+content,inMenu?'option action-option':'bar-act',help);
+}
+function selectionMenu(el){
+  const actions=selectionActions();
+  if(!state.selected.length||!isSmall()||actions.length<2)return;
+  modal(selectedPeople()?peopleText(state.selected.length):taskText(state.selected.length),actions.map(a=>selectionButton(a,true)).join(''),'','action-menu',el);
+}
 function vBar(){
-  const n=state.selected.length;
-  const isPeople=selectedPeople(),allow=reminders().length>0;
-  const all=isPeople&&state.pickAll;
-  const reason=msg=>'aria-disabled="true" data-reason="'+esc(msg)+'"';
-  const tools=[
-   canRemind?button('remind',icon('bell-outlined')+'Напомнить','bar-act',allow?'':reason('Нет активных курсов для напоминания')):'',
-   isPeople&&mayAssign&&preset!=='first-read'?button('assign',icon('sg-plus')+'Назначить курс','bar-act'):'',
-   isPeople&&canAward?button('award',icon('sg-trophy')+'Выдать награду','bar-act',all?reason('Чтобы выдать награду, выберите сотрудников по отдельности'):''):''
-  ].join('');
-  $('#bar').innerHTML=n&&!state.detail&&tools?'<section class="bulk" aria-label="Действия с выбранными"><b>'+(isPeople?peopleText(n):taskText(n))+'</b>'+tools+button('unselect',closeIcon,'iconbtn',named('Снять выделение'))+'</section>':'';
-  document.body.classList.toggle('has-selection',!!$('#bar').firstChild);
-  document.body.style.setProperty('--bar-height',$('#bar').offsetHeight+'px');
+  const count=state.selected.length;
+  const acts=count&&!state.detail?selectionActions():[];
+  const label=selectedPeople()?peopleText(count):taskText(count);
+  const menu=isSmall()&&acts.length>1;
+  const commands=menu?button('actions','Действие'+chevron,'bar-act action-trigger','aria-haspopup="dialog"'):acts.map(a=>selectionButton(a)).join('');
+  const total='<b class="bulk-count">'+label+'</b>';
+  const clear=button('unselect',closeIcon,'iconbtn',named('Снять выделение'));
+  const root=$('#bar');
+  root.innerHTML=acts.length?'<section class="bulk" aria-label="Действия с выбранными">'+total+commands+clear+'</section>':'';
+  document.body.classList.toggle('has-selection',!!acts.length);
+  sizeSelection();
+}
+function sizeSelection(){
+  const bar=$('#bar'),bottom=bar.firstChild?Math.ceil(innerHeight-bar.getBoundingClientRect().top):0;
+  document.documentElement.style.setProperty('--bar-height',Math.max(0,bottom)+'px');
 }

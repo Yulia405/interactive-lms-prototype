@@ -1,29 +1,6 @@
 'use strict';
 // Tablet and phone views share the desktop controller and in-memory demo data.
 const adaptive = (()=>{
-const metrics=[
-  ['late','kit-clock-outlined','red'],
-  ['soon','calendar-outlined','blue'],
-  ['fresh','book-outlined','violet'],
-  ['done','check-outlined','green']
-];
-function overview(t){
-  const cards=metrics.map(([key,symbol,tone])=>{
-    const labels={late:peopleText(t.peopleLate),soon:deadlineRange,fresh:'из '+t.total,done:`${t.done} из ${t.total}`};
-    const value=key==='done'?`${Math.round(t.done/t.total*100)}%`:t[key];
-    const active=state.signal===key;
-    return button('metric:'+key,`<span class="metric-icon ${tone}">${icon(symbol)}</span><span class="metric-body">
-      <span class="metric-name">${signals[key]}</span><span class="figure">${t.total?value:'Нет данных'}${t.total?`<small>${labels[key]}</small>`:''}</span></span>`,
-      'metric '+(active?'active ':'')+(!t.total?'empty':''),`aria-pressed="${active}" ${!t.total?'disabled':''}`);
-  }).join('');
-  const statuses=[['done','green'],['started','blue'],['fresh','gray'],['failed','neutral']];
-  const parts=[['green',t.done],['blue',t.started,t.lateStarted],['gray',t.fresh,t.lateFresh],['neutral',t.failed]];
-  return `<section aria-label="Сводка по назначениям" class="overview"><div class="metrics">${cards}</div>
-    ${t.total?`<div class="distribution" role="img" aria-label="Всего ${t.total}. Пройдено ${t.done}. В процессе ${t.started}, просрочено ${t.lateStarted}. Не начато ${t.fresh}, просрочено ${t.lateFresh}. Завершено без зачёта ${t.failed}.">${parts.filter(([tone,n])=>n).map(([tone,n,late])=>`<span class="${tone}" style="flex:${n}">${late?`<i class="red" style="width:${100*late/n}%"></i>`:""}</span>`).join('')}</div>`:''}
-    <div class="legend">${t.total?statuses.map(([key,tone])=>`<span><i class="dot ${tone}"></i>${statusLabels[key]} <b>${t[key]}</b></span>`).join(''):''}
-    ${t.late?`<span class="overdue-key"><i class="dot red"></i>Из активных просрочено <b>${t.late}</b></span>`:''}
-    <span class="legend-end">${taskText(t.total)} ${button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))}</span></div></section>`;
-}
 const filterNames={team:'Сотрудники',period:'Дата назначения',status:'Статус',dept:'Департамент',kind:'Тип обучения',source:'Тип назначения',signal:'Показатель'};
 function toolbar(){
   const selected=Object.entries(state.filters).filter(([k,v])=>v&&(k!=='period'||v!==month));
@@ -56,10 +33,9 @@ function expiry(a,withDay=false){
 function summaries(g){
   const {info,stats,rows}=g, peopleMode=state.tab==='people';
   const s=stats;
-  const [avg,rating]=courseStats(rows);
   const passed=`${s.done} из ${s.total}`;
   const late=s.late?`<span class="tag red late">${icon('kit-clock-outlined')}${s.late}</span>`:s.total?'—':'0';
-  const data={dept:info.dept,total:s.total,done:s.done,active:s.active,late,due:s.next?expiry(s.next):s.active?'Без срока':'—',avg,rating,passed};
+  const data={dept:info.dept,total:s.total,done:s.done,active:s.active,late,due:s.next?expiry(s.next):s.active?'Без срока':'—',passed};
   return columnDefs().map(([k,label])=>`<span class="cell kpi c-${k} ${!state.columns.includes(k)?'hidden-col':''}"><small>${label}</small>${data[k]}</span>`).join('');
 }
 function nestedItem(a,byPeople){
@@ -69,7 +45,7 @@ function nestedItem(a,byPeople){
   const value=shown?.score!=null?`<b>${points(shown)}</b> · ${dateLabel(shown.date)}`:credit?dateLabel(credit.date):a.status==='started'?'Нет данных':'—';
   const label=byPeople?a.course.name:a.person.name;
   return `<div class="nested-row" data-id="${a.id}">
-    <div class="inner-name">${eligible(a)&&canRemind?check('a'+a.id,'Выбрать назначение · '+label,state.selected.includes('a'+a.id),selectedPeople()):'<span class="check-space"></span>'}
+    <div class="inner-name">${deskActions.itemCheck(a,byPeople)}
     ${button('detail:'+a.id,`<span>${byPeople?courseLabel(a.course):personLabel(a.person)}${a.related?`<small class="assignment-date">${a.id===recent.id?'Новое назначение':'Прошлое назначение'} · ${dateLabel(a.assigned)}</small>`:''}</span>`,'row-link')}</div>
     <div class="status-pair">${tag(tone,text)}<span>${expiry(a,true)}</span></div>
     <span class="result-value"><small>${credit?'Зачёт':shown?.score!=null?'Последний тест':'Результат'}</small>${value}</span>
@@ -79,34 +55,30 @@ function groupRow(g){
   const person=state.tab==='people';
   const id=g.info.id;
   const open=state.open===id;
-  const selected=state.selected.includes('p'+id);
-  const [avg,rating]=courseStats(g.rows);
+  const selected=person?state.selected.includes('p'+id):g.rows.some(a=>state.selected.includes('a'+a.id));
   const first=person&&!g.rows.length;
   const emptyRow=first?`<div class="first-course"><span>Пока нет назначений</span>${mayAssign&&preset!=='first-read'?button('firstCourse','Назначить первый курс','link'):'<small>Нет права назначать курсы</small>'}</div>`:'';
-  const secondary=!person?`<div class="course-info">Средний балл за зачёт · ${avg} <span>Рейтинг · ${rating}</span>${button('rules',icon('info'),'iconbtn',named('Расчёт балла и рейтинга'))}</div>`:'';
   return `<article class="compact-row ${open?'opened':''} ${selected?'selected':''}">
     <div class="row grid" data-row="${id}">
-    <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):''}
+    <div class="cell leading">${person&&canPick()?check('p'+id,'Выбрать · '+g.info.name,selected,selectedAssignments()):!person?deskActions.courseCheck(g):''}
     ${button('open:'+id,`${chevron}${person?personLabel(g.info):courseLabel(g.info)}`,'expand',`aria-expanded="${open}" aria-controls="group-${id}"`)}</div>
     ${first||g.stats.total?summaries(g):`<span class="cancelled">Отменено · ${g.rows.length}</span>`}</div>
-    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+secondary+g.rows.map(a=>nestedItem(a,person)).join(''):''}</div>
+    <div id="group-${id}" class="nested" ${open?'':'hidden'}>${open?emptyRow+g.rows.map(a=>nestedItem(a,person)).join(''):''}</div>
   </article>`;
 }
-function columnDefs(){
-  return state.tab==='people'?[['dept','Департамент'],['total','Назначено'],['done','Зачтено'],['active','Активно'],['late','Просрочено'],['due','Ближайший срок']]:
-    [['passed','Зачтено'],['avg','Средний балл'],['rating','Рейтинг'],['late','Просрочено'],['due','Ближайший срок']];
-}
-function list(groups){
+function list(groups,visibleGroups=groups){
   const person=state.tab==='people';
   const cols=columnDefs().filter(([key])=>state.columns.includes(key));
   const sizes={dept:'1.4fr',total:'100px',done:'88px',active:'88px',late:'116px',due:'140px',avg:'128px',rating:'100px',passed:'100px'};
   const widths=cols.map(([key])=>sizes[key]).join(' ');
   const title=(key,label)=>button('sort:'+key,label+(['name','due','count','done'].includes(key)&&state.sort===key?icon('arrow-up-down-outlined'):''),'sort-label');
+  const selection=person?canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):'':deskActions.courseCheck(null,groups);
+  const allText=person?'Выбрать всех':'Выбрать все курсы';
   return `<div class="table ${person?'employees':'content'} ${state.columns.includes('dept')?'with-dept':''}" style="--sizes:${widths};--compact-sizes:${cols.filter(([key])=>key!=='dept').map(([key])=>sizes[key]).join(' ')}">
-    <div class="thead grid"><div class="leading">${person&&canPick()?check('all','Выбрать всех сотрудников в списке',groups.every(g=>state.selected.includes('p'+g.info.id)),selectedAssignments()):''}
+    <div class="thead grid${selection?' has-check':''}"><div class="leading">${selection}${selection?button('selectList',allText,'all-label'):''}
     ${title('name',person?'Сотрудник':'Название')}</div>
     ${cols.map(([k,label])=>`<span class="c-${k}">${['due','late','done','passed'].includes(k)?title(k==='late'?'count':k==='passed'?'done':k,label):label}</span>`).join('')}</div>
-    ${groups.map(groupRow).join('')}</div>`;
+    ${visibleGroups.map(groupRow).join('')}</div>`;
 }
 function dashboard(){
   const all=filtered();
@@ -120,7 +92,7 @@ function dashboard(){
   const noPeriod=!assignments.some(inPeriod);
   const none=noPeriod?empty('Нет назначений за период','Выберите другие даты назначения.','filter:period','Изменить период'):
     empty('Ничего не найдено','Измените запрос или условия фильтрации.','reset','Сбросить фильтры');
-  return top+overview(summary(all))+`<section id="results">${listTools(groups)}${state.tab==='content'&&groups.some(g=>g.info.type==='Программа')?`<div class="content-note">${icon('info')}<span>Курсы программы видны в её составе. В этот список курс попадает, только если его назначили ещё и отдельно.</span></div>`:''}${groups.length?list(groups):none}</section>`;
+  return top+overview(summary(all),'<div class="dist-heading"><b>Распределение назначений</b> <b>'+summary(all).total+'</b>'+button('rules',icon('info'),'iconbtn',named('Как считаются показатели'))+'</div>')+`<section id="results">${listTools(groups)}${state.tab==='content'&&groups.some(g=>g.info.type==='Программа')?`<div class="content-note">${icon('info')}<span>Курсы программы видны в её составе. В этот список курс попадает, только если его назначили ещё и отдельно.</span></div>`:''}${groups.length?vPagedList(groups,list):none}</section>`;
 }
 function detailView(){
   const a=detailAssignment();
@@ -141,8 +113,8 @@ function detailView(){
     <div class="detail-title"><h1 tabindex="-1">${a.course.name}</h1>${tag('gray',a.course.type)}</div>${programContext(a)}
     <div class="who">${personLabel(a.person)}<div class="who-actions"><div class="due">${deadline}</div>${a.attempts.length&&!a.program?button('history',icon('kit-clock-rewind-outlined')+'История прохождений · '+a.attempts.length,'btn history-open','aria-haspopup="dialog"'):''}</div></div>
     ${related}${historyCards(a,done,required.length)}
-    ${a.program&&a.course.id===2?`<p class="preserved">${icon('info')}<span>«Работа с возражениями» входит в эту программу.${assignments.some(x=>x.person===a.person&&x.course.id===0&&accountable(x))?' У сотрудника есть и отдельное назначение курса. '+button('detail:'+a.person.id+'-0','Открыть отдельное назначение','link'):''}</span></p>`:''}
-    ${credit&&last!==credit?`<p class="preserved">${icon('info')}Зачёт от ${dateLabel(credit.date)} сохранён. Повторное прохождение ${dateLabel(last.date)} завершилось без зачёта.</p>`:''}
+    ${programNotice(a)}
+    ${credit&&last?.status==='failed'&&credit.date&&last.date?`<p class="preserved">${icon('info')}Зачёт от ${dateLabel(credit.date)} сохранён. Повторное прохождение ${dateLabel(last.date)} завершилось без зачёта.</p>`:''}
     <div class="materials-heading"><h2>${a.program?'Состав программы':'Материалы курса'}</h2><span>${last?'Прохождение от '+dateLabel(last.date):'Прохождение не начато'}</span></div>
     <div class="tabs material-tabs">${button('show:all',(a.program?'Все курсы':'Все материалы')+` <span>${materials.length}</span>`,!state.attention?'active':'',`aria-pressed="${!state.attention}"`)}
     ${button('show:attention',`Требуют внимания <span>${attention.length}</span>`,state.attention?'active':'',`aria-pressed="${state.attention}"`)}</div>
@@ -158,18 +130,5 @@ function filtersPanel(el){
   modal(small?'Фильтры':'Добавить фильтр',`${state.structure?'<p class="inherited-note">Из «Структуры» · Продажи<br><small>Сохранится после сброса</small></p>':''}${optionsSearch()}${conditions}${emptyOption}<p class="hint">Показатель и поиск уточняют список. Остальные фильтры меняют и сводку.</p>`,
     small?button('reset','Сбросить','link')+button('close','Показать · '+grouped(filtered()).length,'btn primary'):'',small?'filters':'pop popmenu',el);
 }
-function renderBar(){
-  const count=state.selected.length;
-  const peopleMode=selectedPeople();
-  const allow=canRemind&&reminders().length>0;
-  const all=peopleMode&&grouped(filtered()).length===count&&count>1;
-  $('#bar').innerHTML=count&&canPick()&&!state.detail?`<section class="bulk" aria-label="Действия с выбранными">
-    <b>Выбрано · ${count}</b>${button('unselect',closeIcon,'iconbtn',named('Снять выделение'))}
-    <div class="bulk-buttons">${button('remind','Напомнить','btn primary',allow?'':'disabled title="Нет активных курсов"')}
-    ${peopleMode?(mayAssign&&preset!=='first-read'?button('assign','Назначить','btn'):'')+button('award','Выдать награду','btn',all?'disabled title="Выберите отдельных сотрудников"':''):''}</div>
-    ${!allow?'<small>Нет активных курсов для напоминания</small>':''}</section>`:'';
-  document.body.classList.toggle('has-selection',!!$('#bar').firstChild);
-  document.body.style.setProperty('--bar-height',`${$('#bar').offsetHeight}px`);
-}
-return {dashboard,detailView,filtersPanel,renderBar};
+return {dashboard,detailView,filtersPanel};
 })();

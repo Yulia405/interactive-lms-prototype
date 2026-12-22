@@ -17,6 +17,7 @@ const state={
 if(preset==='structure'){state.filters.period='Последние 7 дней';state.filters.status=statusLabels.started}
 if(firstStates.includes(preset)){state.query=newcomer.name;state.open=newcomer.id;if(preset==='first-dialog'||preset==='first-result'||innerWidth<1200)state.selected=['p24']}
 if(preset==='reassigned'){state.open=1;state.query='Илья Миронов'}
+if(preset==='demo'&&canPick())state.selected=['p0','p1'];
 if(preset==='mixed'){state.tab='content'}
 if(preset==='failed')state.filters.status=statusLabels.failed;
 if(preset==='empty')state.filters.period='Ноябрь 2026';
@@ -34,6 +35,7 @@ if(preset==='sales-open'){state.open=0;state.departments=['Продажи'];stat
 if(preset==='late-person'){state.selected=['p0']}
 if(preset==='open-course'){state.tab='content';state.open=0;if(canRemind)state.selected=['a0-0']}
 
+if(!canPick())state.selected=[];
 const selectedPeople=()=>state.selected.some(x=>x.startsWith('p'));
 const selectedAssignments=()=>state.selected.some(x=>x.startsWith('a'));
 const personMatches=p=>{
@@ -96,7 +98,33 @@ function grouped(all,peopleView=state.tab==='people',query=state.query){
 }
 const desktopLayout=matchMedia('(min-width:1200px)');
 function dashboard(){ return desktopLayout.matches ? vDashboard() : adaptive.dashboard() }
-function renderBar(){ return desktopLayout.matches ? vBar() : adaptive.renderBar() }
+function renderBar(){vBar()}
+let lastChoice;
+function fitSelection(initial=false){
+  if(state.detail||!state.selected.length)return;
+  const sel=id=>'[data-choice="'+CSS.escape(id)+'"]';
+  const recent=lastChoice&&$(sel(lastChoice));
+  const checked=[...document.querySelectorAll('#results [data-choice]:checked')].find(n=>n.closest('[data-row],.nested-row'));
+  const box=recent?.closest('.nested-row,.row')||checked?.closest('.nested-row,.row')||$('#results');
+  if(!box)return;
+  const top=$('#header').getBoundingClientRect().bottom+12;
+  const bottom=$('#bar').getBoundingClientRect().top-12;
+  const r=box.getBoundingClientRect();
+  if(initial&&$('#results')){
+    const first=$('#results').getBoundingClientRect();
+    const y=first.top-top;
+    window.scrollBy(0,Math.max(0,Math.max(y,r.bottom-bottom)));
+  }else if(r.top<top||r.bottom>bottom){
+    window.scrollBy(0,r.top<top||r.height>bottom-top?r.top-top:r.bottom-bottom);
+  }
+}
+function resizeSelection(){
+  if(dialog.open&&dialog.classList.contains('action-menu')&&!isSmall())closeModal();
+  renderBar();
+  requestAnimationFrame(()=>fitSelection());
+}
+matchMedia('(max-width:767px)').addEventListener('change',resizeSelection);
+
 desktopLayout.addEventListener('change',()=>{
   const wasHistory=dialog.open && dialog.classList.contains('history-layer');
   const attempt=dialog.querySelector('[data-action^="attempt:"][aria-expanded="true"]');
@@ -104,6 +132,7 @@ desktopLayout.addEventListener('change',()=>{
   const wasTree=dialog.open && dialog.classList.contains('dep-dialog');
   if (wasHistory || wasFilters)closeModal();
   refresh();
+  requestAnimationFrame(()=>fitSelection());
   if(wasFilters)filtersPanel($('.filters-btn'));
   if(wasTree)renderTree();
   if(wasHistory && $(actionSel('history')))openHistory($(actionSel('history')),Number(attempt?.dataset.action.split(':')[1])||0);
@@ -116,6 +145,11 @@ function refresh(focusId){
   const bulk=$('[data-choice="all"]');
   deskActions.sync();
   if(bulk)bulk.indeterminate=selectedPeople()&&!bulk.checked;
+  const toggle=$('[data-action="selectList"]'),input=$('.thead input[data-choice]');
+  if(toggle&&input){
+    toggle.disabled=input.disabled;
+    if(input.checked)toggle.textContent='Снять выбор';
+  }
   if(focusId)document.querySelector(focusId)?.focus({preventScroll:true});
 }
 const actionSel=key=>`[data-action="${CSS.escape(key)}"]`;
@@ -125,6 +159,7 @@ function reset(){
   resetRows();
 }
 function resetRows(){
+  lastChoice=null;
   state.page=1;
   state.pickAll=false;
   state.open=null;
@@ -226,37 +261,43 @@ document.addEventListener('change',e=>{
   const input=e.target;
   const id=input.dataset.choice;
   if(!id)return;
+  if(input.disabled)return;
+  lastChoice=id;
   if(id==='all')state.pickAll=input.checked;
-  if(desktopLayout.matches&&id.startsWith('c'))deskActions.toggle(id,input.checked);
+  if(id.startsWith('c'))deskActions.toggle(id,input.checked);
   else if(id==='all')state.selected=input.checked?grouped(filtered()).map(g=>'p'+g.info.id):[];
   else state.selected=input.checked?[...state.selected,id]:state.selected.filter(x=>x!==id);
   if(!state.selected.length)state.pickAll=false;
   refresh(`[data-choice="${id}"]`);
-  const active=document.activeElement;
-  if(active?.dataset.choice&&state.selected.length){
-    const box=active.closest('.row,.nested-row')||active;
-    if(box.getBoundingClientRect().bottom>$('#bar').getBoundingClientRect().top-8){
-      box.scrollIntoView({block:'nearest'});
-    }
+  if(state.selected.length){
+    if(id==='all'||id==='courses')document.querySelector('.thead')?.scrollIntoView({block:'nearest'});
+    else fitSelection();
   }
   $('#announce').textContent=`Выбрано · ${state.selected.length}`;
 });
 document.addEventListener('click',e=>{
   let el=e.target.closest('button');
   if(!el){
+    const reason=e.target.closest('[data-reason]');
+    if(reason){reason.focus({preventScroll:true});return}
     const row=e.target.closest('[data-row]');
-    if(row&&!e.target.closest('label,input'))row.querySelector('.expand').click();
+    if(row&&!e.target.closest('label,input,[data-reason]'))row.querySelector('.expand').click();
     if(e.target===$('#modal')){
       const box=e.target.getBoundingClientRect();
       if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)closeModal();
     }
     return;
   }
-  if(el.getAttribute('aria-disabled')==='true')return;
+  if(el.getAttribute('aria-disabled')==='true'){
+    if(el.dataset.reason&&!el.closest('dialog'))el.focus({preventScroll:true});
+    return;
+  }
   const key=el.dataset.action;
   if(!key)return;
   const [action,value]=key.split(':');
   switch(action){
+    case 'selectList':$('.thead input[data-choice]:not(:disabled)')?.click();return;
+    case 'actions':selectionMenu(el);return;
     case 'sidebar':
       if(innerWidth>=1200)document.body.classList.toggle('slim');
       else modal('Меню портала',menuItems(),'','filters',el);
@@ -279,11 +320,11 @@ document.addEventListener('click',e=>{
       if(!sources().includes(state.filters.source))state.filters.source='';
       break;
     case 'page':
-      if(!desktopLayout.matches||Number(value)===state.page)return;
+      if(Number(value)===state.page)return;
       state.page=Number(value);
       state.open=null;
       refresh('#results .expand');
-      window.scrollTo(0,0);
+      $('#results').scrollIntoView({block:'start'});
       $('#announce').textContent='Страница '+state.page;
       return;
     case 'desk':deskActions.step(value);return;
@@ -315,7 +356,7 @@ document.addEventListener('click',e=>{
     case 'sort':
       if(!value){sortMenu(el);return}
       state.sort=value;
-      if(desktopLayout.matches){
+      {
         state.page=1;
         if(state.open!==null&&grouped(filtered()).findIndex(g=>g.info.id===state.open)>=vPageSize)state.open=null;
       }
@@ -328,11 +369,10 @@ document.addEventListener('click',e=>{
       closeModal();refresh(actionSel('columns'));return;
     case 'open':
       state.open=state.open===Number(value)?null:Number(value);
-      if(!desktopLayout.matches&&selectedAssignments())state.selected=[];
       refresh(actionSel(key));
       if(state.open!==null){
         const entry=$(`[data-row="${value}"]`);
-        if(entry.getBoundingClientRect().bottom+130>innerHeight)entry.scrollIntoView({block:'start'});
+        if(entry&&entry.getBoundingClientRect().bottom+130>innerHeight-$('#bar').offsetHeight)entry.scrollIntoView({block:'start'});
       }
       return;
     case 'detail':toDetail(value,el);return;
@@ -351,7 +391,12 @@ document.addEventListener('click',e=>{
       return;
     case 'show':state.attention=value==='attention';state.material=null;break;
     case 'material':state.material=state.material===Number(value)?null:Number(value);break;
-    case 'unselect':state.pickAll=false;state.selected=[];break;
+    case 'unselect':{
+      const restore=lastChoice||state.selected[0];
+      state.pickAll=false;state.selected=[];lastChoice=null;
+      refresh('[data-choice="'+CSS.escape(restore||'all')+'"]');
+      $('#announce').textContent='Выбор снят';return;
+    }
     case 'remind':case 'nudge':case 'assign':case 'award':actionModal(action,el);return;
     case 'confirm':confirmAction(value);return;
     case 'retry':
@@ -363,7 +408,8 @@ document.addEventListener('click',e=>{
   refresh(actionSel(key));
 });
 window.addEventListener('popstate',route);
-window.addEventListener('resize',()=>{document.body.style.setProperty('--bar-height',`${$('#bar').offsetHeight}px`)});
+window.addEventListener('resize',sizeSelection);
+new ResizeObserver(sizeSelection).observe($('#bar'));
 history.scrollRestoration='manual';
 shell();
 route();
@@ -376,8 +422,8 @@ if(['tree','dept','dept-closed','branch-picked'].includes(preset)){
 if(preset==='sort')sortMenu($('.sort'));
 if(preset==='columns')columnMenu($('.columns'));
 if(Object.hasOwn(filterNames,params.get('pick')))openFilter(params.get('pick'),$('.add-filter'));
-if(desktopLayout.matches&&mayAssign&&preset==='choose-course'){state.selected=['p0','p1'];refresh();actionModal('assign',null);deskActions.step('datesNext')}
-if(desktopLayout.matches&&preset==='course-checks'&&canRemind){state.tab='content';state.open=0;state.selected=['a0-0'];refresh()}
+if(mayAssign&&preset==='choose-course'){state.selected=['p0','p1'];refresh();actionModal('assign',null);deskActions.step('datesNext')}
+if(preset==='course-checks'&&canRemind){state.tab='content';state.open=0;state.selected=['a0-0'];refresh()}
 if(desktopLayout.matches&&preset==='statuses')openFilter('status',$(actionSel('filter:status')));
 if(['assign','award','late-person','open-course','nudge'].includes(preset))actionModal(['late-person','open-course'].includes(preset)?'remind':preset,null);
 if(['dates','calendar','range-error'].includes(preset)){customRange($(actionSel('filter:period'))||$('.filters-btn'),true);if(preset==='calendar')showCalendar(0);if(preset==='range-error'){$('#since').value='31.11.2026';saveRange()}}
@@ -385,7 +431,7 @@ if(preset==='applied'){state.departments=['Продажи'];state.filters.dept='
 if(preset==='filters')openFilter('all',$('.add-filter')||$('.filters-btn'));
 if(['reminder','partial','retried'].includes(preset)&&!state.detail){
   state.signal='late';state.sort='late';
-  state.selected=['p0','p1'];refresh();actionModal('remind',$(actionSel('remind')));
+  state.selected=canPick()?['p0','p1']:[];refresh();actionModal('remind',$(actionSel('remind')));
 }
 
 if(!state.detail){
@@ -399,4 +445,12 @@ if(preset==='calendar-end'){customRange($('.add-filter'),true);showCalendar(1)}
 if(preset==='sent')modal('Подтверждение','<p>Действие подтверждено</p><p class="hint">Деморежим. Изменения видны только в этом примере.</p>',button('close','К списку','btn primary'));
 if(desktopLayout.matches && ['deadline-tip','late-tip'].includes(preset)){
   requestAnimationFrame(()=>document.querySelector('.thead '+actionSel(preset==='deadline-tip'?'sort:due':'sort:count'))?.focus({preventScroll:true}));
+}
+
+if(['demo','course-checks','selected','one','demo-menu'].includes(preset)&&!state.detail){
+  if(preset==='demo-menu'&&canPick()){state.selected=['p0','p1'];refresh()}
+  const align=()=>{sizeSelection();fitSelection(true)};
+  align();
+  document.fonts.ready.then(()=>{if(!dialog.open)align()});
+  if(preset==='demo-menu'&&isSmall())selectionMenu($(actionSel('actions')));
 }

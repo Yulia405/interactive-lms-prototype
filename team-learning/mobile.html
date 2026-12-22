@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Обучение команды · Проверка адаптива</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center}
 nav{display:flex;align-items:center;gap:12px;width:100%;justify-content:center;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
@@ -18,7 +18,7 @@ iframe{width:100%;height:100%;border:0;max-width:390px;background:var(--paper);o
 const p=new URLSearchParams(location.search), f=document.querySelector('iframe'), s=document.querySelector('#size');
 const routes=new Map(Object.entries({team:'',dept:'?state=dept',tree:'?state=tree',dates:'?state=dates',calendar:'?state=calendar',applied:'?state=applied',history:'#assignment=21-0&history=0',attempt:'#assignment=21-0&history=4',filters:'?state=filters',late:'?signal=late&open=0',attention:'#assignment=0-0&attention=1',marina:'#assignment=0-0',ilya:'#assignment=1-0',selected:'?state=selected',reminder:'?state=reminder',content:'?tab=content&open=0'}));
 for(const [id,path] of Object.entries({"team": "", "structure": "?state=structure", "reset": "?state=reset", "first": "?state=first", "first-read": "?state=first-read", "first-dialog": "?state=first-dialog", "first-result": "?state=first-result", "mixed": "?state=mixed", "program": "#assignment=0-2", "rules": "?state=rules", "trend": "?state=trend", "january": "?state=january", "flat": "#assignment=0-1", "reassigned": "?state=reassigned", "recent": "#assignment=1-0-new", "earlier": "#assignment=1-0", "history": "#assignment=21-0&history=0", "best": "#assignment=21-0&history=4", "reminder": "?state=reminder", "partial": "?state=partial", "retried": "?state=retried", "failed": "?state=failed"}))routes.set(id,path);
-const path='index.html'+(routes.get(p.get('view'))||'');
+const path='team.html'+(routes.get(p.get('view'))||'');
 if([...s.options].some(o=>o.value===p.get('w')))s.value=p.get('w');
 function applyWidth(){
   f.style.maxWidth=s.value+'px';
