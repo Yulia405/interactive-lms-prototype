@@ -202,18 +202,96 @@ const bytes=d=>new TextEncoder().encode(JSON.stringify(d)).length;
 function pushStats(t,loc='ru',test=false){
  let a=(test?'[Тест] ':'')+substitute(effective(t,P,'title',loc)[0],t),b=substitute(effective(t,P,'body',loc)[0],t),target=t.target==='Без перехода'?{}:{screen:t.target,object:'DEMO-01'};
  return {a,b,apns:bytes({aps:{alert:{title:a,body:b},sound:'default'},...target}),fcm:bytes({notification:{title:a,body:b},data:target})}}
-const nameWarning='Возможно, в тексте есть ФИО. Переформулируйте сообщение без имени перед сохранением или тестом.'
+const nameWarning='Возможно, в тексте есть ФИО. Уберите имя перед сохранением или тестом.'
 function possibleName(value){
- // A capitalized pair alone is not evidence. Inspect address form,
- // initials and patronymics independently of capitalization.
- const s=value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
+ // A pair of words, capitalization or a surname suffix alone is not enough.
+ const source=value.normalize('NFKC').replace(/\s+/g,' ').trim()
+ const s=source.toLocaleLowerCase('ru').replace(/ё/g,'е')
  const initial=/(?:^|[^\p{L}])(?:\p{L}{2,}\s+\p{L}\.\s*\p{L}\.|\p{L}\.\s*\p{L}\.\s*\p{L}{2,})/u
  const patronymic=/(?:^|[^а-я])[а-я-]{2,}\s+[а-я-]{2,}(?:ович|евич|овна|евна|ична)(?![а-я])/u
- const address=/(?:^|[!?,:]\s*)(?:[а-я]{2,}(?:-[а-я]+)?\s+[а-я-]{4,}(?:ова?|ева?|ина?|ына?|ский|ская|цкий|цкая|енко|ян|дзе|швили)|[а-я-]{4,}(?:ова?|ева?|ина?|ына?|ский|ская|цкий|цкая|енко|ян|дзе|швили)\s+[а-я-]{2,})(?=\s*[,!:])/u
- return initial.test(s)||patronymic.test(s)||address.test(s)
+ if(initial.test(s)||patronymic.test(s))return true
+ // Detect a personal action or direct address; allow names in either order.
+ const person=/(?:^|[.!?:,]\s*|(?:здравствуйте|уважаемый|уважаемая|привет|добрый день)\s+)([а-я]{2,}(?:-[а-я]+)?)\s+([а-я]{2,}(?:-[а-я]+)?)(?=$|[\s,!])/gu
+ const action=/^(?:назначил|направил|пригласил|отправил|добавил|открыл|подтвердил|одобрил|создал|записал|выдал|поручил|предложил|рекомендовал|проверил|завершил|изменил|оставил|опубликовал|отклонил|напомнил|перенес|отменил|согласовал)а?(?![а-я])/u
+ const imperative=/^,\s*(?:пожалуйста,\s*)?(?:[а-я]{2,}(?:йте|ите|ьте)|вам|ваш[аиуе]?|вы|у вас|пора|добрый день|здравствуйте|привет)(?![а-я])/u
+ for(const m of s.matchAll(person)){
+  const rest=s.slice(m.index+m[0].length).trimStart()
+  const pair=source.slice(m.index,m.index+m[0].length).trim().split(/\s+/).slice(-2)
+  const capitalized=pair.every(w=>/^[А-ЯЁ]/u.test(w))
+  const surname=[m[1],m[2]].some(w=>/[а-я]{2,}(?:ова?|ева?|ина?|ына?|ский|ская|цкий|цкая|енко|ян|дзе|швили|юк|чук|ко)$/u.test(w))
+  if((capitalized||surname)&&(imperative.test(rest)||action.test(rest)))return true
+ }
+ return false
+}
+function restrictedError(v){
+ const errors=[],codes=Array.from(v.matchAll(codeRE),m=>m[1]),rawText=v
+ if(/<[^>]+>/.test(rawText))errors.push('Удалите HTML-разметку из сообщения')
+ for(let key of codes.filter(k=>!safeVar(k))){
+  errors.push(/email/i.test(key)?'Нельзя использовать переменную с электронной почтой':/link|url|host/i.test(key)?'Ссылки запрещены в тексте. Настройте переход отдельно':/name|fio/i.test(key)?'Нельзя использовать переменную с именем или ФИО':/phone/i.test(key)?'Нельзя использовать переменную с телефоном':'Переменная «'+key+'» не разрешена для этого канала')
+ }
+ {
+  const plain=v.replace(codeRE,' ')
+  if(/[\w.+а-яё-]+@[\wа-яё.-]+/iu.test(plain))errors.push('Удалите адрес электронной почты')
+  if(/https?:|www\.|(?:ftp|tel|mailto|intent):|(?:^|[\s(/])(?:[\wа-яё-]+\.)+[a-zа-яё]{2,}(?:[/:?#\s.,!)]|$)/iu.test(plain))errors.push('Ссылки запрещены в тексте. Настройте переход отдельно')
+  if(/\+?\d[\s()0-9-]{6,}\d/.test(plain))errors.push('Похоже на номер телефона. Удалите его из текста')
+  if(/парол|токен|token|одноразов|секрет|код (?:доступа|входа|авторизации|подтверждения)|код\s*[:—-]?\s*\d{3,}/i.test(plain))errors.push('Уберите пароли, коды доступа и токены')
+  if(/результат.{0,15}оценк|оценка\s*[:—-]?\s*\d/i.test(plain))errors.push('Результаты оценки нельзя показывать на экране блокировки')
+ }
+
+ return errors[0]||(possibleName(v.replace(codeRE,' '))?nameWarning:'')
+}
+const pushLabel=f=>f==='title'?'Заголовок':'Сообщение'
+const pushServerMessage='Демо. Сервер отклонил Push. После подстановки названия проекта обнаружены персональные данные.'
+const rejectedPush=new WeakMap()
+function pushProblem(t,checkServer=false,locales=['base','ru','en']){
+ const texts=t.texts[P]
+ for(const locale of locales)for(const field of ['title','body']){
+  const value=texts[locale]?.[field]||''
+  let message=restrictedError(value)
+  if(!message&&demo==='push-rejected'&&/\{\{\{?\s*project_name\s*\}\}\}?/.test(value)){
+   // Mock a server-only value. Never show the sensitive substitution.
+   const last=rejectedPush.get(t)
+   if(checkServer||last?.value===value&&last.field===field&&last.locale===locale){
+    const rendered=value.replace(codeRE,(_,key)=>key==='project_name'?'demo@example.invalid':valVar(key,t))
+    if(restrictedError(rendered)){
+     message=pushServerMessage
+     rejectedPush.set(t,{field,locale,value})
+    }
+   }
+  }
+  if(message){
+   const course=/(?:^|[^а-яё])курс(?:а|у|е|ом|ы|ов|ам|ами|ах)?(?![а-яё])/iu.test(value)
+   const assigned=/назначил[аи]?|назначен[аоы]?/iu.test(value)
+   const replacement=locale==='en'?'Open the app':course&&assigned?'Вам назначен курс':course?'Откройте курс в приложении':
+    trigger(t.ref)===117?(field==='title'?'План назначен':'Откройте план в приложении'):field==='title'?'Есть обновление':'Откройте приложение'
+   return {message,field,locale,replacement}
+  }
+ }
+}
+function pushAdvice(p){
+ const label=pushLabel(p.field)
+ const action=read?'':act('safePush:'+p.field,'Заменить на «'+esc(p.replacement)+'»','link')
+ return note('<b>'+label+'</b>. '+esc(p.message)+' '+action,p.message===nameWarning?'warning':'bad')
+}
+function focusPush(p){
+ if(ch!==P)changeChannel(P)
+ lang=p.locale
+ render()
+ const n=$('[data-k="text:'+p.field+'"]')
+ n?.focus({preventScroll:true});n?.scrollIntoView({block:'center'})
+}
+function replacePush(t,field){
+ if(read||ch!==P||!avail(P))return
+ const p=pushProblem(t,false,[lang])
+ if(!p||p.field!==field)return
+ const n=$('[data-k="text:'+field+'"]')
+ if(!n||n.readOnly)return
+ n.value=p.replacement
+ n.focus({preventScroll:true})
+ n.dispatchEvent(new Event('input',{bubbles:true}))
 }
 function contentIssues(t,c,testing=false,loc='ru'){
- let o=t.texts[c],errors=[],restricted=unsafeC(c),o1=o.base,suspected=false;
+ let o=t.texts[c],errors=[],restricted=unsafeC(c),o1=o.base;
  
  if(!effective(t,c,'body',loc)[0]?.trim()||restricted&&!o1.body.trim())errors.push('Заполните текст сообщения');
  if(![M,S].includes(c)&&(!effective(t,c,'title',loc)[0]?.trim()||restricted&&!o1.title.trim()))errors.push('Укажите заголовок');
@@ -224,22 +302,12 @@ function contentIssues(t,c,testing=false,loc='ru'){
  if(!restricted&&unknown.length&&(!originals[t.ref]||JSON.stringify(o[l])!==JSON.stringify(originals[t.ref].texts[c][l])||restricted))errors.push(unknown.includes('course_name')&&trigger(t.ref)===117?'Для события «План назначен» нет названия курса':'Неизвестная переменная · '+unknown[0]);
  if(Object.values(o[l]).some(s=>formatIssue(s)))errors.push('Проверьте закрытие переменных и списков');
  if(restricted){
- if(/<[^>]+>/.test(rawText))errors.push('Удалите HTML-разметку из сообщения')
- for(let key of codes.filter(k=>!safeVar(k))){
-  errors.push(/email/i.test(key)?'Нельзя использовать переменную с электронной почтой':/link|url|host/i.test(key)?'Ссылки запрещены в тексте. Настройте переход отдельно':/name|fio/i.test(key)?'Нельзя использовать переменную с именем или ФИО':/phone/i.test(key)?'Нельзя использовать переменную с телефоном':'Переменная «'+key+'» не разрешена для этого канала')
- }
- for(const v of Object.values(o[l])){
-  const plain=v.replace(codeRE,' ')
-  if(/[\w.+а-яё-]+@[\wа-яё.-]+/iu.test(plain))errors.push('Удалите адрес электронной почты')
-  if(/https?:|www\.|(?:ftp|tel|mailto|intent):|(?:^|[\s(/])(?:[\wа-яё-]+\.)+[a-zа-яё]{2,}(?:[/:?#\s.,!)]|$)/iu.test(plain))errors.push('Ссылки запрещены в тексте. Настройте переход отдельно')
-  if(/\+?\d[\s()0-9-]{6,}\d/.test(plain))errors.push('Похоже на номер телефона. Удалите его из текста')
-  if(possibleName(plain))suspected=true
-  if(/парол|токен|token|одноразов|секрет|код (?:доступа|входа|авторизации|подтверждения)|код\s*[:—-]?\s*\d{3,}/i.test(plain))errors.push('Уберите пароли, коды доступа и токены')
-  if(/результат.{0,15}оценк|оценка\s*[:—-]?\s*\d/i.test(plain))errors.push('Результаты оценки нельзя показывать на экране блокировки')
+ for(const value of Object.values(o[l])){
+  const reason=restrictedError(value)
+  if(reason)errors.push(reason)
  }
  if(c===P){let p=pushStats(t,l,testing);if(Math.max(p.apns,p.fcm)>4096)errors.push('Сообщение слишком большое. Сократите текст или замените переменную.')}
  }}
- if(suspected)errors.push(nameWarning)
  return uniq(errors)}
 function payload(t,title,text){let data=company==='app'?{employee_ids:['demo.login'],type:'task',title_kk:title,title_ru:title,message_kk:text,message_ru:text,channels:['push']}:{notification_id:90001,notification_key:raw(t).key,user_external_id:'DEMO-009',notification_subject:title,notification_text:text};if(t.ref===383&&company!=='app')Object.assign(data,{user_id:'DEMO',user_fullname:'Демо Кандидат',plan_id:'DEMO-01',preboarding_plan_name:'Первый день',candidate_url_preboarding:'Защищённая ссылка скрыта',notification_created_at:'2027-02-01T10:00:00+03:00'});return data}
 
@@ -298,7 +366,7 @@ function compose(t,c){
  const own=(f,source)=>source?row(tag(source),can?act('own:'+f,'Задать свой'):''):'';
  let titleLabel=email?'Тема письма':'Заголовок';
  let title=([M,S].includes(c)?'':field(titleLabel,inp('text:title',subject,titleLabel,'text',can&&!sFrom?'':'readonly'))+own('title',sFrom));
- if(/<\w/.test(subject))title=fold('Исходная тема',title)+'<p>'+esc(substitute(subject,t))+'</p>';
+ if(c!==P&&/<\w/.test(subject))title=fold('Исходная тема',title)+'<p>'+esc(substitute(subject,t))+'</p>';
  const canBody=can&&!bFrom;
  const canTitle=can&&!sFrom&&![M,S].includes(c);
  const showVars=!locked(t)&&(canBody||canTitle);
@@ -309,7 +377,7 @@ function compose(t,c){
  let translated=lang==='base'&&(o.ru.body||o.ru.title)?row(tag('Используется русский перевод'),tag('Пример'),act('ru',read?'Посмотреть перевод':'Изменить перевод')):'';
  let before=c===J?row(tag(isApp?'Приложение компании · Демо':'Корпоративный мессенджер · JSON'),act('data','Показать данные запроса'),'<small>'+(isApp?'Один текст для ru и kk · логин из профиля':'Внешний ID пользователя')+'</small>'):c===M?'<small>MyTeam · бот · по почте профиля'+(t.ref===77?' · «Отметиться на тренинге» добавится автоматически':'')+'</small>':'';
  let after=c===P?field('Переход в приложении',sel('target',uniq([t.target,'Без перехода',...(allowedPlan(t).length?['План сотрудника']:[]),...(t.ref===5940?['Вакансия']:[])]),t.target,'Переход',can?'':'disabled'))+'<div id="pushMeter"></div>':c===E&&t.ref!==159?fold('Отправитель и вложения','<small>Адрес отправителя задаётся в каналах отправки. Вложения добавляет система, если они предусмотрены событием.</small>'):c===S?'<small>Короткий текст без разметки</small>':'';
- const article=title+bar+own('body',bFrom)+input+'<div id="fieldIssues" role="status"></div>'+after+locale;
+ const article=title+(c===P?'<div id="pushTitleIssue" hidden role="status"></div>':'')+bar+own('body',bFrom)+input+'<div id="fieldIssues" role="status"></div>'+after+locale;
  const editor='<div class="stack writing">'+article+'</div>';
  return before+translated+(showVars?'<div class="composer">'+editor+variablesPanel()+'</div>':editor)
 
@@ -335,8 +403,22 @@ function localIssues(){
  const t=work,o=t.texts[ch][lang],msg=formatIssue(o.body||'')||formatIssue(o.title||''),warnings=contentIssues(t,ch,false,lang);
  let warn=msg||(saved(t,ch)||o.body||o.title?warnings.filter(s=>!s.startsWith('Заполните')&&!s.startsWith('Укажите'))[0]:'');
  $('#fieldIssues').innerHTML=warn?note(esc(warn)+' '+(ch===P&&!read?act('fix','Создать короткую версию'):msg&&backups[mailKey()]&&!read?act('restore','Вернуть рабочую версию'):ch===M&&!read?act('convert','Преобразовать в текст'):''),unsafeC(ch)&&warn!==nameWarning?'bad':'warning'):'';
+ if(ch===P){
+  const current=pushProblem(t,false,[lang])
+  const titleSlot=$('#pushTitleIssue'),bodySlot=$('#fieldIssues')
+  titleSlot.hidden=current?.field!=='title'
+  titleSlot.innerHTML=titleSlot.hidden?'':pushAdvice(current)
+  if(current)bodySlot.innerHTML=current.field==='body'?pushAdvice(current):''
+  else if(pushProblem(t))bodySlot.innerHTML=note('Проверьте текст Push на другом языке.','warning')
+  for(const key of ['title','body']){
+   const n=$('[data-k="text:'+key+'"]')
+   if(!n)continue
+   if(current?.field===key){n.setAttribute('aria-invalid','true');n.setAttribute('aria-describedby',key==='title'?'pushTitleIssue':'fieldIssues')}
+   else {n.removeAttribute('aria-invalid');n.removeAttribute('aria-describedby')}
+  }
+ }
  if($('#pushMeter')){
- let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096. Проверка имён приблизительная. Перед отправкой сервер должен проверить данные и размер сообщения.</small><div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>'
+ let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096. Проверка имён приблизительная. Перед отправкой сервер должен проверить данные и размер сообщения.</small>'+(warnings.length||pushProblem(t,false,[lang])?'<div class="sampl"><small>Предпросмотр будет доступен после исправления текста.</small></div>':'<div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>')
  }
 }
 function messageFor(t,c,l='ru',testing=false){
@@ -348,6 +430,7 @@ function messageFor(t,c,l='ru',testing=false){
 }
 function preview(){
  let t=work;
+ if(ch===P){const cause=pushProblem(t);if(cause)return focusPush(cause)}
  modal('Предпросмотр',row(tag('Пример'),sel('previewLang',[['ru','Русский'],['en','Английский']],previewLang,'Язык примера'),sel('alt',[['',(t.ref===159?'Автор обращения · ':'По роли · ')+who(t)],['Олег','Олег'],['Анна','Анна']],alt,t.ref===159?'Автор обращения':'Получатель примера'))+
  '<small>'+esc([scope(t),short[ch],'Без отправки'].filter(Boolean).join(' · '))+'</small>'+messageFor(t,ch,previewLang)+(t.ref===383?note('Рабочая ссылка и токен не создаются.'):''),btn('close','Готово','primary'),false,true)
 }

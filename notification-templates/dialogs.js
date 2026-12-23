@@ -121,7 +121,9 @@ function testChannels(){return $$('dialog [data-k^="testChannel:"]:checked').map
 function testSummary(){
  if(!$('#testHint'))return
  let selected=testChannels()
- $('[data-a=sendDemo]').disabled=!selected.length||!!$('#testChoices')
+ const cause=selected.includes(P)&&pushProblem(work)
+ $('[data-a=sendDemo]').disabled=!selected.length||!!$('#testChoices')||!!cause
+ if(cause)return showPushTestProblem(cause)
  $('#testHint').textContent=!selected.length?$('dialog [data-k^="testChannel:"]')?'Выберите хотя бы один канал.':'Нет доступных каналов. Проверьте подключения.':'Используем демоданные. Уведомления не будут отправлены.'
 }
 function startTest(t){
@@ -135,10 +137,16 @@ function startTest(t){
  btn('close','Отмена')+btn('sendDemo','Отправить тест','primary'))
  selectTestUser(0)
 }
+function showPushTestProblem(p){
+ const hint=$('#testHint')
+ hint.innerHTML=note('Push · '+pushLabel(p.field)+'. '+esc(p.message)+' '+act('editPush','Исправить поле','link'),p.message===nameWarning?'warning':'bad')
+ $('[data-a=sendDemo]').disabled=true
+}
 function sendDemo(t){
  if(read||locked(t)||[159,383].includes(t.ref)||!$('#testHint')||$('#testChoices'))return
  let selected=testChannels(),locale=$('[data-k=testLocale]')?.value||'base',before=alt
  if(!selected.length)return
+ if(selected.includes(P)){const p=pushProblem(t,true);if(p)return showPushTestProblem(p)}
  alt=$('[data-k=testExample]').value
  const results=selected.map(c=>{
   const rawBody=['title','body'].map(f=>effective(t,c,f,locale)[0]).join(' ')

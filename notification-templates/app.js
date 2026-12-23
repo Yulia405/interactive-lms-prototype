@@ -1,6 +1,6 @@
 const renderShell=()=>{
  $('aside').innerHTML=`<div class="navlogo"><img alt="Skillaz" class="brand" src="assets/skillaz-logo.svg"></div><div class="navsearch">${ic('magnifier-outlined','mini')}<input id="sidefind" class="hide-sm" placeholder="Поиск по меню" aria-label="Поиск по меню">${icon('compact','sg-layout-left','Свернуть меню')}</div>${act('home',ic('gear')+'<span class="hide-sm">Настройки</span>','nav active','aria-label="Настройки"')}<div id="sideitems"></div>${act('help',ic('help')+'<span class="hide-sm">Поддержка</span>','nav foot')}`;
- $('header').innerHTML=act('product','Портал'+down,'portal')+row('<small>Демо · v7.1</small>',icon('bell','bell-outlined','Личные уведомления'),act('profile','<img class="avatar" alt="" src="assets/avatar-3.jpg">' + adminName + ' '+down,'user'))};
+ $('header').innerHTML=act('product','Портал'+down,'portal')+row('<small>Демо · v7.2</small>',icon('bell','bell-outlined','Личные уведомления'),act('profile','<img class="avatar" alt="" src="assets/avatar-3.jpg">' + adminName + ' '+down,'user'))};
 function home(){
  let i=0;return '<div class="catalog"><h1>Настройки платформы</h1>'+html(catalog,([title,arr])=>'<section class="category"><h2>'+title+'</h2><div class="tiles">'+html(arr,([n,d])=>act(n==='Шаблоны уведомлений'?'list':n==='Каналы отправки'?'connect:email':'other:'+n,`<span class="pic" aria-hidden="true" style="background-position:-${i++*40}px 0"></span><span><span class="entry-title">${n}</span><small>${d}</small></span>`,'entry'))+'</div></section>')+'</div>'}
 function connections(){let c=connectCh;return back(returnUrl?'Вернуться к шаблону':'Настройки платформы','returnConnect')+'<h1>Каналы отправки</h1>'+switchTabs(['Почта','MyTeam','JSON','SMS'],[E,M,J,S].indexOf(c),'connection')+`<section class="stack narrow"><h2>${channel(c)}</h2>${note('Демонстрационное подключение. Данные не передаются за пределы браузера.')}${manage?check('connected','Подключение активно',!issue(originals[117],c),false,'sw'):'Обратитесь к администратору подключений.'}
@@ -20,14 +20,22 @@ function render(){
  $('#app').innerHTML=content;
  if(page==='list')grid();else if(page==='picker')eventRows();
  else if(page==='card'){localIssues();refreshVariables();if(!work.new)updateHash(docURL())}
- document.title=($('h1')?.textContent||'Настройки платформы')+' · Skillaz · v7.1'
+ document.title=($('h1')?.textContent||'Настройки платформы')+' · Skillaz · v7.2'
 }
 function visit(path,replace=false){
  closeDialog();closePop();updateHash(path,replace);boot();window.scrollTo(0,0)
 }
 function rememberList(){if(page==='list'){from=listPath();scrollPlace=window.scrollY;highlight='';try{sessionStorage.setItem(cfgKey+'-list',JSON.stringify({from,scrollPlace,panel}))}catch{}}}
 function setup(t,c){
- work=copy(t);baseline=JSON.stringify(work);autoTitle=!work.customName;dirty=attempted=htmlMode=rename=showDigest=false;
+ work=copy(t);
+ if(['push-rejected','push-check'].includes(demo)&&t.id==='117'&&!t.new&&t.version===1){
+  work.texts[P].base={title:'План назначен',body:demo==='push-rejected'?'Откройте план в {{project_name}}':'Пётр Сидоров назначил вам курс'}
+  work.legacy=work.legacy.filter(c=>c!==P)
+ }
+ baseline=JSON.stringify(work);autoTitle=!work.customName;dirty=attempted=htmlMode=rename=showDigest=false;
+ if(['push-rejected','push-check'].includes(demo)&&t.id==='117'&&t.version===1&&!read&&c===P){
+  work.channels=uniq([...work.channels,P]);dirty=JSON.stringify(work)!==baseline
+ }
  varSearch='';groupState=new Map();panelHidden=false;additions=[];lang='base';previewLang='ru';alt='';cursor=null;savedCursor={};originalMode={};views={};syncType(work);
  ch=allC.includes(c)&&supports(t,c)?c:t.channels.find(v=>supports(t,v)&&avail(v))||allC.find(v=>supports(t,v)&&avail(v)&&saved(t,v))||(t.new?'':allowedChannels(t)[0]||'');
  page='card';if(ch)backups[mailKey()]=work.texts[ch].base.body
@@ -132,6 +140,7 @@ function submit(confirmed=false){
   if(!saved(t,c)&&!t.texts[c].base.title&&!t.channels.includes(c)&&!(t.ref===159&&c===E))continue;
   for(let o of ['base','ru','en']){let err=formatIssue(t.texts[c][o].body||'')||formatIssue(t.texts[c][o].title||'');if(err){if(ch!==c)changeChannel(c);lang=o;return fail(err,formatIssue(t.texts[c][o].body||'')?'text:body':'text:title',c)}}
   if(t.ref===159&&c===E||(on&&t.channels.includes(c))||(unsafeC(c)&&modified)){
+   if(c===P){const p=pushProblem(t,true);if(p)return focusPush(p)}
    let msg=contentIssues(t,c)[0];if(msg){
     let target=/заголовок/.test(msg)?'text:title':'text:body';
     const invalid=msg.startsWith('Неизвестная переменная · ')?msg.split(' · ')[1]:msg==='Для события «План назначен» нет названия курса'?'course_name':'';
@@ -276,6 +285,10 @@ function handleAction(value,el){
  case 'ru':cursor=null;lang='ru';return render();
  case 'copyText':t.texts[ch]=copy(originals[t.ref].texts[ch]);t.copyFrom=ch;changed();return render();
  case 'sampleMail':t.texts[E].base={title:'Вам назначена стажировка',body:'<p>Здравствуйте, {{user_firstname}}! Откройте план <a href="{{{assigned_plan_link}}}">„{{plan_name}}“</a> и выполните задания до {{{plan_finish_at}}}.</p>'};changed();return render();
+ case 'safePush':return replacePush(t,k);
+ case 'editPush':{
+  const cause=pushProblem(t,true);closeDialog();if(cause)focusPush(cause);return
+ }
  case 'fix':t.texts[P].base={title:trigger(t.ref)===117?'Вам назначен план':'Есть обновление',body:trigger(t.ref)===117?'Откройте план в приложении':'Откройте приложение'};if(trigger(t.ref)===117)t.target='План сотрудника';t.legacy=t.legacy.filter(c=>c!==P);changed();return render();
  case 'convert':t.legacy=t.legacy.filter(c=>c!==M);changed();return render();
  case 'own':originalMode[mailKey()+k]=true;t.texts[ch][lang][k]=ch===E?effective(t,ch,k,lang)[0]:clean(effective(t,ch,k,lang)[0]);changed();return render();
