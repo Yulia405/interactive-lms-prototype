@@ -192,7 +192,7 @@ const availableVars=t=>{let pools=t.roles.map(v=>library[group(t.ref).find(i=>ro
 function valVar(k,t){
  let n=alt||who(t),adapt=context==='Сотрудник адаптации',p=({preboarding:'Первый день',coaching:'Ввод в наставничество'})[plan(t)[0]]|| (long?'Стажировка в команде корпоративных продаж и развития региональной сети':adapt?'Знакомство с компанией':'Стажировка в команде продаж');
  const last=n==='Олег'?'Волков':'Соколова',middle=n==='Олег'?'Андреевич':'Игоревна',full=[last,n,middle].join(' ');
- return ({user_first_name:n,user_firstname:n,user_name:last+' '+n,user_fullname:full,user_full_name:full,user_lastname:last,user_middlename:middle,assigned_user_middlename:'Игоревна',name:'Охрана труда',appraisable_name:'Анна Соколова',role:'Коллега',deadline:'19 марта',learning_start_at:'1 февраля',learning_finish_at:'19 марта',course_format:'Онлайн',course_short_description:'Практика ведения переговоров',course_full_description:'Техники переговоров и практические задания',course_curators:'Ирина Орлова',curator_firstname:'Ирина',curator_fullname:'Орлова Ирина',curator_lastname:'Орлова',event_speaker:'Антон Волков',user_email:'m•••@example.invalid',user_departments:'Отдел обучения',user_link:'Профиль',assigned_user_firstname:'Анна',assigned_user_lastname:'Соколова',plan_name:p,plan_kind:({coaching:'ввода в наставничество',preboarding:'пребординга'})[plan(t)[0]]||(adapt?'адаптации':'стажировки'),plan_finish_at:'19 марта',plan_status:'Начат',assigned_plan_link:'Открыть план',task_title:'Знакомство с командой',course_name:'Основы переговоров',course_link:'Открыть курс',learning_period:'1 февраля — 19 марта',checkpoint_name:'Первая встреча',checkpoint_planned_date:'08.02.2027',plans_links:'План Анны, план Олега',vacancy_title:long?'Старший консультант по развитию корпоративных продаж':'Менеджер по продажам',vacancy_link:'Открыть вакансию',event_flow:'Вечерний',event_time:'15:00',event_date:'12.02.2027',event_place:'Зал 2',project_name:'Skillaz',candidate_url_preboarding:'Защищённая ссылка скрыта',preboarding_plan_name:'Первый день',curator_name:'Орлова Ирина',assigner_fullname:'Олег Волков',lms_host:'Платформа',site_name:'Skillaz'})[k]??'Пример'}
+ return ({text:'Как открыть курс?',phone:'Номер скрыт',device:'Компьютер',os_version:'Демо',browser_version:'Демо',user_first_name:n,user_firstname:n,user_name:last+' '+n,user_fullname:full,user_full_name:full,user_lastname:last,user_middlename:middle,assigned_user_middlename:'Игоревна',name:'Охрана труда',appraisable_name:'Анна Соколова',role:'Коллега',deadline:'19 марта',learning_start_at:'1 февраля',learning_finish_at:'19 марта',course_format:'Онлайн',course_short_description:'Практика ведения переговоров',course_full_description:'Техники переговоров и практические задания',course_curators:'Ирина Орлова',curator_firstname:'Ирина',curator_fullname:'Орлова Ирина',curator_lastname:'Орлова',event_speaker:'Антон Волков',user_email:'m•••@example.invalid',user_departments:'Отдел обучения',user_link:'Профиль',assigned_user_firstname:'Анна',assigned_user_lastname:'Соколова',plan_name:p,plan_kind:({coaching:'ввода в наставничество',preboarding:'пребординга'})[plan(t)[0]]||(adapt?'адаптации':'стажировки'),plan_finish_at:'19 марта',plan_status:'Начат',assigned_plan_link:'Открыть план',task_title:'Знакомство с командой',course_name:'Основы переговоров',course_link:'Открыть курс',learning_period:'1 февраля — 19 марта',checkpoint_name:'Первая встреча',checkpoint_planned_date:'08.02.2027',plans_links:'План Анны, план Олега',vacancy_title:long?'Старший консультант по развитию корпоративных продаж':'Менеджер по продажам',vacancy_link:'Открыть вакансию',event_flow:'Вечерний',event_time:'15:00',event_date:'12.02.2027',event_place:'Зал 2',project_name:'Skillaz',candidate_url_preboarding:'Защищённая ссылка скрыта',preboarding_plan_name:'Первый день',curator_name:'Орлова Ирина',assigner_fullname:'Олег Волков',lms_host:'Платформа',site_name:'Skillaz'})[k]??'Пример'}
 const codeRE=/\{{2,3}\s*([#/^]?[\w.]+)\s*\}{2,3}/g;
 const unsafeC=c=>c===P||c===J&&company==='app',safeVar=k=>['project_name','plan_kind'].includes(k);
 const graphemes=t=>Array.from(new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(t)).length;
@@ -209,12 +209,22 @@ function contentIssues(t,c,testing=false,loc='ru'){
  if(t.legacy.includes(M)&&c===M)errors.push('Нужно преобразовать формат');
  for(let l of ['base','ru','en']){
  let rawText=Object.values(o[l]).join(' '),codes=[...rawText.matchAll(codeRE)].map(m=>m[1]),unknown=codes.map(k=>k.replace(/^[#^/]/,'')).filter(k=>!availableVars(t).includes(k)&&!raw(t).vars.includes(k)&&!['lms_host','appraisable_name','role','deadline','name','appraisables','user_plan_elements','appraiser_result_id'].includes(k));
- if(unknown.length&&(!originals[t.ref]||JSON.stringify(o[l])!==JSON.stringify(originals[t.ref].texts[c][l])||restricted))errors.push(unknown.includes('course_name')&&trigger(t.ref)===117?'Для события «План назначен» нет названия курса':'Неизвестная переменная · '+unknown[0]);
+ if(!restricted&&unknown.length&&(!originals[t.ref]||JSON.stringify(o[l])!==JSON.stringify(originals[t.ref].texts[c][l])||restricted))errors.push(unknown.includes('course_name')&&trigger(t.ref)===117?'Для события «План назначен» нет названия курса':'Неизвестная переменная · '+unknown[0]);
  if(Object.values(o[l]).some(s=>formatIssue(s)))errors.push('Проверьте закрытие переменных и списков');
  if(restricted){
- if(/<[^>]+>/.test(rawText))errors.push('HTML не поддерживается');
- if(/https?:|www\.|_link|_url|lms_host/i.test(rawText))errors.push('Ссылки нельзя показывать в тексте');
- if(codes.some(k=>!safeVar(k))||/анна|олег|мария|телефон|парол|оценк|результат|токен|token|одноразов|секрет|@|код доступа|\+?\d[\s()0-9-]{6,}/i.test(rawText))errors.push('Результат и имя могут увидеть на экране блокировки');
+ if(/<[^>]+>/.test(rawText))errors.push('Удалите HTML-разметку из сообщения')
+ for(let key of codes.filter(k=>!safeVar(k))){
+  errors.push(/email/i.test(key)?'Нельзя использовать переменную с электронной почтой':/link|url|host/i.test(key)?'Ссылки запрещены в тексте. Настройте переход отдельно':/name|fio/i.test(key)?'Нельзя использовать переменную с именем или ФИО':/phone/i.test(key)?'Нельзя использовать переменную с телефоном':'Переменная «'+key+'» не разрешена для этого канала')
+ }
+ for(const v of Object.values(o[l])){
+  const plain=v.replace(codeRE,' ')
+  if(/[\w.+а-яё-]+@[\wа-яё.-]+/iu.test(plain))errors.push('Удалите адрес электронной почты')
+  if(/https?:|www\.|(?:ftp|tel|mailto|intent):|(?:^|[\s(/])(?:[\wа-яё-]+\.)+[a-zа-яё]{2,}(?:[/:?#\s.,!)]|$)/iu.test(plain))errors.push('Ссылки запрещены в тексте. Настройте переход отдельно')
+  if(/\+?\d[\s()0-9-]{6,}\d/.test(plain))errors.push('Похоже на номер телефона. Удалите его из текста')
+  if(/(?:^|[^\p{L}])(?:\p{Lu}\p{Ll}{1,}(?:-\p{Lu}\p{Ll}+)?\s+(?:\p{Lu}\p{Ll}{1,}|\p{Lu}\.\s*\p{Lu}\.)|\p{Lu}\.\s*\p{Lu}\.\s*\p{Lu}\p{Ll}+|\p{L}+\s+\p{L}+\s+\p{L}+(?:ович|евич|овна|евна|ична)|[А-ЯЁ]{3,}\s+[А-ЯЁ]{3,}\s+[А-ЯЁ]{3,})/u.test(plain))errors.push('Похоже на имя или ФИО. Уберите персональные данные')
+  if(/парол|токен|token|одноразов|секрет|код доступа/i.test(plain))errors.push('Уберите пароли, коды доступа и токены')
+  if(/результат.{0,15}оценк|оценка\s*[:—-]?\s*\d/i.test(plain))errors.push('Результаты оценки нельзя показывать на экране блокировки')
+ }
  if(c===P){let p=pushStats(t,l,testing);if(Math.max(p.apns,p.fcm)>4096)errors.push('Сообщение слишком большое. Сократите текст или замените переменную.')}
  }}
  return uniq(errors)}
@@ -237,67 +247,32 @@ function formatIssue(s){
    let k=m[1];if(/^[#^]/.test(k))stack.push(k.slice(1));else if(k.startsWith('/')&&stack.pop()!==k.slice(1))return 'Проверьте начало повторяемого блока'
  }
  if(stack.length)return 'Закройте блок {{/'+stack.pop()+'}}';
- if(/[{}]{2}/.test(s.replace(codeRE,'')))return 'Проверьте скобки в переменной';
+ if(/\{\{/.test(s.replace(codeRE,'')))return 'Проверьте скобки в переменной';
  return ''
 }
 let mailTags=[],mailLinks=[],editKey='',backupMail='',varSearch='',linkRange=null,linkData=null;
 const mailKey=()=>work.id+':'+ch+':'+lang;
-function renderLetter(source,t,visual=false){
- // Only inert, explicitly supported nodes cross from the template into the display.
- const template=document.createElement('template');
- let idx=0;
- if(visual){mailTags=[];mailLinks=[]}
- let str=String(source);
- if(!visual)str=str.replace(/\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g,(_,k,s)=>subrows(t,k).map(o=>s.replace(codeRE,(m,key)=>o[key]?esc(o[key]):m)).join(''));
- template.innerHTML=str;
- const visit=n=>{
-  if(n.nodeType===3){
-   let plain=esc(n.nodeValue);
-   return plain.replace(codeRE,(code,k)=>{
-    if(!visual)return esc(valVar(k,t));
-    let isGroup=/^[#^/]/.test(k),name=isGroup?(k[0]==='/'?'Конец списка':'Повторить · '+nameVar(k.slice(1))):nameVar(k);
-    let known=availableVars(t).includes(k)||raw(t).vars.includes(k)||isGroup||['role','appraisable_name','deadline','name','appraiser_result_id'].includes(k);
-    return `<span class="token ${known?'':'invalid'}" data-code="${esc(code)}" contenteditable="false" title="${known?esc(code):'Вне словаря · '+esc(code)}">${esc(name)}</span>`
-   })
-  }
-  if(n.nodeType!==1)return '';
-  let tag=n.localName;
-  if(['script','style','textarea','template','svg','object','iframe','video','audio','embed','img','form','input','button','link','meta','base'].includes(tag))return '';
-  const safe=['p','b','i','em','strong','u','s','ol','ul','li','br','div','span','a','h3','h2','blockquote','table','tbody','th','thead','td','tr','hr'];
-  if(!safe.includes(tag))return Array.from(n.childNodes,visit).join('');
-  let data='',extra='';
-  if(visual){
-    let pos=mailTags.push(n.cloneNode(false))-1;
-    data=' data-src="'+pos+'"';
-    if(tag==='a'){mailLinks.push(n);extra=' data-a="editLink:'+(idx++)+'" tabindex="0" role="button" title="Изменить ссылку"'}
-  }
-  let color=n.style.color;
-  if(color&&/^(rgb|#)/.test(color))extra+=' style="color:'+esc(color)+'"';
-  if(tag==='br'||tag==='hr')return '<'+tag+data+'>';
-  let display=tag==='a'?'span':tag;
-  return '<'+display+data+extra+(tag==='a'?' class="letterlink"':'')+'>'+Array.from(n.childNodes,visit).join('')+'</'+display+'>'
- };
- return Array.from(template.content.childNodes,visit).join('')
+function renderLetter(source,t){
+ const tpl=document.createElement('template')
+ const str=String(source).replace(/\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g,(_,k,s)=>subrows(t,k).map(o=>s.replace(codeRE,(m,key)=>o[key]?esc(o[key]):m)).join(''))
+ tpl.innerHTML=str.replace(codeRE,(_,k)=>esc(valVar(k,t)))
+ tpl.content.querySelectorAll('script,form,object,base,iframe,meta,link,svg,math,input,button,embed,template,audio,video').forEach(n=>n.remove())
+ for(let n of tpl.content.querySelectorAll('*'))for(let a of n.getAttributeNames())if(!/^(class|style|width|height|align|valign|bgcolor|border|cellspacing|cellpadding|colspan|rowspan|alt|dir|lang|id|color|size|face)$/i.test(a))n.removeAttribute(a)
+ const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'\">"
+ const html=policy+'<style>body{font:14px/1.5 sans-serif;margin:0;overflow-wrap:anywhere}a{color:LinkText;text-decoration:underline}</style>'+tpl.innerHTML
+ return '<iframe class="mail-preview" title="Пример письма" sandbox="" referrerpolicy="no-referrer" srcdoc="'+esc(html)+'"></iframe>'
 }
-function serializeLetter(root){
- const write=n=>{
-  if(n.nodeType===3)return esc(n.nodeValue).replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('\u00a0','&nbsp;');
-  if(n.nodeType!==1)return '';
-  if(n.dataset.code)return n.dataset.code;
-  let orig=mailTags[n.dataset.src],tag=orig?.localName||n.localName;
-  const inside=Array.from(n.childNodes,write).join('');
-  if(!orig&&!['p','div','br','strong','b','i','em','li','ul','ol','u','span'].includes(tag))return inside;
-  if(tag==='br'||tag==='hr')return '<'+tag+'>';
-  let attrs=orig?Array.from(orig.attributes,a=>' '+a.name+'="'+esc(a.value)+'"').join(''):'';
-  return '<'+tag+attrs+'>'+inside+'</'+tag+'>'
- };
- return Array.from(root.childNodes,write).join('')
-}
-const complex=s=>/<(table|style|script|img|form|html|iframe|svg|head|body|section|article|font|center|video|object|a:|v:)|<!--|on\w+\s*=|javascript:|url\(/i.test(s);
-function textParts(s){
- let tpl=document.createElement('template');tpl.innerHTML=s;
- let parts=[],walk=n=>{if(n.nodeType===3&&n.nodeValue.trim())parts.push(n);else if(!['style','script','iframe','svg','form','object'].includes(n.localName))n.childNodes.forEach(walk)};
- walk(tpl.content);return {tpl,parts}
+function highlightCode(){
+ const area=$('.syntax textarea')
+ if(!area)return
+ const pre=area.previousElementSibling
+ const paint=s=>esc(s).replace(/\{\{[^{}]*\}\}/g,m=>'<span class="var-code">'+m+'</span>')
+ const sync=()=>{pre.style.width=area.clientWidth+'px';pre.style.height=area.clientHeight+'px';pre.scrollTop=area.scrollTop;pre.scrollLeft=area.scrollLeft}
+ pre.innerHTML=area.value.split(/(<[^>]*>)/g).map((s,i)=>i%2?'<span class="tag-code">'+paint(s)+'</span>':paint(s)).join('')+'\n'
+ area.classList.add('painted')
+ area.onscroll=sync
+ if(!area.sizer){area.sizer=new ResizeObserver(sync);area.sizer.observe(area)}
+ sync()
 }
 function selectSource(t,c,f){
  let own=t.texts[c][lang][f],fallback=effective(t,c,f,lang);
@@ -307,22 +282,20 @@ function selectSource(t,c,f){
 function compose(t,c){
  const o=t.texts[c],email=c===E,can=!read&&avail(c),isApp=company==='app'&&c===J;
  let [subject,sFrom]=selectSource(t,c,'title'),[value,bFrom]=selectSource(t,c,'body');
- const rich=email&&!htmlMode&&!complex(value)&&!formatIssue(value);
  const own=(f,source)=>source?row(tag(source),can?act('own:'+f,'Задать свой'):''):'';
  let titleLabel=email?'Тема письма':'Заголовок';
  let title=([M,S].includes(c)?'':field(titleLabel,inp('text:title',subject,titleLabel,'text',can&&!sFrom?'':'readonly'))+own('title',sFrom));
  if(/<\w/.test(subject))title=fold('Исходная тема',title)+'<p>'+esc(substitute(subject,t))+'</p>';
- const canBody=can&&!bFrom&&(!email||htmlMode||rich);
+ const canBody=can&&!bFrom;
  const canTitle=can&&!sFrom&&![M,S].includes(c);
  const showVars=!locked(t)&&(canBody||canTitle);
- let bar=`<div class="between tools"><div class="flex"><b>${email?'Письмо':'Сообщение'}</b>${email?row(act('visual','Визуально','mode '+(!htmlMode?'selmode':'')),act('code','HTML-код','mode '+(htmlMode?'selmode':''))):''}</div>${row(showVars?act('showVars','Переменные','link','aria-controls="variablePanel" '+(panelHidden?'':'hidden')):'',act('preview','Предпросмотр'))}</div>`;
+ let bar='<div class="between tools"><b>'+(email?'HTML-код':'Сообщение')+'</b>'+row(showVars?act('showVars','Переменные','link','aria-controls="variablePanel" '+(panelHidden?'':'hidden')):'',act('preview','Предпросмотр'))+'</div>';
  let input=`<textarea data-k="text:body" aria-label="${email?'HTML-код письма':'Сообщение'}" spellcheck="false" rows="${email?10:4}" class="${email?'code':''}" placeholder="Текст сообщения" ${can&&!bFrom?'':'readonly'}>${esc(value)}</textarea>`;
- if(rich)input=`<div class="richbox">${can&&!bFrom?'<div class="flex toolsbar">'+act('format:bold','<b>Ж</b>','sq','aria-label="Жирный"')+act('format:italic','<i>К</i>','sq','aria-label="Курсив"')+act('format:insertUnorderedList','• Список','sq')+act('link','Добавить ссылку')+'</div>':''}<div class="rich letter" data-k="text:body" role="textbox" aria-label="Письмо" aria-multiline="true" tabindex="0" contenteditable="${!!can&&!bFrom}">${renderLetter(value,t,true)}</div></div>`;
- else if(email&&!htmlMode)input=note('Для сохранения разметки используйте HTML или измените текст отдельных фрагментов.')+'<div class="letter sampl">'+renderLetter(value,t)+'</div>'+row(act('code','Редактировать HTML'),can&&!bFrom?act('frags','Изменить фрагменты'):'');
+ if(email)input='<div class="syntax"><pre aria-hidden="true"></pre>'+input+'</div>';
  let locale=!isApp&&(raw(t).lang?.length||o.ru.body||o.en.body||lang!=='base')?row(sel('lang',[['base','Основной текст'],['ru','Русский'],['en','Английский']],lang,'Язык текста'),lang!=='base'?'<small>Пустые поля наследуют основной текст</small>':''):'';
  let translated=lang==='base'&&(o.ru.body||o.ru.title)?row(tag('Используется русский перевод'),tag('Пример'),act('ru',read?'Посмотреть перевод':'Изменить перевод')):'';
  let before=c===J?row(tag(isApp?'Приложение компании · Демо':'Корпоративный мессенджер · JSON'),act('data','Показать данные запроса'),'<small>'+(isApp?'Один текст для ru и kk · логин из профиля':'Внешний ID пользователя')+'</small>'):c===M?'<small>MyTeam · бот · по почте профиля'+(t.ref===77?' · «Отметиться на тренинге» добавится автоматически':'')+'</small>':'';
- let after=c===P?field('Переход в приложении',sel('target',uniq([t.target,'Без перехода',...(allowedPlan(t).length?['План сотрудника']:[]),...(t.ref===5940?['Вакансия']:[])]),t.target,'Переход',can?'':'disabled'))+'<div id="pushMeter"></div>':c===E?fold('Отправитель и вложения','<small>Адрес отправителя задаётся в каналах отправки. Вложения добавляет система, если они предусмотрены событием.</small>'):c===S?'<small>Короткий текст без разметки</small>':'';
+ let after=c===P?field('Переход в приложении',sel('target',uniq([t.target,'Без перехода',...(allowedPlan(t).length?['План сотрудника']:[]),...(t.ref===5940?['Вакансия']:[])]),t.target,'Переход',can?'':'disabled'))+'<div id="pushMeter"></div>':c===E&&t.ref!==159?fold('Отправитель и вложения','<small>Адрес отправителя задаётся в каналах отправки. Вложения добавляет система, если они предусмотрены событием.</small>'):c===S?'<small>Короткий текст без разметки</small>':'';
  const article=title+bar+own('body',bFrom)+input+'<div id="fieldIssues" role="status"></div>'+after+locale;
  const editor='<div class="stack writing">'+article+'</div>';
  return before+translated+(showVars?'<div class="composer">'+editor+variablesPanel()+'</div>':editor)
@@ -344,12 +317,13 @@ function channelsHTML(t){
  (t.ref===383?'<small>Персональная ссылка скрыта. Доступен только безопасный просмотр.</small>':'')+replacements(t)+compose(t,ch)+'</div>'
 }
 function localIssues(){
+ highlightCode()
  if(!ch||!$('#fieldIssues'))return;
  const t=work,o=t.texts[ch][lang],msg=formatIssue(o.body||'')||formatIssue(o.title||''),warnings=contentIssues(t,ch,false,lang);
  let warn=msg||(saved(t,ch)||o.body||o.title?warnings.filter(s=>!s.startsWith('Заполните')&&!s.startsWith('Укажите'))[0]:'');
  $('#fieldIssues').innerHTML=warn?note(esc(warn)+' '+(ch===P&&!read?act('fix','Создать короткую версию'):msg&&backups[mailKey()]&&!read?act('restore','Вернуть рабочую версию'):ch===M&&!read?act('convert','Преобразовать в текст'):''),'warning'):'';
  if($('#pushMeter')){
- let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096.</small><div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>'
+ let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096. Проверка по образцам может пропустить персональные данные. Итоговый текст и размер должен проверить сервер.</small><div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>'
  }
 }
 function messageFor(t,c,l='ru',testing=false){
@@ -439,7 +413,7 @@ function variableKeys(t,c,mode){
   .filter(k=>mode==='href'?groupVar(k)==='Ссылки':mode!=='title'||groupVar(k)!=='Ссылки');
  if(mode==='user_plan_elements')entries.unshift('name');
  if(mode==='appraisables')entries.unshift('appraisable_name','role','deadline');
- return uniq(entries)
+ return uniq(entries).filter(k=>!unsafeC(c)||safeVar(k))
 }
 function variableItems(mode){
  const entries=variableKeys(work,ch,mode),q=norm(varSearch);
@@ -478,7 +452,7 @@ function refreshVariables(force=false){
  const mode=variableContext(variableField());
  if(!force&&list.dataset.mode===mode)return;
  list.dataset.mode=mode;
- const target={title:ch===E?'Вставка в тему письма':'Вставка в заголовок',href:'Вставка в адрес ссылки',body:ch===E?(htmlMode?'Вставка в HTML-код':'Вставка в текст письма'):'Вставка в текст сообщения',none:'Выберите поле для вставки'};
+ const target={title:ch===E?'Вставка в тему письма':'Вставка в заголовок',href:'Вставка в адрес ссылки',body:ch===E?'Вставка в HTML-код':'Вставка в текст сообщения',none:'Выберите поле для вставки'};
  $('#varTarget').textContent=target[mode]||'Вставка в строку списка';
  list.innerHTML=variableItems(mode);list.scrollTop=0;
 }
@@ -495,35 +469,7 @@ function insert(k){
  if(cursor?.key!==mailKey()||cursor?.field!==field)cursor={field,key:mailKey()};
  const code='{{'+k+'}}';
  refocus();
- if(el.isContentEditable){
-  const selection=getSelection(),range=selection.getRangeAt(0);
-  if(!el.contains(range.commonAncestorContainer))return;
-  range.deleteContents();
-  const token=document.createElement('span');token.dataset.code=code;token.textContent=nameVar(k);token.contentEditable='false';token.className='token';token.title=code;
-  range.insertNode(token);range.setStartAfter(token);range.collapse(true);selection.removeAllRanges();selection.addRange(range)
- }else el.setRangeText(code,el.selectionStart,el.selectionEnd,'end');
+ el.setRangeText(code,el.selectionStart,el.selectionEnd,'end');
  el.dispatchEvent(new Event('input',{bubbles:true}));remember(el);
  if(el.getBoundingClientRect().top>=innerHeight||el.getBoundingClientRect().bottom<64)el.scrollIntoView({block:'nearest'});
-}
-function linkDialog(index){
- linkIndex=index;let a=mailLinks[index],list=variableKeys(work,E,'href').map(k=>['{{{'+k+'}}}',nameVar(k)]);
- let value=a?.getAttribute('href')||list[0]?.[0],title=a?.textContent||cursor?.range?.toString()||'';
- if(value&&!list.some(([v])=>v===value))list.unshift([value,value]);
- if(!list.length)return toast('Для этого события нет доступных ссылок');
- modal(a?'Изменить ссылку':'Добавить ссылку',field('Подпись',inp('linkLabel',title,'Подпись'))+field('Назначение',sel('href',list,value,'Назначение'))+act('linkVar','Вставить переменную в подпись')+'<div id="linkOpts"></div>',btn('close','Отмена')+btn('updateLink','Сохранить','primary'))
-}
-function updateLink(){
- let s=$('[data-k="linkLabel"]').value,url=$('[data-k="href"]').value;
- if(!s.trim())return $('[data-k="linkLabel"]').focus();
- let htmlSource=work.texts[E][lang].body||'',tpl=document.createElement('template');tpl.innerHTML=htmlSource;
- let a=tpl.content.querySelectorAll('a')[linkIndex]||document.createElement('a');a.textContent=s;a.setAttribute('href',url);closeDialog();
- if(linkIndex<0){
- let el=refocus(true);
- let range=getSelection().getRangeAt(0);range.deleteContents();let node=document.createElement('span');node.dataset.src=mailTags.push(a)-1;node.textContent=s;range.insertNode(node);htmlSource=serializeLetter(el)
- }else htmlSource=tpl.innerHTML;
- work.texts[E][lang].body=htmlSource;changed();render()
-}
-function captionItems(q){
- const keys=variableKeys(work,E,'title').filter(k=>norm([nameVar(k),k,valVar(k,work)].join(' ')).includes(norm(q)));
- return html(keys,k=>act('caption:'+k,esc(nameVar(k))+'<small>'+esc(k)+'</small>','option'))||'Ничего не найдено';
 }

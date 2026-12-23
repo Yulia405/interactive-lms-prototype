@@ -58,7 +58,7 @@ function directoryRows(rs){
 const templateCount=n=>n+' '+(n%100>=11&&n%100<=14?'шаблонов':n%10===1?'шаблон':n%10>=2&&n%10<=4?'шаблона':'шаблонов');
 function directoryGrid(rs){
  const grid=$('#grid');
- if(loadState==='loading')return grid.innerHTML='<div class="skeleton"></div>Загружаем события…';
+ if(loadState==='loading')return grid.innerHTML=''+loadingRows(true)+'';
  if(loadState==='error')return grid.innerHTML=empty('Не удалось загрузить события','Проверьте соединение.',btn('retry','Повторить'));
  if(!directory.length)return grid.innerHTML=empty('Событий пока нет','Здесь появятся события доступных модулей.');
  const found=directoryRows(rs),max=Math.max(1,Math.ceil(found.length/per));

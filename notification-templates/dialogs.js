@@ -1,5 +1,6 @@
 let focusReturn,menuEl,closeExtra=null,toastID,dialogState='',testing=false,returnUrl='',connectCh=E,returnY=0;
 function toast(text,negative=/^(Не удалось|Список изменился|Память|Копирование)/.test(text)){
+ if(writeFailed&&!negative){writeFailed=false;text='Не удалось записать данные в браузер. Изменения доступны до закрытия страницы.';negative=true}
  const n=$('.snack');
  n.innerHTML=ic(negative?'snackbar-negative':'snackbar-positive',negative?'bad':'ok')+'<span>'+esc(text)+'</span>'+icon('dismiss','cross-outlined','Закрыть уведомление');
  n.hidden=false;clearTimeout(toastID);toastID=setTimeout(()=>n.hidden=true,5000)
@@ -18,7 +19,7 @@ function positionMenu(){
  if(!m||!a)return;
  if(!a.isConnected)return closePop();
  const r=(a.closest('.ftrigger')||a).getBoundingClientRect();
- if(r.bottom<64||r.top>innerHeight)return closePop();
+ if((r.bottom<64&&!a.closest('header'))||r.top>innerHeight)return closePop();
  const below=innerHeight-r.bottom-12,above=r.top-12;
  const drop=below>=Math.min(m.scrollHeight,230)||below>=above;
  m.style.maxHeight=Math.min(m.classList.contains('filter-drop')?336:480,Math.max(100,drop?below:above))+'px';
@@ -53,7 +54,7 @@ function sharesTime(t,z){
 function conflicts(t){
  let found=[];
  for(let z of records()){
-  if(z.id===t.id||!active(z)||trigger(t.ref)!==trigger(z.ref)||!z.roles.some(a=>t.roles.includes(a))||!z.channels.some(c=>t.channels.includes(c))||!sharesTime(t,z))continue;
+  if(z.id===t.id||!active(z)||trigger(t.ref)!==trigger(z.ref)||!z.roles.some(a=>t.roles.includes(a))||!z.channels.some(c=>t.channels.includes(c)))continue;
   const fields=uniq([...t.rules,...z.rules].map(r=>r.field));
   let narrower=false,broader=false,disjoint=false;
   for(let f of fields){
@@ -66,26 +67,81 @@ function conflicts(t){
  }
  return found
 }
-function startTest(t){
- if(testing||read||!ch||locked(t)||t.ref===383||company==='app'&&ch===J)return;
- const c=ch, locale=lang, draft=copy(t);
- const error=issue(draft,c)||contentIssues(draft,c,true,locale)[0];
- if(error)return fail(error,issue(draft,c)?'':/заголовок/.test(error)?'text:title':'text:body');
- const test={recipient:'current_admin',channel:c,language:locale,sample:messageFor(draft,c,locale,true)};
- testing=true;
- $('#head').innerHTML=heading(t);
- setTimeout(()=>{
-   testing=false;
-   if(page==='card'&&!rename)$('#head').innerHTML=heading(work);
-   if(demo==='error-test')return toast('Не удалось отправить тест. Повторите попытку.');
-   saveHistory(draft,'Тест себе · '+short[test.channel],true);
-   save();
-   toast('Тест · '+short[test.channel]+' · '+adminName+'. Демо без отправки.');
- },450);
-}
 function confirmUpdate(title,copy,action){
  modal(title,copy,btn('close','Отмена','ghost')+btn(action,'Сохранить','primary'));
  $('dialog').classList.add('save-confirm');
 }
 function conflictDialog(){modal('Шаблон изменился','В другом окне сохранены изменения. Ваш текст остаётся в форме.',btn('close','Продолжить редактирование')+btn('fresh','Загрузить сохранённую версию'))}
 function priority(t){return conflicts(t).some(r=>!r.existing&&(!r.special||!t.resolve))}
+
+function ruleAllowed(t,r){
+ const domain=availableRules(t)[r.field]?.map(x=>Array.isArray(x)?x[0]:x)
+ return !!domain&&['входит в','равно','не входит в'].includes(r.op)&&r.values.length>0&&r.values.every(v=>domain.includes(v))
+}
+function ruleProblem(t){
+ if(t.ref===154&&t.selectedRelations?.some(k=>!relationLabels.some(([v])=>v===k)||unavailableRelation(k)))return 'Выберите доступные связи с сотрудником'
+ if(t.ref===159&&(t.on||t.channels.length||t.new))return 'Доступно только редактирование служебного письма'
+ let bad=t.rules.find(r=>!ruleAllowed(t,r)||!allowedValues(t,r.field).length)
+ return bad?'Условие «'+bad.field+'» несовместимо с событием или получателем. Уберите его в дополнительных условиях.':''
+}
+function switchImpact(t,batch){
+ if(t.new||t.on||!live(t.id)||!active(live(t.id)))return ''
+ t=live(t.id)
+ const disabled=new Set(batch.map(x=>x.id)),over=conflicts(t).filter(a=>!disabled.has(a.z.id))
+ let lines=[]
+ for(const c of t.channels){
+  let current=over.filter(a=>a.z.channels.includes(c))
+  let extra=current.filter(a=>a.existing).map(a=>'«'+a.z.name+'» ('+(scope(a.z)||'по условиям')+')')
+  if(extra.length)lines.push(short[c]+' · Продолжат работать '+extra.join(', ')+'.')
+  if(t.resolve){
+   let common=current.find(a=>a.special)
+   lines.push(short[c]+' · '+(common?'Возобновится отправка по шаблону «'+common.z.name+'».':'Общий шаблон не действует. Отправка прекратится.'))
+  }
+ }
+ return html(lines,s=>'<p>'+esc(s)+'</p>')
+}
+const testLabel=c=>c===N?'Центр уведомлений':short[c]
+const testPeople=[adminName,'Олег Волков','Ирина Соколова','Мария Смирнова','Иван Иванов']
+let testPerson=0
+function chooseTestUser(){
+ $('#testUser').innerHTML=find('testSearch','','Найти сотрудника')+'<div id="testChoices"></div>'
+ showTestUsers('');$('[data-k=testSearch]').focus();testSummary()
+}
+function showTestUsers(v){
+ $('#testChoices').innerHTML=html(testPeople,(s,i)=>norm(s).includes(norm(v))?act('testUser:'+i,esc(s),'option'):'')||'<small>Сотрудник не найден</small>'
+}
+function selectTestUser(i){
+ testPerson=i;$('#testUser').innerHTML=act('changeTestUser',esc(testPeople[i])+down,'sort-choice');testSummary()
+}
+function testChannels(){return $$('dialog [data-k^="testChannel:"]:checked').map(n=>n.dataset.k.split(':')[1])}
+function testSummary(){
+ if(!$('#testHint'))return
+ let selected=testChannels()
+ $('[data-a=sendDemo]').disabled=!selected.length||!!$('#testChoices')
+ $('#testHint').textContent=!selected.length?$('dialog [data-k^="testChannel:"]')?'Выберите хотя бы один канал.':'Нет доступных каналов. Проверьте подключения.':'Используем демоданные. Уведомления не будут отправлены.'
+}
+function startTest(t){
+ if(read||!ch||locked(t)||[159,383].includes(t.ref))return
+ const channels=allowedChannels(t).filter(c=>!issue(t,c)&&(c===ch||saved(t,c)||t.channels.includes(c)||additions.includes(c)))
+ const translated=raw(t).lang.length||channels.some(c=>['ru','en'].some(l=>t.texts[c][l].title||t.texts[c][l].body))
+ modal('Отправить тест','<div class="stack"><small>Получатель</small><div id="testUser"></div></div>'+
+ '<div class="stack"><small>Каналы</small>'+row(...channels.map(c=>check('testChannel:'+c,testLabel(c),c===ch,!!issue(t,c))))+'</div>'+
+ (translated?field('Язык',sel('testLocale',[['base','Основной текст'],['ru','Русский'],['en','Английский']],lang,'Язык теста')):'')+
+ field('Данные для подстановки',sel('testExample',['Анна','Олег'],who(t),'Данные для подстановки'))+'<small id="testHint" role="status"></small>',
+ btn('close','Отмена')+btn('sendDemo','Отправить тест','primary'))
+ selectTestUser(0)
+}
+function sendDemo(t){
+ if(read||locked(t)||[159,383].includes(t.ref)||!$('#testHint')||$('#testChoices'))return
+ let selected=testChannels(),locale=$('[data-k=testLocale]')?.value||'base',before=alt
+ if(!selected.length)return
+ alt=$('[data-k=testExample]').value
+ const results=selected.map(c=>{
+  const rawBody=['title','body'].map(f=>effective(t,c,f,locale)[0]).join(' ')
+  let error=issue(t,c)||(/\{\{[^}]*(password|token|secret|candidate_url|login_link|auth_code|one_time|user_code|personal_link)/i.test(rawBody)?'Тест с персональными ссылками и кодами недоступен':'')||contentIssues(t,c,true,locale)[0]
+  if(!error&&demo==='error-test')error='Имитация ошибки доставки'
+  return line(testLabel(c),error?'<span role="alert">'+esc(error)+'</span>':fold('Тест выполнен',messageFor(t,c,locale,true)))
+ })
+ alt=before
+ modal('Результат теста','<p>'+esc(testPeople[testPerson])+' · Демо без отправки</p>'+results.join(''),btn('close','Готово','primary'))
+}

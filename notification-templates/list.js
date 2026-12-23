@@ -11,7 +11,7 @@ function match(t,k,values,f=filters){
  const x=raw(t);
  return values.some(v=>({
  module:()=>v===x.module,obj:()=>v===x.obj,plan:()=>planMatch(t,v),event:()=>directoryName(t.ref)===v,to:()=>t.roles.includes(v),
- channel:()=>tab===2?saved(t,v):active(t)&&t.channels.includes(v)&&(!f.plan?.length||f.plan.some(p=>inScope(t,p,v))),
+ channel:()=>t.ref===159?tab===0&&v===E:tab===2?saved(t,v):active(t)&&t.channels.includes(v)&&(!f.plan?.length||f.plan.some(p=>inScope(t,p,v))),
  when:()=>kind(t.ref)===v,language:()=>v===(x.lang.length?'Есть':'Нет'),elt:()=>availableRules(t)['Тип элемента']?.includes(v)
  }[k]?.()??true))
 }
@@ -26,7 +26,7 @@ function filtersFor(k,f=filters){
 function filterRows(f=filters,q=query,tabNum=tab){
  let term=norm(q).replace(/^№\s*/,''),out=[];
  for(let t of records()){
-  if((tabNum===1&&!active(t))||(tabNum===2&&active(t))||!fits(t,f))continue;
+  if((tabNum===2&&t.ref===159)||(tabNum===1&&!active(t))||(tabNum===2&&active(t))||!fits(t,f))continue;
   let x=raw(t),rank=0;
   if(term&&term!==String(t.ref)&&!norm(t.name+' '+shortName(t)).includes(term)){
     if(/^\d+$/.test(term))continue;
@@ -106,7 +106,7 @@ function listHTML(){
  return back('Настройки платформы','home')+'<div class="between heading"><h1>Шаблоны уведомлений</h1>'+(read?'':btn('create',plus+'Создать шаблон','primary'))+'</div><div id="tabrow"></div><div class="searchrow list-tools">'+find('query',query,isDirectory()?'Найти событие, модуль или объект':'Найти по названию, событию или тексту')+'<div id="sorter"></div><div id="ft"></div></div><div id="strip"></div><div id="grid"></div>'
 }
 function pills(t){
- let on=active(t),arr=on?t.channels:allC.filter(c=>saved(t,c)&&supports(t,c)),moreCount=arr.length-3;
+ let on=active(t)||t.ref===159,arr=t.ref===159?[E]:on?t.channels:allC.filter(c=>saved(t,c)&&supports(t,c)),moreCount=arr.length-3;
  return row(!on&&arr.length?'<small>Тексты</small>':'',...arr.slice(0,extraRows.has(t.id)?6:3).map(c=>act('doc:'+t.id+':'+c,short[c],'chan '+(on?'on':''),'aria-label="'+esc((on?'Открыть ':'Открыть текст · ')+short[c]+' · '+t.name)+'" title="'+esc(channel(c))+'"')),moreCount>0?act('moreCh:'+t.id,extraRows.has(t.id)?'Свернуть':'ещё '+moreCount):'',!arr.length?'—':'')
 }
 function pagination(max){
@@ -115,21 +115,21 @@ function pagination(max){
  const first=number<=4,last=number>=max-3;
  const pages=max<=9?range(1,max):first?[1,2,3,4,5,null,max]:last?[1,null,...range(max-4,max)]:[1,null,...range(number-2,number+2),null,max];
  const arrow=forward=>act('page:'+(number+(forward?1:-1)),ic('chevron-down-outlined','mini '+(forward?'right':'left')),'page-item','aria-label="'+(forward?'Следующая страница':'Предыдущая страница')+'"');
- return '<nav class="pager" aria-label="Страницы '+(isDirectory()?'событий':'шаблонов')+'">'+(max>9&&number>1?arrow(false):'')+
+ return '<nav class="pager" aria-label="Страницы '+(isDirectory()?'событий':'шаблонов')+'">'+(number>1?arrow(false):'')+
   html(pages,v=>v?act('page:'+v,v,'page-item','aria-label="Страница '+v+'" '+(number===v?'aria-current="page"':'')):'<span class="page-item" aria-hidden="true">...</span>')+
-  (max>9&&number<max?arrow(true):'')+'</nav>'
+  (number<max?arrow(true):'')+'</nav>'
 }
 function grid(){
  for(const id of checked)if(!get(id)||!active(get(id))||!canSwitch(get(id)))checked.delete(id);
  const rs=records(),on=rs.filter(active).length;
- $('#tabrow').innerHTML=switchTabs(tabs.map((x,i)=>x+' <span>'+[rs.length,on,rs.length-on,directory.length][i]+'</span>'),tab);
+ $('#tabrow').innerHTML=switchTabs(tabs.map((x,i)=>x+' <span>'+[rs.length,on,rs.filter(t=>!active(t)&&t.ref!==159).length,directory.length][i]+'</span>'),tab);
  drawFilters();
  if(isDirectory())return directoryGrid(rs);
  const found=filterRows(),n=found.length,max=Math.max(1,Math.ceil(n/per));
  number=Math.min(max,Math.max(1,number));
  const part=found.slice((number-1)*per,number*per);
  const hint=hiddenNew&&!part.some(r=>r.t.id===hiddenNew)?note('Новый шаблон вне текущей выборки. '+act('doc:'+hiddenNew,'Открыть созданный шаблон')):'';
- if(['loading','error'].includes(loadState))return $('#grid').innerHTML=loadState==='loading'?'<div class="skeleton"></div>Загружаем шаблоны…':empty('Не удалось загрузить шаблоны','Проверьте соединение',btn('retry','Повторить'));
+ if(['loading','error'].includes(loadState))return $('#grid').innerHTML=loadState==='loading'?''+loadingRows(false)+'':empty('Не удалось загрузить шаблоны','Проверьте соединение',btn('retry','Повторить'));
  if(!n)return $('#grid').innerHTML=hint+empty('Ничего не найдено','Измените запрос или условия поиска.',row(tab?btn('tab:0','Показать во всех статусах'):'',btn('reset','Очистить запрос и фильтры')));
  const selectable=t=>canSwitch(t)&&active(t),available=part.filter(({t})=>selectable(t));
  const showSelection=!read&&available.length>0;
@@ -139,7 +139,7 @@ function grid(){
  $('#grid').innerHTML=hint+bulk+'<div class="table '+(showSelection?'':'readonly')+'">'+th+html(part,({t})=>{
   const x=raw(t),meta=uniq([x.module,x.obj,scope(t)]).join(' · ');
   const exception=t.ref===117&&!plan(t).length&&rs.find(z=>z.ref===117&&z.resolve&&active(z)&&plan(z).includes('internship')&&z.channels.includes(E));
-  const select=!showSelection?'':check('row:'+t.id,'',checked.has(t.id),!selectable(t));
+  const select=!showSelection?'':t.ref===159?'<span></span>':check('row:'+t.id,'',checked.has(t.id),!selectable(t));
   const title=act('doc:'+t.id,esc(shortName(t)),'namebtn','title="'+esc(t.name)+'"');
   const desc='<small>'+esc(isPart(t)?'Часть сводки · '+meta:meta)+'</small>';
   const special=exception?act('doc:'+exception.id+':'+E,'Для стажировки письмо настроено отдельно'):'';
@@ -173,11 +173,13 @@ function eventRows(){
   const label=selected.map(v=>labelVal(k,v)).join(', ');
   return act('pickField:'+k,'<span>'+esc(label||filtersNames[k])+'</span>'+down,'sort-choice','aria-expanded="false" aria-label="'+esc(filtersNames[k]+(label?' · '+label:''))+'" '+(choices.length?'':'disabled'))
  }).join('');
- let hints={117:'Сразу после назначения. Можно уведомить сотрудника, руководителя или помощников плана.',131:'Напоминать по интервалу от даты начала, пока план не выполнен и срок не истёк.',383:'Кандидат получит персональную ссылку для входа в план.',38:'Сообщить сотруднику о назначении курса. Для отложенного назначения учитывается дата старта.'};
- let list=uniq(records().map(t=>trigger(t.ref))).filter(i=>{let t=originals[i];return !isPart(t)&&!locked(t)&&fits(t,pickerFilters)&&norm([event(i),hints[i],raw(t).module,raw(t).obj,t.name].join(' ')).includes(norm(pickerQ))});
+ let hints={118:'После срока. Получатель — сотрудник, руководитель или помощники плана.',134:'Напомнить руководителю или помощникам до завершения плана.',117:'Сразу после назначения. Можно уведомить сотрудника, руководителя или помощников плана.',131:'Напоминать по интервалу от даты начала, пока план не выполнен и срок не истёк.',383:'Кандидат получит персональную ссылку для входа в план.',38:'Сообщить сотруднику о назначении курса. Для отложенного назначения учитывается дата старта.'};
+ let list=uniq(records().map(t=>trigger(t.ref))).filter(i=>{let t=originals[i];return i!==159&&!isPart(t)&&!locked(t)&&fits(t,pickerFilters)&&norm([i,event(i),hints[i],...group(i).flatMap(j=>[j,library[j].name,role(j)]),raw(t).module,raw(t).obj,t.name].join(' ')).includes(norm(pickerQ))});
  if(pickerFilters.plan?.includes('preboarding'))list.sort((a,b)=>+(b===383)-+(a===383));
  $('#events').innerHTML=html(list,i=>{let t=originals[i],n=records().filter(z=>trigger(z.ref)===i).length;
- return '<div class="between evrow">'+act('choose:'+i,'<b>'+esc(event(i))+'</b><small>'+esc(hints[i]||[raw(t).module,raw(t).obj,when(t)].join(' · '))+'</small>','evpick','aria-label="'+esc(event(i))+'"')+act('related:'+i,n+' '+(n===1?'шаблон':n<5?'шаблона':'шаблонов'))+'</div>'})||empty('Событие не найдено','Попробуйте другой запрос.',btn('resetPicker','Сбросить'))
+ const duplicated=source.templates.some(x=>trigger(x.id)!==i&&event(x.id)===event(i))
+ const label=duplicated?event(i)+' · '+(group(i).length>1?roleOpts(t).join(' или '):t.name.split(' · ')[1]||readRole(t)):event(i);
+ return '<div class="between evrow">'+act('choose:'+i,'<b>'+esc(label)+'</b><small>'+esc(hints[i]||[raw(t).module,raw(t).obj,when(t),...(duplicated?['№'+i]:[])].join(' · '))+'</small>','evpick','aria-label="'+esc(label)+'"')+act('related:'+i,n+' '+(n===1?'шаблон':n<5?'шаблона':'шаблонов'))+'</div>'})||empty('Событие не найдено','Попробуйте другой запрос.',btn('resetPicker','Сбросить'))
 }
 
 function eventChoices(k,anchor){
@@ -195,3 +197,5 @@ function pickEventValue(k,v){
  eventRows();
  $('[data-a="pickField:'+k+'"]')?.focus({preventScroll:true});
 }
+
+function loadingRows(dir){return '<div role="status" aria-label="'+(dir?'Загружаем события':'Загружаем шаблоны')+'" class="table '+(dir?'directory':'readonly')+'">'+Array.from({length:8},(_,j)=>'<div aria-hidden="true" class="tr item">'+Array.from({length:dir?4:6},(_,k)=>'<div class="skeleton"></div>').join('')+'</div>').join('')+'</div>'}

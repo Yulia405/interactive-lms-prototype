@@ -1,6 +1,6 @@
 const renderShell=()=>{
  $('aside').innerHTML=`<div class="navlogo"><img alt="Skillaz" class="brand" src="assets/skillaz-logo.svg"></div><div class="navsearch">${ic('magnifier-outlined','mini')}<input id="sidefind" class="hide-sm" placeholder="Поиск по меню" aria-label="Поиск по меню">${icon('compact','sg-layout-left','Свернуть меню')}</div>${act('home',ic('gear')+'<span class="hide-sm">Настройки</span>','nav active','aria-label="Настройки"')}<div id="sideitems"></div>${act('help',ic('help')+'<span class="hide-sm">Поддержка</span>','nav foot')}`;
- $('header').innerHTML=act('product','Портал'+down,'portal')+row(icon('bell','bell-outlined','Личные уведомления'),act('profile','<img class="avatar" alt="" src="assets/avatar-3.jpg">' + adminName + ' '+down,'user'))};
+ $('header').innerHTML=act('product','Портал'+down,'portal')+row('<small>Демо · v7</small>',icon('bell','bell-outlined','Личные уведомления'),act('profile','<img class="avatar" alt="" src="assets/avatar-3.jpg">' + adminName + ' '+down,'user'))};
 function home(){
  let i=0;return '<div class="catalog"><h1>Настройки платформы</h1>'+html(catalog,([title,arr])=>'<section class="category"><h2>'+title+'</h2><div class="tiles">'+html(arr,([n,d])=>act(n==='Шаблоны уведомлений'?'list':n==='Каналы отправки'?'connect:email':'other:'+n,`<span class="pic" aria-hidden="true" style="background-position:-${i++*40}px 0"></span><span><span class="entry-title">${n}</span><small>${d}</small></span>`,'entry'))+'</div></section>')+'</div>'}
 function connections(){let c=connectCh;return back(returnUrl?'Вернуться к шаблону':'Настройки платформы','returnConnect')+'<h1>Каналы отправки</h1>'+switchTabs(['Почта','MyTeam','JSON','SMS'],[E,M,J,S].indexOf(c),'connection')+`<section class="stack narrow"><h2>${channel(c)}</h2>${note('Демонстрационное подключение. Данные не передаются за пределы браузера.')}${manage?check('connected','Подключение активно',!issue(originals[117],c),false,'sw'):'Обратитесь к администратору подключений.'}
@@ -20,7 +20,7 @@ function render(){
  $('#app').innerHTML=content;
  if(page==='list')grid();else if(page==='picker')eventRows();
  else if(page==='card'){localIssues();refreshVariables();if(!work.new)updateHash(docURL())}
- document.title=($('h1')?.textContent||'Настройки платформы')+' · Skillaz'
+ document.title=($('h1')?.textContent||'Настройки платформы')+' · Skillaz · v7'
 }
 function visit(path,replace=false){
  closeDialog();closePop();updateHash(path,replace);boot();window.scrollTo(0,0)
@@ -76,6 +76,7 @@ function resumeEditor(){
  page='card';updateHash(s.path);render();window.scrollTo(0,s.y);if(cursor)refocus()
 }
 function create(k,plans=[],parent=null,c=''){
+ if(read||+k===159||!originals[k]||locked(originals[k])||isPart(originals[k]))return;
  rememberList();closeDialog();let t=copy(originals[k]);
  t.new=true;t.on=false;t.id=stamp();t.parent=parent?.id||'';t.name='';t.tags=[];t.version=0;t.rules=copy(parent?.rules||[]);t.channels=c?[c]:[];t.legacy=[];t.s=copy(parent?.s||t.s);
  for(let v of allC)t.texts[v]=v===c&&parent?copy(parent.texts[c]):{base:{title:'',body:''},ru:{},en:{},demo:false};
@@ -89,7 +90,7 @@ function changed(){
 function changeChannel(c,adding=false){
  if(!supports(work,c))return;
  if(ch){views[ch]={lang,htmlMode};if(cursor)savedCursor[mailKey()]=cursor}
- if(adding||(!ch&&work.new)){additions=uniq([...additions,c]);work.channels=toggleIn(work.channels,c,true);work.resolve=false}
+ if(avail(c)&&(adding||(!ch&&work.new))){additions=uniq([...additions,c]);work.channels=toggleIn(work.channels,c,true);work.resolve=false}
  varSearch='';groupState.clear();ch=c;htmlMode=views[ch]?.htmlMode||false;lang=views[ch]?.lang||'base';cursor=savedCursor[mailKey()]||null;backups[mailKey()]??=work.texts[c][lang].body||'';
  dirty=JSON.stringify(work)!==baseline;render();if(cursor)refocus()
 }
@@ -100,6 +101,8 @@ function fail(msg,key='',c=''){
  let slot=$('#problems');
  if(el){let holder=el.closest('.timing')||el.closest('.field,.richbox')||el;holder.after(slot)}
  else $('#head').after(slot);
+ const warning=$('#fieldIssues');if(warning&&warning.innerText.trim()===msg)warning.innerHTML='';
+ if(el?.closest('details'))el.closest('details').open=true;
  slot.innerHTML=note(esc(msg),'bad');(el||slot).scrollIntoView({block:'center'});el?.focus({preventScroll:true})
 }
 function submit(confirmed=false){
@@ -108,6 +111,7 @@ function submit(confirmed=false){
  if(read||(!dirty&&!t.new))return;
  if(!t.new&&live(t.id).version!==t.version)return conflictDialog();
  if(!t.name.trim())return fail('Введите название шаблона','rename');
+ const invalid=ruleProblem(t);if(invalid)return fail(invalid);
  if(!t.roles.length||!t.roles.every(r=>roleOpts(t).includes(r)))return fail('Уточните получателя');
  if(t.new&&!allC.some(c=>Object.values(t.texts[c]).some(x=>x?.body&&clean(x.body).trim())))return fail('Добавьте содержимое сообщения','text:body');
  if(t.rules.some(r=>!r.values.length))return fail('Выберите значения условий');
@@ -120,12 +124,20 @@ function submit(confirmed=false){
  }
  for(let c of allC){
   const modified=JSON.stringify(t.texts[c])!==JSON.stringify(live(t.id)?.texts[c]);
-  if(!modified&&!(on&&t.channels.includes(c)))continue;
+  if(!modified&&!(on&&t.channels.includes(c))&&!(t.ref===159&&c===E))continue;
   if(on&&t.channels.includes(c)&&issue(t,c))return fail(issue(t,c),'',c);
-  if(!saved(t,c)&&!t.texts[c].base.title&&!t.channels.includes(c))continue;
-  for(let o of ['base','ru','en']){let err=formatIssue(t.texts[c][o].body||'')||formatIssue(t.texts[c][o].title||'');if(err){lang=o;return fail(err,'text:body',c)}}
-  if((on&&t.channels.includes(c))||(unsafeC(c)&&modified)){
-   let msg=contentIssues(t,c)[0];if(msg)return fail(msg,/заголовок/.test(msg)?'text:title':'text:body',c)
+  if(!saved(t,c)&&!t.texts[c].base.title&&!t.channels.includes(c)&&!(t.ref===159&&c===E))continue;
+  for(let o of ['base','ru','en']){let err=formatIssue(t.texts[c][o].body||'')||formatIssue(t.texts[c][o].title||'');if(err){if(ch!==c)changeChannel(c);lang=o;return fail(err,formatIssue(t.texts[c][o].body||'')?'text:body':'text:title',c)}}
+  if(t.ref===159&&c===E||(on&&t.channels.includes(c))||(unsafeC(c)&&modified)){
+   let msg=contentIssues(t,c)[0];if(msg){
+    let target=/заголовок/.test(msg)?'text:title':'text:body';
+    const invalid=msg.startsWith('Неизвестная переменная · ')?msg.split(' · ')[1]:msg==='Для события «План назначен» нет названия курса'?'course_name':'';
+    if(invalid)for(const locale of ['base','ru','en']){
+     const match=['title','body'].find(f=>[...String(t.texts[c][locale][f]||'').matchAll(codeRE)].some(x=>x[1].replace(/^[#^/]/,'')===invalid));
+     if(match){if(ch!==c)changeChannel(c);lang=locale;target='text:'+match;break}
+    }
+    return fail(msg,target,c)
+   }
   }
  }
  if(!confirmed)return confirmUpdate(t.new?'Сохранить шаблон?':'Сохранить изменения?',saveCopy(t),'confirmSave');
@@ -143,21 +155,21 @@ function scheduleIssue(t,on){
  if(!on&&(key==='time'||!t.s.own))return null;
  return {message:error,key:'s:'+key}
 }
-function saveCopy(t){
+function saveCopy(t,batch=[]){
+ if(t.ref===159)return '<p>Следующее обращение поступит в поддержку по обновлённому шаблону.</p>';
  const previous=live(t.id),enabled=previous&&active(previous);
  let text=t.on?(enabled?'Новые уведомления будут отправляться по обновлённому шаблону. Уже отправленные сообщения не изменятся.':'Уведомления начнут отправляться по этому шаблону. Каналы — '+t.channels.map(c=>short[c]).join(', ')+'.')
  :enabled?'Уведомления по этому шаблону перестанут отправляться. Тексты и настройки сохранятся.':'Шаблон сохранится. Отправка останется выключенной.';
- if(!t.on&&previous?.resolve&&conflicts(previous).some(c=>c.special))text+=' Для этих получателей снова будет действовать общий шаблон.';
- return '<p>'+esc(text)+'</p>'
+ return '<p>'+esc(text)+'</p>'+switchImpact(t,batch)
 }
-function canSwitch(t){return !read&&!locked(t)&&!isPart(t)}
+function canSwitch(t){return !read&&!locked(t)&&!isPart(t)&&t.ref!==159}
 let pendingStatus=[];
 function requestStatus(ids,on){
  pendingStatus=ids.map(get).filter(t=>t&&canSwitch(t)&&active(t)!==on).map(t=>({...copy(t),on}));
  if(!pendingStatus.length)return;
  const t=pendingStatus[0];
  if(on){
-  const invalid=!t.channels.length||dateError(t)||priority(t)||t.channels.some(c=>issue(t,c)||contentIssues(t,c).length);
+  const invalid=ruleProblem(t)||!t.channels.length||dateError(t)||priority(t)||t.channels.some(c=>issue(t,c)||contentIssues(t,c).length);
   if(invalid){
    openDoc(t.id);work.on=true;changed();render();
    if(t.channels.length)submit();
@@ -166,7 +178,7 @@ function requestStatus(ids,on){
  }
  const single=pendingStatus.length===1;
  confirmUpdate(single?'Сохранить изменение статуса?':'Сохранить изменения?',
-  single?'<b>'+esc(t.name)+'</b>'+saveCopy(t):'<p>Отправка уведомлений прекратится для выбранных шаблонов ('+pendingStatus.length+'). Тексты и настройки сохранятся.</p>','confirmStatus')
+  single?'<b>'+esc(t.name)+'</b>'+saveCopy(t):'<p>Отправка уведомлений прекратится для выбранных шаблонов ('+pendingStatus.length+'). Тексты и настройки сохранятся.</p>'+uniq(pendingStatus.map(v=>switchImpact(v,pendingStatus))).join(''),'confirmStatus')
 }
 function confirmStatus(){
  closeDialog();
@@ -183,7 +195,7 @@ function peek(k,c){
  const available=uniq([...t.channels,...allC.filter(v=>saved(t,v)&&supports(t,v))]);
  c=c||available[0]||allowedChannels(t)[0];syncType(t);
  const nav=available.length>1?'<div class="tabs">'+html(available,v=>act('peek:'+k+':'+v,short[v],v===c?'current':''))+'</div>':'';
- const details=line('Кому',esc(readRole(t)))+line('Когда',esc(dateLine(t)))+(adjustable(t)?line('Время запуска',esc(t.s.time||'Не указано')):'')+line('Отправка',active(t)?'Включена':'Выключена');
+ const details=t.ref===159?'<p>'+esc(t.descr)+'</p>':line('Кому',esc(readRole(t)))+line('Когда',esc(dateLine(t)))+(adjustable(t)?line('Время запуска',esc(t.s.time||'Не указано')):'')+line('Отправка',active(t)?'Включена':'Выключена');
  const content=c&&available.length?(nav||'<b>'+esc(channel(c))+'</b>')+messageFor(t,c):'Текст пока не добавлен';
  modal(t.name,details+content,(rows.length>1?btn('peek:'+rows[(i+1)%rows.length].id,'Следующий'):'')+btn('doc:'+k+':'+(c||''),isPart(t)?'Открыть сводку':'Открыть шаблон','primary'),true)
 }
@@ -238,9 +250,13 @@ function handleAction(value,el){
  case 'rename':rename=true;$('#head').innerHTML=heading(t);return $('[data-k="rename"]').select();
  case 'plans':return menuPlans(el);
  case 'roles':return menu(el,roleOpts(t).map((r,i)=>['role:'+i,r]));
- case 'role':varSearch='';groupState.clear();t.ref=group(t.ref)[i];t.roles=[role(t.ref)];t.resolve=false;syncType(t);changed();return render();
+ case 'role':varSearch='';groupState.clear();t.ref=group(t.ref)[i];t.roles=[role(t.ref)];let excluded=t.rules.filter(r=>!ruleAllowed(t,r));if(excluded.length){t.rules=t.rules.filter(r=>!excluded.includes(r));toast('Убраны несовместимые условия · '+excluded.map(r=>r.field).join(', '))}t.resolve=false;syncType(t);changed();return render();
  case 'about':return modal(event(t.ref),line('Модуль',esc(raw(t).module))+line('Объект',esc(raw(t).obj))+note(esc(dateLine(t)))+html(group(t.ref).filter(j=>j!==t.ref),j=>act('visit:'+j,esc(role(j)))),btn('close','Готово'));
- case 'who':return modal('Как определяется получатель',note(esc(raw(t).recipient_description||readRole(t)))+'<p>Если нужная роль не назначена или у человека нет доступа, сообщение пропускается. Уведомление каждому помощнику формируется отдельно.</p>'+html(group(t.ref).filter(j=>j!==t.ref),j=>act('visit:'+j,esc(role(j)))),btn('close','Готово'));
+ case 'openRelations':closeDialog();case 'relations':if(t.ref===154)showRelations(t);return;
+ case 'useRelations':if(read||t.ref!==154)return;
+ t.selectedRelations=relationLabels.filter(([k])=>!unavailableRelation(k)&&$('[data-k="relation:'+k+'"]').checked).map(([k])=>k);closeDialog();changed();render();return;
+ case 'who':if(t.ref===154)return showRelations(t);
+ return modal('Как определяется получатель',note(esc(readRole(t)))+'<p>Если нужная роль не назначена или у человека нет доступа, сообщение пропускается. </p>'+html(group(t.ref).filter(j=>j!==t.ref),j=>act('visit:'+j,esc(role(j)))),btn('close','Готово'));
  case 'extra':return conditionsDialog(t);
  case 'applyExtras':return applyConditions(t);
  case 'resetExtras':for(const el of $$('dialog [data-k^="extra:"]'))el.value='';syncReset();return;
@@ -250,31 +266,28 @@ function handleAction(value,el){
  case 'add':return changeChannel(k,true);
  case 'preview':return preview();
  case 'test':return startTest(t);
+ case 'sendDemo':return sendDemo(t);
+ case 'changeTestUser':return chooseTestUser();
+ case 'testUser':return selectTestUser(i);
+ case 'clearImpossible':t.rules=t.rules.filter(r=>ruleAllowed(t,r)&&allowedValues(t,r.field).length);t.resolve=false;closeDialog();changed();return render();
  case 'ru':cursor=null;lang='ru';return render();
- case 'visual':case 'code':htmlMode=a==='code';cursor=null;return render();
  case 'copyText':t.texts[ch]=copy(originals[t.ref].texts[ch]);t.copyFrom=ch;changed();return render();
  case 'sampleMail':t.texts[E].base={title:'Вам назначена стажировка',body:'<p>Здравствуйте, {{user_firstname}}! Откройте план <a href="{{{assigned_plan_link}}}">„{{plan_name}}“</a> и выполните задания до {{{plan_finish_at}}}.</p>'};changed();return render();
- case 'fix':t.texts[P]={base:{title:trigger(t.ref)===117?'Вам назначен план':'Есть обновление',body:'Откройте план в приложении'},ru:{},en:{}};t.target='План сотрудника';t.legacy=t.legacy.filter(c=>c!==P);changed();return render();
+ case 'fix':t.texts[P].base={title:trigger(t.ref)===117?'Вам назначен план':'Есть обновление',body:trigger(t.ref)===117?'Откройте план в приложении':'Откройте приложение'};if(trigger(t.ref)===117)t.target='План сотрудника';t.legacy=t.legacy.filter(c=>c!==P);changed();return render();
  case 'convert':t.legacy=t.legacy.filter(c=>c!==M);changed();return render();
- case 'own':originalMode[mailKey()+k]=true;t.texts[ch][lang][k]=clean(effective(t,ch,k,lang)[0]);changed();return render();
+ case 'own':originalMode[mailKey()+k]=true;t.texts[ch][lang][k]=ch===E?effective(t,ch,k,lang)[0]:clean(effective(t,ch,k,lang)[0]);changed();return render();
  case 'restore':t.texts[ch][lang].body=backups[mailKey()];changed();return render();
  case 'showVars':case 'hideVars':return toggleVariables(a==='showVars');
  case 'clearVars':{const input=$('[data-k=varSearch]');varSearch=input.value='';refreshVariables(true);input.focus({preventScroll:true});return}
  case 'inject':return insert(k);
- case 'format':{let e=refocus(true);if(e?.isContentEditable)document.execCommand(k,false);return}
- case 'editLink':case 'link':if(!read)return linkDialog(a==='link'?-1:i);return;
- case 'linkVar':{const n=$('[data-k=linkLabel]');linkRange=[n.selectionStart,n.selectionEnd];$('#linkOpts').innerHTML=find('captionQuery','','Название или код')+'<div id="captionList">'+captionItems('')+'</div>';$('[data-k=captionQuery]').focus();return}
- case 'caption':{let n=$('[data-k=linkLabel]');n.setRangeText('{{'+k+'}}',...linkRange,'end');n.focus();$('#linkOpts').innerHTML='';return}
- case 'updateLink':return updateLink();
- case 'frags':closeExtra=()=>render();linkData=textParts(t.texts[ch][lang].body);return modal('Фрагменты письма',html(linkData.parts,(n,i)=>field('Фрагмент '+(i+1),inp('fragment:'+i,n.nodeValue,'Фрагмент '+(i+1)))),btn('close','Готово','primary'));
  case 'data':return modal('Данные запроса',note('Только просмотр. Адрес получателя заменён примером.')+'<pre>'+esc(JSON.stringify(payload(t,substitute(effective(t,J,'title')[0],t),substitute(effective(t,J,'body')[0],t)),null,2))+'</pre>',btn('close','Закрыть'));
  case 'save':return submit();
  case 'confirmSave':closeDialog();return submit(true);
  case 'confirmStatus':return confirmStatus();
- case 'connect':connectCh=k;returnUrl=page==='card'?docURL():'';returnY=scrollY;page='connect';updateHash('/settings/mail',false);render();return window.scrollTo(0,0);
+ case 'connect':if(denied)return visit('/settings/mail');connectCh=k;returnUrl=page==='card'?docURL():'';returnY=scrollY;page='connect';updateHash('/settings/mail',false);render();return window.scrollTo(0,0);
  case 'connection':connectCh=[E,M,J,S][i];return render();
  case 'tryConnect':return toast('Демонстрационная проверка завершена');
- case 'saveConnect':db.connections[connectCh]=$('[data-k=connected]').checked;save();toast('Демонстрационное подключение сохранено');
+ case 'saveConnect':if(!manage)return;db.connections[connectCh]=$('[data-k=connected]').checked;save();toast('Демонстрационное подключение сохранено');
  case 'returnConnect':if(!returnUrl)return visit('/settings');page='card';updateHash(returnUrl);render();return window.scrollTo(0,returnY);
  default:return
  }
@@ -348,17 +361,17 @@ document.addEventListener('input',e=>{
  let n=e.target,v=n.value,t=work,[a,k]=n.dataset.k?.split(':')||[];
  if(n.id==='sidefind')return $('#sideitems').innerHTML=v?html(['Шаблоны уведомлений','Каналы отправки'].filter(x=>norm(x).includes(norm(v))),s=>act(s.startsWith('Ш')?'list':'connect:email',s,'option')):'';
  switch(a){
+ case 'testSearch':return showTestUsers(v);
+ case 'description':t.descr=v;return changed();
  case 'rename':autoTitle=false;t.customName=true;t.name=v;return changed();
  case 'query':query=v;return refresh();
  case 'pickerQ':pickerQ=v;return eventRows();
  case 'fquery':$('.menu .choices').innerHTML=valueOptions(k,v);positionMenu();return;
- case 'captionQuery':$('#captionList').innerHTML=captionItems(v);return;
  case 'varSearch':varSearch=v;return refreshVariables(true);
- case 'fragment':linkData.parts[+k].nodeValue=v;t.texts[ch][lang].body=linkData.tpl.innerHTML;changed();return;
  case 'text':{
  let o=t.texts[ch][lang],old=o[k]||'';
  if(k==='body'&&old&&!formatIssue(old))backups[mailKey()]=old;
- o[k]=n.isContentEditable?serializeLetter(n):v;
+ o[k]=v;
  if(k==='body'&&o.body.trim()&&ch===M)t.legacy=t.legacy.filter(v=>v!==M);
  remember(n);return changed()}
  case 'partText':t.blocks[+k].body[ch]=v;return changed();
@@ -368,6 +381,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  let n=e.target,[a,k,l]=n.dataset.k?.split(':')||[],on=n.checked,v=n.value,t=work;
  switch(a){
+ case 'testChannel':case 'testLocale':case 'testExample':return testSummary();
  case 'enabled':
   if(canSwitch(t)){t.on=on;changed();render();$('[data-k=enabled]')?.focus({preventScroll:true})}
   return;
@@ -378,11 +392,12 @@ document.addEventListener('change',e=>{
  case 'all':$$('[data-k^="row:"]:not(:disabled)').forEach(el=>{let id=el.dataset.k.split(':')[1];on?checked.add(id):checked.delete(id)});return grid();
  case 'per':per=Number(v);return refresh();
 
+ case 'relation':return;
  case 'plan':{let arr=k==='all'?[]:toggleIn(plan(t),k,on);setPlan(t,arr);closePop();changed();render();$('[data-a=plans]')?.focus({preventScroll:true});return}
  case 'extra':return syncReset();
  case 'element':{
  let key='Тип элемента';t.rules=t.rules.filter(r=>r.field!==key);if(v)t.rules.push({field:key,op:'равно',values:[v]});t.resolve=false;break}
- case 'use':if(read||!avail(ch))return;t.channels=toggleIn(t.channels,ch,on);if(!on)additions=uniq([...additions,ch]);if(!on&&ch===E)t.resolve=false;break;
+ case 'use':if(read||t.ref===159||!avail(ch))return;t.channels=toggleIn(t.channels,ch,on);if(!on)additions=uniq([...additions,ch]);if(!on&&ch===E)t.resolve=false;break;
  case 'resolve':t.resolve=on;break;
  case 'target':t.target=v;break;
  case 'lang':lang=v;cursor=null;backups[mailKey()]=t.texts[ch][lang].body||'';return render();
@@ -397,7 +412,7 @@ document.addEventListener('change',e=>{
 });
 window.addEventListener('storage',e=>{if(e.key!==cfgKey||!e.newValue)return;db=JSON.parse(e.newValue);if(page==='card'&&!work.new&&live(work.id).version!==work.version)conflictDialog();else if(page==='list')grid()});
 window.addEventListener('popstate',()=>{
- if(page==='card'&&dirty){let dest=route();updateHash(work.new?base+'/new?event='+work.ref:docURL());return leave(()=>visit(dest,true))}
+ if(page==='card'&&dirty){let dest=location.hash.slice(1)||base;updateHash(work.new?base+'/new?event='+work.ref:docURL());return leave(()=>visit(dest,true))}
  if(page==='connect'&&returnUrl){page='card';return render()}
  closeDialog();closePop();boot();if(page==='list')window.scrollTo(0,scrollPlace)
 });
