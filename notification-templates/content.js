@@ -182,7 +182,9 @@ Object.assign(names,{
  "curator_name": "Фамилия и имя куратора",
  "assigner_fullname": "ФИО назначившего"
 });
-const nameVar=k=>names[k]||k.replaceAll('_',' '),groupVar=k=>{
+const authorNames={user_fullname:'ФИО автора',user_email:'Почта автора',user_departments:'Подразделения автора',phone:'Телефон автора'}
+const nameVar=(k,t=work)=>(t?.ref===159&&authorNames[k])||names[k]||k.replaceAll('_',' '),groupVar=k=>{
+ if(work?.ref===159&&authorNames[k])return 'Автор обращения'
  if(/link|url/.test(k))return 'Ссылки';
  if(['name','appraisable_name','role','deadline'].includes(k))return 'Строка списка';
  for(const [re,label] of [[/^assigned_user/,'Сотрудник'],[/^user_plan|plan_|^goals_setup|^days_to_enter/,'План'],[/^user_/,'Получатель'],[/^curator/,'Куратор'],[/^assigner/,'Кто назначил'],[/^sender/,'Отправитель'],[/^helper/,'Помощник'],[/^course|^learning/,'Курс'],[/^task|^goal|^subgoal/,'Задача'],[/^checkpoint/,'Контрольная точка'],[/^event|^lecture|^flow/,'Мероприятие'],[/^program/,'Программа'],[/^vacancy/,'Вакансия'],[/^apprais|^interview/,'Оценка'],[/^news/,'Новость'],[/^document/,'Документ'],[/^comment/,'Комментарий']])if(re.test(k))return label;
@@ -200,8 +202,18 @@ const bytes=d=>new TextEncoder().encode(JSON.stringify(d)).length;
 function pushStats(t,loc='ru',test=false){
  let a=(test?'[Тест] ':'')+substitute(effective(t,P,'title',loc)[0],t),b=substitute(effective(t,P,'body',loc)[0],t),target=t.target==='Без перехода'?{}:{screen:t.target,object:'DEMO-01'};
  return {a,b,apns:bytes({aps:{alert:{title:a,body:b},sound:'default'},...target}),fcm:bytes({notification:{title:a,body:b},data:target})}}
+const nameWarning='Возможно, в тексте есть ФИО. Переформулируйте сообщение без имени перед сохранением или тестом.'
+function possibleName(value){
+ // A capitalized pair alone is not evidence. Inspect address form,
+ // initials and patronymics independently of capitalization.
+ const s=value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
+ const initial=/(?:^|[^\p{L}])(?:\p{L}{2,}\s+\p{L}\.\s*\p{L}\.|\p{L}\.\s*\p{L}\.\s*\p{L}{2,})/u
+ const patronymic=/(?:^|[^а-я])[а-я-]{2,}\s+[а-я-]{2,}(?:ович|евич|овна|евна|ична)(?![а-я])/u
+ const address=/(?:^|[!?,:]\s*)(?:[а-я]{2,}(?:-[а-я]+)?\s+[а-я-]{4,}(?:ова?|ева?|ина?|ына?|ский|ская|цкий|цкая|енко|ян|дзе|швили)|[а-я-]{4,}(?:ова?|ева?|ина?|ына?|ский|ская|цкий|цкая|енко|ян|дзе|швили)\s+[а-я-]{2,})(?=\s*[,!:])/u
+ return initial.test(s)||patronymic.test(s)||address.test(s)
+}
 function contentIssues(t,c,testing=false,loc='ru'){
- let o=t.texts[c],errors=[],restricted=unsafeC(c),o1=o.base;
+ let o=t.texts[c],errors=[],restricted=unsafeC(c),o1=o.base,suspected=false;
  
  if(!effective(t,c,'body',loc)[0]?.trim()||restricted&&!o1.body.trim())errors.push('Заполните текст сообщения');
  if(![M,S].includes(c)&&(!effective(t,c,'title',loc)[0]?.trim()||restricted&&!o1.title.trim()))errors.push('Укажите заголовок');
@@ -221,12 +233,13 @@ function contentIssues(t,c,testing=false,loc='ru'){
   if(/[\w.+а-яё-]+@[\wа-яё.-]+/iu.test(plain))errors.push('Удалите адрес электронной почты')
   if(/https?:|www\.|(?:ftp|tel|mailto|intent):|(?:^|[\s(/])(?:[\wа-яё-]+\.)+[a-zа-яё]{2,}(?:[/:?#\s.,!)]|$)/iu.test(plain))errors.push('Ссылки запрещены в тексте. Настройте переход отдельно')
   if(/\+?\d[\s()0-9-]{6,}\d/.test(plain))errors.push('Похоже на номер телефона. Удалите его из текста')
-  if(/(?:^|[^\p{L}])(?:\p{Lu}\p{Ll}{1,}(?:-\p{Lu}\p{Ll}+)?\s+(?:\p{Lu}\p{Ll}{1,}|\p{Lu}\.\s*\p{Lu}\.)|\p{Lu}\.\s*\p{Lu}\.\s*\p{Lu}\p{Ll}+|\p{L}+\s+\p{L}+\s+\p{L}+(?:ович|евич|овна|евна|ична)|[А-ЯЁ]{3,}\s+[А-ЯЁ]{3,}\s+[А-ЯЁ]{3,})/u.test(plain))errors.push('Похоже на имя или ФИО. Уберите персональные данные')
-  if(/парол|токен|token|одноразов|секрет|код доступа/i.test(plain))errors.push('Уберите пароли, коды доступа и токены')
+  if(possibleName(plain))suspected=true
+  if(/парол|токен|token|одноразов|секрет|код (?:доступа|входа|авторизации|подтверждения)|код\s*[:—-]?\s*\d{3,}/i.test(plain))errors.push('Уберите пароли, коды доступа и токены')
   if(/результат.{0,15}оценк|оценка\s*[:—-]?\s*\d/i.test(plain))errors.push('Результаты оценки нельзя показывать на экране блокировки')
  }
  if(c===P){let p=pushStats(t,l,testing);if(Math.max(p.apns,p.fcm)>4096)errors.push('Сообщение слишком большое. Сократите текст или замените переменную.')}
  }}
+ if(suspected)errors.push(nameWarning)
  return uniq(errors)}
 function payload(t,title,text){let data=company==='app'?{employee_ids:['demo.login'],type:'task',title_kk:title,title_ru:title,message_kk:text,message_ru:text,channels:['push']}:{notification_id:90001,notification_key:raw(t).key,user_external_id:'DEMO-009',notification_subject:title,notification_text:text};if(t.ref===383&&company!=='app')Object.assign(data,{user_id:'DEMO',user_fullname:'Демо Кандидат',plan_id:'DEMO-01',preboarding_plan_name:'Первый день',candidate_url_preboarding:'Защищённая ссылка скрыта',notification_created_at:'2027-02-01T10:00:00+03:00'});return data}
 
@@ -321,9 +334,9 @@ function localIssues(){
  if(!ch||!$('#fieldIssues'))return;
  const t=work,o=t.texts[ch][lang],msg=formatIssue(o.body||'')||formatIssue(o.title||''),warnings=contentIssues(t,ch,false,lang);
  let warn=msg||(saved(t,ch)||o.body||o.title?warnings.filter(s=>!s.startsWith('Заполните')&&!s.startsWith('Укажите'))[0]:'');
- $('#fieldIssues').innerHTML=warn?note(esc(warn)+' '+(ch===P&&!read?act('fix','Создать короткую версию'):msg&&backups[mailKey()]&&!read?act('restore','Вернуть рабочую версию'):ch===M&&!read?act('convert','Преобразовать в текст'):''),'warning'):'';
+ $('#fieldIssues').innerHTML=warn?note(esc(warn)+' '+(ch===P&&!read?act('fix','Создать короткую версию'):msg&&backups[mailKey()]&&!read?act('restore','Вернуть рабочую версию'):ch===M&&!read?act('convert','Преобразовать в текст'):''),unsafeC(ch)&&warn!==nameWarning?'bad':'warning'):'';
  if($('#pushMeter')){
- let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096. Проверка по образцам может пропустить персональные данные. Итоговый текст и размер должен проверить сервер.</small><div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>'
+ let p=pushStats(t,lang),n=graphemes(p.a),m=graphemes(p.b);$('#pushMeter').innerHTML='<small>Заголовок · '+n+' из 30 рекомендованных, текст · '+m+' из 40. Пример размера · APNs '+p.apns+' Б, FCM '+p.fcm+' Б из 4096. Проверка имён приблизительная. Перед отправкой сервер должен проверить данные и размер сообщения.</small><div class="sampl"><small>На экране блокировки</small><h3>'+esc(p.a)+'</h3>'+esc(p.b)+'</div>'
  }
 }
 function messageFor(t,c,l='ru',testing=false){
@@ -335,7 +348,7 @@ function messageFor(t,c,l='ru',testing=false){
 }
 function preview(){
  let t=work;
- modal('Предпросмотр',row(tag('Пример'),sel('previewLang',[['ru','Русский'],['en','Английский']],previewLang,'Язык примера'),sel('alt',[['','По роли · '+who(t)],['Олег','Олег'],['Анна','Анна']],alt,'Получатель примера'))+
+ modal('Предпросмотр',row(tag('Пример'),sel('previewLang',[['ru','Русский'],['en','Английский']],previewLang,'Язык примера'),sel('alt',[['',(t.ref===159?'Автор обращения · ':'По роли · ')+who(t)],['Олег','Олег'],['Анна','Анна']],alt,t.ref===159?'Автор обращения':'Получатель примера'))+
  '<small>'+esc([scope(t),short[ch],'Без отправки'].filter(Boolean).join(' · '))+'</small>'+messageFor(t,ch,previewLang)+(t.ref===383?note('Рабочая ссылка и токен не создаются.'):''),btn('close','Готово','primary'),false,true)
 }
 
@@ -436,7 +449,7 @@ function variableItems(mode){
   const first=['user_firstname','user_fullname','user_lastname','user_middlename','user_email','user_departments','user_name'];
   const rank=k=>first.includes(k)?first.indexOf(k):first.length;
   const items=keys.filter(k=>groupVar(k)===label).sort((a,b)=>rank(a)-rank(b));
-  const expanded=!!q||(groupState.get(label)??(i===0||label==='Получатель'||groups.length===1));
+  const expanded=!!q||(groupState.get(label)??(i===0||label==='Автор обращения'||label==='Получатель'||groups.length===1));
   const buttons=html(items,k=>{
    const name=nameVar(k),sample=valVar(k,work),example=sample!=='Пример'&&sample!==name?' · '+sample:'';
    const duplicate=items.some(other=>other!==k&&nameVar(other)===name);

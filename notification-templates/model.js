@@ -43,7 +43,7 @@ if(x.id===51&&company!=='demoCompany'){t.channels=[M,J];t.on=true}
 if(x.id===121)t.texts[E].base.body='<p>Остались элементы.</p>{{#user_plan_elements}}<p>{{name}}</p>{{/user_plan_elements}}'
 if(x.id===82)t.texts[E].base.body='<p>Оцените коллег.</p>{{#appraisables}}<p>{{appraisable_name}} · {{role}} · до {{deadline}}</p>{{/appraisables}}'
 if(x.id===131)t.texts[E].base.body='<p>До {{plan_finish_at}} завершите план «{{plan_name}}».</p>'
-if(x.id===159){t.descr='Служебное письмо по обращению сотрудника. Адрес службы поддержки задаётся в настройках компании.';t.texts[E].base={title:'Обращение в поддержку',body:'<p>{{user_fullname}} оставил обращение.</p>\n<p>{{text}}</p>\n<p>Для ответа — {{user_email}}</p>'}}
+if(x.id===159){t.descr='Служебное письмо по обращению сотрудника. Адрес службы поддержки задаётся в настройках компании.';t.texts[E].base={title:'Обращение в поддержку',body:'<p>Новое обращение от сотрудника</p>\n<p>{{user_fullname}}</p>\n<p>{{text}}</p>\n<p>Для ответа — {{user_email}}</p>'}}
 if(x.id===154)t.selected_visibility=[];
 if(x.id===41)t.blocks=fragments.map((name,i)=>({name,include:i===0,[N]:false,[E]:false,body:{[N]:name,[E]:name+'. Откройте раздел «Обучение».'}}));
 if([82,121].includes(x.id))t.inner=x.id===82?'{{appraisable_name}} · {{role}} · до {{deadline}}':'{{name}}';
@@ -80,7 +80,37 @@ function setPlan(t,v){
  if(v.length)t.rules.unshift({field:'Тип плана',op:'входит в',values:v.filter(x=>allowedPlan(t).includes(x))});
  t.resolve=false;syncType(t)
 }
-const inScope=(t,kindValue,c)=>planMatch(t,kindValue)&&!records().some(z=>z.id!==t.id&&active(z)&&z.resolve&&trigger(z.ref)===trigger(t.ref)&&z.roles.some(a=>t.roles.includes(a))&&z.channels.includes(c)&&plan(z).includes(kindValue)&&!plan(t).length);
+// Is any part of the selected audience still served by this template?
+function inScope(t,kindValue,c,f={}){
+ if(kindValue&&!planMatch(t,kindValue))return false
+ const overrides=conflicts(t).filter(r=>r.existing&&r.z.channels.includes(c)).map(r=>r.z)
+ if(!overrides.length)return true
+ const fields=uniq(overrides.flatMap(z=>z.rules.map(r=>r.field)))
+ // Walk only dimensions constrained by a replacement. Multiple disjoint
+ // replacements can jointly exhaust the parent audience.
+ function remains(i,candidates){
+  if(!candidates.length)return true
+  if(i===fields.length)return false
+  const key=fields[i],limit=key==='Тип плана'&&kindValue?[kindValue]:key==='Тип элемента'?f.elt:null
+  const domain=allowedValues(t,key).filter(x=>!limit?.length||limit.includes(x))
+  return domain.some(x=>remains(i+1,candidates.filter(z=>allowedValues(z,key).includes(x))))
+ }
+ return t.roles.some(role=>(!f.to?.length||f.to.includes(role))&&remains(0,overrides.filter(z=>z.roles.includes(role))))
+}
+function audience(t){
+ const rule=r=>{
+  const values=allowedValues(t,r.field)
+  if(values.length===1&&r.field.startsWith('Есть '))return values[0]==='Да'?r.field.toLowerCase():r.field==='Есть руководитель'?'нет руководителя':'нет помощника'
+  return r.field.toLowerCase()+' — '+values.join(', ')
+ }
+ return [scope(t),...t.rules.filter(r=>r.field!=='Тип плана').map(rule)].filter(Boolean).join(' · ')
+}
+function internshipSplit(t){
+ const extra=t.rules.filter(r=>r.field!=='Тип плана')
+ if(plan(t).length!==1||plan(t)[0]!=='internship'||extra.length!==1||extra[0].field!=='Есть руководитель')return null
+ const yes=allowedValues(t,'Есть руководитель').includes('Да')
+ return {subset:yes?'с руководителем':'без руководителя',rest:yes?'без руководителя':'с руководителем'}
+}
 const toggleIn=(arr,v,on)=>on?uniq([...arr,v]):arr.filter(x=>x!==v);
 function commit(t,message){
  let z=copy(t),old=live(z.id);

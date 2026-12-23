@@ -11,8 +11,8 @@ function match(t,k,values,f=filters){
  const x=raw(t);
  return values.some(v=>({
  module:()=>v===x.module,obj:()=>v===x.obj,plan:()=>planMatch(t,v),event:()=>directoryName(t.ref)===v,to:()=>t.roles.includes(v),
- channel:()=>t.ref===159?tab===0&&v===E:tab===2?saved(t,v):active(t)&&t.channels.includes(v)&&(!f.plan?.length||f.plan.some(p=>inScope(t,p,v))),
- when:()=>kind(t.ref)===v,language:()=>v===(x.lang.length?'Есть':'Нет'),elt:()=>availableRules(t)['Тип элемента']?.includes(v)
+ channel:()=>t.ref===159?tab===0&&v===E:tab===2?saved(t,v):active(t)&&t.channels.includes(v)&&(f.plan?.length?f.plan:[null]).some(p=>inScope(t,p,v,f)),
+ when:()=>kind(t.ref)===v,language:()=>v===(x.lang.length?'Есть':'Нет'),elt:()=>allowedValues(t,'Тип элемента').includes(v)
  }[k]?.()??true))
 }
 const fits=(t,f)=>Object.entries(f).every(([k,v])=>!v.length||match(t,k,v,f));
@@ -30,7 +30,7 @@ function filterRows(f=filters,q=query,tabNum=tab){
   let x=raw(t),rank=0;
   if(term&&term!==String(t.ref)&&!norm(t.name+' '+shortName(t)).includes(term)){
     if(/^\d+$/.test(term))continue;
-    rank=1;let words=[x.module,x.obj,x.key,event(t.ref),directoryName(t.ref),scope(t),...t.roles,...x.vars,...x.vars.map(nameVar)].join(' ');
+    rank=1;let words=[x.module,x.obj,x.key,event(t.ref),directoryName(t.ref),scope(t),...t.roles,...x.vars,...x.vars.map(key=>nameVar(key,t))].join(' ');
     if(!norm(words).includes(term)){rank=2;if(!allC.some(c=>Object.values(t.texts[c]).some(z=>z&&norm(clean((z.title||'')+' '+(z.body||''))).includes(term))))continue}
   }
   out.push({t,rank})
@@ -123,6 +123,9 @@ function grid(){
  for(const id of checked)if(!get(id)||!active(get(id))||!canSwitch(get(id)))checked.delete(id);
  const rs=records(),on=rs.filter(active).length;
  $('#tabrow').innerHTML=switchTabs(tabs.map((x,i)=>x+' <span>'+[rs.length,on,rs.filter(t=>!active(t)&&t.ref!==159).length,directory.length][i]+'</span>'),tab);
+ const total=$('#tabrow [data-a="tab:0"]')
+ total.title='В общее число входит одно служебное письмо'
+ total.setAttribute('aria-description',total.title)
  drawFilters();
  if(isDirectory())return directoryGrid(rs);
  const found=filterRows(),n=found.length,max=Math.max(1,Math.ceil(n/per));
@@ -137,12 +140,21 @@ function grid(){
  const bulk=checked.size?'<div class="bulk">'+row('Выбрано '+checked.size,'<label class="choice"><input class="sw" type="checkbox" role="switch" checked data-k="bulkStatus">Отправка для выбранных</label>',act('uncheck','Снять выбор'))+'</div>':'';
  const th='<div class="tr th">'+(!showSelection?'':check('all','',all,!available.length))+'<span>Шаблон</span><span>Кому</span><span>Когда</span><span>Каналы</span><span>Статус</span><span></span></div>';
  $('#grid').innerHTML=hint+bulk+'<div class="table '+(showSelection?'':'readonly')+'">'+th+html(part,({t})=>{
-  const x=raw(t),meta=uniq([x.module,x.obj,scope(t)]).join(' · ');
-  const exception=t.ref===117&&!plan(t).length&&rs.find(z=>z.ref===117&&z.resolve&&active(z)&&plan(z).includes('internship')&&z.channels.includes(E));
+  const x=raw(t),meta=uniq([x.module,x.obj,audience(t)]).join(' · ');
+  const exceptions=active(t)?conflicts(t).filter(r=>r.existing).map(r=>r.z):[];
   const select=!showSelection?'':t.ref===159?'<span></span>':check('row:'+t.id,'',checked.has(t.id),!selectable(t));
   const title=act('doc:'+t.id,esc(shortName(t)),'namebtn','title="'+esc(t.name)+'"');
   const desc='<small>'+esc(isPart(t)?'Часть сводки · '+meta:meta)+'</small>';
-  const special=exception?act('doc:'+exception.id+':'+E,'Для стажировки письмо настроено отдельно'):'';
+  const special=html(exceptions,z=>{
+   const channel=t.channels.find(c=>z.channels.includes(c)&&(!filters.channel?.length||filters.channel.includes(c)))
+   if(!channel||filters.plan?.length&&!filters.plan.some(p=>planMatch(z,p)))return ''
+   const split=internshipSplit(z)
+   const hint=split&&channel===E&&inScope(t,'internship',E)?
+    'Стажёрам '+split.subset+' — отдельное письмо':
+    short[channel]+' отдельно · '+audience(z)
+   const details=split&&channel===E&&inScope(t,'internship',E)?'<small>Это письмо — стажёрам '+split.rest+'.</small>':''
+   return details+act('doc:'+z.id+':'+channel,esc(hint))
+  });
   const summary=when(t)+(adjustable(t)&&t.s.time?' · '+t.s.time:'');
   return '<div class="tr item '+(highlight===t.id||checked.has(t.id)?'selected':'')+'" data-row="'+t.id+'">'+select+
    '<div>'+title+desc+special+'</div><div>'+esc(readRole(t))+'</div><div>'+esc(summary)+'</div><div>'+pills(t)+'</div>'+

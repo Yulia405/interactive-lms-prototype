@@ -118,15 +118,42 @@ function ruleArea(t){
  return '<div class="rulearea"><div class="attrs">'+triggerPart+kindPart+rolesPart+(els?val('Тип элемента',sel('element',[['','Все элементы'],...els],r?.values[0],'Тип элемента',read?'disabled':'')):'')+action+'</div>'+summary+hint+timing(t)+'</div>'
 }
 function replacements(t){
- const matches=conflicts(t);
- return matches.map(({z,special,existing})=>{
- const email=z.channels.includes(E)&&t.channels.includes(E),intern=plan(t).length===1&&plan(t)[0]==='internship',overlap=t.channels.filter(c=>z.channels.includes(c)).map(c=>short[c]).join(', ');
- if(existing)return note('Для «'+esc(scope(z))+'» действует отдельное правило · '+overlap+'. '+act('visit:'+z.id,'Открыть вариант'));
- if(!special)return note((intern&&email?'Для стажировки уже есть письмо. ':'По тем же условиям действует «'+esc(z.name)+'» · '+overlap+'. ') +act('visit:'+z.id+':'+(email?E:''),email?'Открыть письмо':'Открыть шаблон')+' Уточните условия или сохраните шаблон выключенным.','warning');
- if(t.resolve&&!t.new&&active(live(t.id))&&live(t.id).resolve)return note('Для типа «'+esc(scope(t))+'» заменяет «'+esc(z.name)+'» · '+overlap);
- let only=trigger(t.ref)===117&&intern&&email&&overlap==='Email';
- return '<div class="replacement">'+(only?'Сейчас стажёры получают общее письмо о назначении плана. '+(z.channels.includes(N)?'Уведомление на платформе останется прежним.':''):'Для этих получателей уже действует «'+esc(z.name)+'» · '+overlap)+check('resolve',only?'Заменить общее письмо только для стажировки':'Использовать этот вариант для выбранных условий · '+overlap,!!t.resolve,read)+(!t.resolve?'<small>Для включения подтвердите замену.</small>':'')+'</div>'
- }).join('')
+ const matches=conflicts(t),block=blockingMatch(matches)
+ const intern=plan(t).length===1&&plan(t)[0]==='internship'
+ const shared=z=>t.channels.filter(c=>z.channels.includes(c))
+ if(block){
+  const z=block.z,c=shared(z).includes(E)?E:shared(z)[0],email=c===E
+  const msg=intern&&email&&t.roles.includes(employee)&&!extraRules(t).length&&!extraRules(z).length?
+   'Для стажёров уже настроено письмо сотруднику по этому событию. Откройте его или уточните условия.':
+   'Условия пересекаются с шаблоном «'+esc(z.name)+'» · '+esc(short[c])+'. Откройте его или уточните условия.'
+  const actions=row(act('visit:'+z.id+':'+c,email?'Открыть письмо':'Открыть шаблон','link'),
+   !read&&(t.new||dirty||t.on)?act('saveOff','Сохранить выключенным','link'):'')
+  return '<div id="duplicate">'+note(msg+actions,'warning')+'</div>'
+ }
+ const narrower=matches.filter(r=>r.special),existing=matches.filter(r=>r.existing)
+ const childNotes=html(existing,({z})=>{
+  const split=internshipSplit(z)
+  const detail=split&&shared(z).includes(E)&&inScope(t,'internship',E)?
+   ' Стажёрам '+split.rest+' по-прежнему подходит этот шаблон. ':' '
+  return note(esc(audience(z))+' · '+shared(z).map(c=>short[c]).join(', ')+' по отдельному шаблону.'+detail+act('visit:'+z.id+':'+shared(z)[0],'Открыть вариант'))
+ })
+ if(!narrower.length)return childNotes
+ const split=internshipSplit(t)
+ const channels=uniq(narrower.flatMap(({z})=>shared(z))).map(c=>short[c]).join(', ')
+ const activeRule=t.resolve&&!t.new&&active(live(t.id))&&live(t.id).resolve
+ const descriptions=html(narrower,({z})=>{
+  const common='«'+esc(z.name)+'»',overlap=shared(z).map(c=>short[c]).join(', ')
+  let rest=''
+  if(split&&shared(z).includes(E)&&allowedValues(z,'Есть руководитель').length===2&&!narrower.some(r=>r.z.id!==z.id&&r.z.channels.includes(E)&&plan(r.z).includes('internship')&&!plan(z).length)){
+   const other=conflicts(z).find(r=>r.existing&&r.z.id!==t.id&&r.z.channels.includes(E)&&internshipSplit(r.z)?.subset===split.rest)
+   const source=other?.z||z
+   rest=' Стажёры '+split.rest+' получают письмо по шаблону '+act('visit:'+source.id+':'+E,'«'+esc(source.name)+'»','link')+'.'
+  }
+  return '<div>'+esc(audience(t)||'Выбранные условия')+' · '+overlap+' · '+(activeRule?'заменяет ':'заменит ')+common+'.'+rest+'</div>'
+ })
+ if(activeRule)return childNotes+note(descriptions)
+ const label=intern&&channels==='Email'&&!extraRules(t).length?'Заменить общее письмо только для стажировки':'Подтвердить замену для выбранных условий · '+channels
+ return childNotes+'<div class="replacement">'+descriptions+check('resolve',label,!!t.resolve,read)+(!t.resolve?'<small>Для включения подтвердите замену.</small>':'')+'</div>'
 }
 function digest(t){
  return fold('Блоки сводки',html(t.blocks,(b,i)=>'<div class="digest">'+check('block:'+i,b.name,b.include,read)+row(...[E,N].map(c=>check('part:'+i+':'+c,short[c],b[c],read||!b.include)))+(b.include?field('Текст · '+short[ch],inp('partText:'+i,b.body[ch],'Текст блока','text',read?'disabled':'')):'')+'</div>'),showDigest)

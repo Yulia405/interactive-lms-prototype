@@ -72,7 +72,11 @@ function confirmUpdate(title,copy,action){
  $('dialog').classList.add('save-confirm');
 }
 function conflictDialog(){modal('Шаблон изменился','В другом окне сохранены изменения. Ваш текст остаётся в форме.',btn('close','Продолжить редактирование')+btn('fresh','Загрузить сохранённую версию'))}
-function priority(t){return conflicts(t).some(r=>!r.existing&&(!r.special||!t.resolve))}
+function blockingMatch(matches){return matches.find(r=>!r.existing&&!r.special)}
+function priority(t){
+ const matches=conflicts(t)
+ return !!blockingMatch(matches)||!t.resolve&&matches.some(r=>r.special)
+}
 
 function ruleAllowed(t,r){
  const domain=availableRules(t)[r.field]?.map(x=>Array.isArray(x)?x[0]:x)
@@ -91,7 +95,7 @@ function switchImpact(t,batch){
  let lines=[]
  for(const c of t.channels){
   let current=over.filter(a=>a.z.channels.includes(c))
-  let extra=current.filter(a=>a.existing).map(a=>'«'+a.z.name+'» ('+(scope(a.z)||'по условиям')+')')
+  let extra=current.filter(a=>a.existing).map(a=>'«'+a.z.name+'» ('+(audience(a.z)||'по условиям')+')')
   if(extra.length)lines.push(short[c]+' · Продолжат работать '+extra.join(', ')+'.')
   if(t.resolve){
    let common=current.find(a=>a.special)
