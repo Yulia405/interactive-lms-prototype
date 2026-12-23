@@ -1,83 +1,68 @@
-<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Редактор опросов v2 · Ветвление и порядок вопросов</title><style>@font-face{font-family:Inter;font-weight:400;src:url(assets/Inter-Regular.ttf) format('truetype')}@font-face{font-family:Inter;font-weight:500;src:url(assets/Inter-Medium.ttf) format('truetype')}@font-face{font-family:Inter;font-weight:600;src:url(assets/Inter-SemiBold.ttf) format('truetype')}:root{--ink:#000000;--muted:#5e6c77;--gray:#768694;--blue:#0070ff;--accent:#0070ff;--line:#dce3eb;--bg:#f1f4f9;--white:#ffffff;--placeholder:#8da0b0;--bad:#ff4d3a;--green:#0dc267;--purple:#9054ea;--orange:#ff9900;--warning:#ac6600;--disabled:#aabbca;--hoverbg:#f7f8fd;--pressed:#e8edf3;--hover:#2b7fff;--softborder:#b9d7ff;--redsoft:#fe725f;--soft:#edf6ff;}*{box-sizing:border-box}
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Редактор опросов v3 · MVP</title><style>@font-face{font-family:Inter;font-weight:400;src:url(assets/Inter-Regular.ttf) format('truetype')}@font-face{font-family:Inter;font-weight:500;src:url(assets/Inter-Medium.ttf) format('truetype')}@font-face{font-family:Inter;font-weight:600;src:url(assets/Inter-SemiBold.ttf) format('truetype')}:root{--ink:#000000;--muted:#5e6c77;--gray:#768694;--blue:#0070ff;--accent:#0070ff;--line:#dce3eb;--bg:#f1f4f9;--white:#ffffff;--placeholder:#8da0b0;--bad:#ff4d3a;--green:#0dc267;--purple:#9054ea;--orange:#ff9900;--warning:#ac6600;--disabled:#aabbca;--hoverbg:#f7f8fd;--pressed:#e8edf3;--hover:#2b7fff;--softborder:#b9d7ff;--redsoft:#fe725f;--soft:#edf6ff;}*{box-sizing:border-box}
 :root{--shadow:0 3px 16px rgba(112,144,176,.24);font:400 14px/20px Inter,sans-serif;letter-spacing:.07px;color:var(--ink);background:var(--bg);font-synthesis:none}
-body,h2,h3,h4,p{margin:0}button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit;background:none;padding:0;border:0;text-align:left}button{cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;flex-shrink:0}button:disabled,input:disabled,textarea:disabled{cursor:default;color:var(--disabled)}button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}svg{display:block;flex-shrink:0}button:hover:not(:disabled){color:var(--blue)}[hidden]{display:none!important}.row{display:flex;align-items:center;gap:8px}.grow{flex:1}.top{align-items:flex-start}.muted,small{color:var(--muted)}small,.type{font-size:12px;line-height:16px;display:block}b,h3,h4,strong{font-weight:600}h3{font-size:18px;line-height:26px}h4{font-size:16px;line-height:24px}em{color:var(--bad);font-style:normal}.btn{height:40px;padding:0 12px;border-radius:12px;font-weight:600;white-space:nowrap}.btn:hover:not(:disabled),.mini:hover:not(:disabled){background:var(--bg);color:var(--ink)}.btn.primary{background:var(--blue);color:var(--white)}.btn.primary:hover:not(:disabled){background:var(--hover);color:var(--white)}.btn.primary:disabled{background:var(--softborder)}.btn.soft,.typepick{background:var(--soft);color:var(--blue)}.btn.soft:hover:not(:disabled){color:var(--blue);background:var(--bg)}.mini{width:32px;height:32px;border-radius:8px;color:var(--gray);font-size:20px}.link,.summary{color:var(--blue);min-height:28px;justify-content:flex-start}.link:hover:not(:disabled){text-decoration:underline}.danger,.erricon,.problem{color:var(--bad)}.warning,.warnbadge,.drop.issue.unclear{color:var(--warning)}.answer.issue.unclear .answerblock,.qrow.err.unclear{box-shadow:inset 0 0 0 2px var(--orange)}.node.suggested{box-shadow:inset 0 0 0 2px var(--blue);background:var(--soft)}.portrow.unclear,.unclear>.erricon{color:var(--warning)}.edge.proposal{color:var(--blue);pointer-events:none}.proposal .ink{stroke-dasharray:3 5;stroke-width:3}.edge.awaiting{opacity:.5}.light,.mini.danger{background:var(--bg)}
+body,h2,h3,h4,p{margin:0}button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit;background:none;padding:0;border:0;text-align:left}button{cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;flex-shrink:0}button:disabled,input:disabled,textarea:disabled{cursor:default;color:var(--disabled)}button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}svg{display:block;flex-shrink:0}button:hover:not(:disabled){color:var(--blue)}[hidden]{display:none!important}.row{display:flex;align-items:center;gap:8px}.grow{flex:1}.top{align-items:flex-start}.muted,small{color:var(--muted)}small,.type{font-size:12px;line-height:16px;display:block}b,h3,h4,strong{font-weight:600}h3{font-size:18px;line-height:26px}h4{font-size:16px;line-height:24px}em{color:var(--bad);font-style:normal}.btn{height:40px;padding:0 12px;border-radius:12px;font-weight:600;white-space:nowrap}.btn:hover:not(:disabled),.mini:hover:not(:disabled){background:var(--bg);color:var(--ink)}.btn.primary{background:var(--blue);color:var(--white)}.btn.primary:hover:not(:disabled){background:var(--hover);color:var(--white)}.btn.primary:disabled{background:var(--softborder)}.btn.soft,.typepick{background:var(--soft);color:var(--blue)}.btn.soft:hover:not(:disabled){color:var(--blue);background:var(--bg)}.mini{width:32px;height:32px;border-radius:8px;color:var(--gray);font-size:20px}.link,.summary{color:var(--blue);min-height:28px;justify-content:flex-start}.link:hover:not(:disabled){text-decoration:underline}.danger,.erricon,.problem{color:var(--bad)}.warning,.warnbadge,.drop.issue.unclear{color:var(--warning)}.answer.issue.unclear .answerblock,.qrow.err.unclear{box-shadow:inset 0 0 0 2px var(--orange)}.node.suggested{box-shadow:inset 0 0 0 2px var(--blue);background:var(--soft)}.portrow.unclear,.unclear>.erricon{color:var(--warning)}.edge.awaiting{opacity:.5}.light,.mini.danger{background:var(--bg)}
 #demo{width:1536px;height:1000px;margin:0 auto;position:relative;display:grid;grid-template-columns:256px 1264px;grid-template-rows:64px 920px}#demo.full{height:1500px;grid-template-rows:64px 1420px}
 nav{grid-row:1/3;display:flex;flex-direction:column;gap:4px;padding:20px 16px 0;font-weight:500;user-select:none}nav>svg{margin-bottom:16px}.navsearch{height:40px;color:var(--gray);font-weight:400;border-bottom:1px solid var(--line);margin-bottom:12px;gap:12px}.navitem{height:40px;padding:0 8px;gap:12px}.navitem svg,.back svg,.topbar svg,.hint{color:var(--gray)}.support{border-top:1px solid var(--line);height:64px}.topbar{gap:24px;padding-right:12px}.product{background:var(--white);border-radius:12px;padding:6px 12px;font-weight:500}.user svg:first-child{color:var(--blue)}
 main{position:relative;display:flex;flex-direction:column;background:var(--white);border-radius:16px;overflow:hidden}.heading{padding:16px 24px 0}.back{font-size:16px;font-weight:600;height:40px;gap:8px}.back svg{width:24px;height:24px}.heading h3,.heading input.surveytitle{display:block;margin:12px 0 0;height:32px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.heading input.surveytitle{font-size:18px;font-weight:600;padding:0;border-color:transparent}.heading input.surveytitle:hover{border-color:var(--line)}.tabs{gap:24px;border-bottom:1px solid var(--line)}.tabs button{position:relative;color:var(--gray);height:52px}.tabs [aria-current=page]{color:var(--ink)}.tabs [aria-current=page]:after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:var(--ink);border-radius:4px 4px 0 0}.badge{display:flex;gap:4px;color:var(--bad);align-items:center}
 .working{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 24px}.toolbar{height:72px;gap:16px;flex-shrink:0}.status{display:flex;gap:8px;align-items:center;color:var(--muted)}.status svg,.green>svg{color:var(--green)}footer{height:72px;flex-shrink:0;border-top:1px solid var(--line);padding:0 24px}footer .mini{width:20px}
 input:not([type=checkbox]),textarea,.search,.drop{display:block;border:1px solid var(--line);border-radius:12px;padding:9px 12px;outline:none;width:100%;height:40px;background:var(--white)}input::placeholder,textarea::placeholder{color:var(--placeholder)}input:not([type=checkbox]):focus,textarea:focus,.search:focus-within,.drop[aria-expanded=true],.editor:focus-within{box-shadow:inset 0 0 0 2px var(--blue);border-color:transparent}textarea{height:68px;resize:vertical;font-size:16px;line-height:22px;padding:12px 16px}.searchbox{width:360px;position:relative}.search,.drop{display:flex;gap:8px;align-items:center;color:var(--placeholder)}.search input:not([type=checkbox]),.search input:not([type=checkbox]):focus,.value input:not([type=checkbox]),.editor textarea,.editor textarea:focus,.value input:not([type=checkbox]):focus{border:0;box-shadow:none;background:none;border-radius:0;color:var(--ink);padding:0;min-width:0;height:100%}.search input:not([type=checkbox]){height:28px}.drop{text-align:left;color:var(--ink);height:auto;min-height:40px}.drop span{flex:1}.drop svg{color:var(--gray)}.drop:hover:not(:disabled),.value:focus-within{background:var(--hoverbg)}.drop[aria-expanded=true] svg:last-child{transform:rotate(180deg)}.drop.issue{color:var(--bad)}
 .workspace{display:flex;flex:1;min-height:0;gap:16px;padding-bottom:12px}.map{display:flex;flex:1;min-width:0;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}.tools{height:52px;padding:0 16px;gap:4px;border-top:1px solid var(--line)}.legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.legend i{width:24px;border-top:2px solid var(--accent)}.legend i.dash{border-top:2px dashed var(--gray);margin-left:12px}.legend svg{margin-left:12px}.fit{margin-left:16px;font-weight:500}.tools .mini{color:var(--ink)}#percent{min-width:48px;font-weight:500}
-#viewport{flex:1;position:relative;overflow:hidden;isolation:isolate;cursor:grab;background:var(--hoverbg);touch-action:none;user-select:none}#viewport.moving,#viewport.moving *{cursor:grabbing}#scene{position:absolute;transform-origin:top left;left:0;top:0;width:1214px;height:558px}.wires{overflow:visible;position:absolute;inset:0;pointer-events:none}.edge path{fill:none;stroke-width:2;stroke:currentColor;stroke-linecap:round}.edge.blue,.edge.accent{color:var(--accent)}.edge.gray{color:var(--gray)}.edge.bad{color:var(--bad)}.edge.dim{opacity:.32}.edge.chosen .ink,.edge:hover .ink,.edge:focus .ink{stroke-width:3}.edge .hit{stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}.edge.dim:hover{opacity:1}.reconnect{fill:var(--white);stroke:var(--blue);stroke-width:2;pointer-events:all;cursor:crosshair}
+#viewport{flex:1;position:relative;overflow:hidden;isolation:isolate;cursor:grab;background:var(--hoverbg);touch-action:none;user-select:none}#viewport.moving,#viewport.moving *{cursor:grabbing}#scene{position:absolute;transform-origin:top left;left:0;top:0;width:1214px;height:558px}.wires{overflow:visible;position:absolute;inset:0;pointer-events:none}.edge path{fill:none;stroke-width:2;stroke:currentColor;stroke-linecap:round}.edge.blue,.edge.accent{color:var(--accent)}.edge.gray{color:var(--gray)}.edge.bad{color:var(--bad)}.edge.dim{opacity:.32}.edge.chosen .ink,.edge:hover .ink,.edge:focus .ink{stroke-width:3}.edge .hit{stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:pointer}.edge.dim:hover{opacity:1}
 .area{position:absolute;font-weight:600;color:var(--muted);white-space:nowrap}.node,.terminal{position:absolute;display:flex;flex-direction:column;border-radius:12px;background:var(--white);box-shadow:inset 0 0 0 1px var(--line)}.node:hover{box-shadow:inset 0 0 0 1px var(--placeholder),var(--shadow)}.terminal{flex-direction:row;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px}.terminal svg{color:var(--blue)}.terminal.start{background:var(--soft);color:var(--blue);box-shadow:inset 0 0 0 1px var(--softborder)}.terminal.finish small{font-weight:400;font-size:12px;margin:0 -4px 0 0;white-space:nowrap}.finish svg{color:var(--green)}.finish small{letter-spacing:0}.finish{gap:4px}.node.selected,.terminal.selected,.node.over{box-shadow:inset 0 0 0 2px var(--blue)}.node.invalid,.answer.issue .answerblock,.qrow.err{box-shadow:inset 0 0 0 2px var(--bad)}.node.ambiguous{box-shadow:inset 0 0 0 2px var(--orange)}
 .nodehead{height:75px;flex-shrink:0;padding:9px 12px 6px;cursor:grab}.nodehead strong,.openq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.nodehead strong{line-height:19px;margin-top:4px}.type,.openq small{display:flex;align-items:center;color:var(--gray);gap:4px}.type .erricon{margin-left:auto}.node .portrow{height:30px;flex-shrink:0;position:relative;border-top:1px solid var(--line);margin:0 2px;display:flex;align-items:center}.porttext{justify-content:space-between;flex:1;min-width:0;padding:0 12px 0 10px;height:100%}.porttext span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.portrow:last-child{border-radius:0 0 10px 10px}.portrow:hover,.portrow.current{background:var(--soft);color:var(--blue)}.portrow.auto{color:var(--muted)}.portrow.current{color:var(--blue)}.portrow.problem{color:var(--bad)}.skip{margin-left:12px;color:var(--gray)}.portdot,.inlet{position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:10px;height:10px;background:var(--blue);border:2px solid var(--white);border-radius:50%;box-shadow:0 0 0 1px var(--blue);cursor:crosshair}.portdot:after{content:'';position:absolute;inset:-6px}.portrow.auto .portdot{background:var(--white);border:2px solid var(--gray);box-shadow:none}.portrow.problem .portdot{background:var(--bad);box-shadow:0 0 0 1px var(--bad)}.portrow b{cursor:default}.portdot:hover{transform:translateY(-50%) scale(1.4)}.inlet{left:-3px;right:auto;width:6px;height:16px;border:0;border-radius:4px;box-shadow:none;background:var(--line);pointer-events:none}.eligible .inlet{background:var(--blue);height:32px;width:10px;left:-5px}.drawing *{cursor:crosshair}.drawing .edge,.drawing .edge *{pointer-events:none}#newlink{stroke:var(--blue);stroke-width:2;fill:none;pointer-events:none}#drawhint,#dragstatus{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:var(--ink);color:var(--white);border-radius:8px;padding:8px 12px;z-index:8;pointer-events:none;width:max-content;max-width:92%}.flash{animation:mark 1.8s ease-out}@keyframes mark{from{background:var(--soft);outline:2px solid var(--blue)}to{outline:2px solid transparent}}
-.drawer{width:368px;flex:none;border:1px solid var(--line);border-radius:16px;padding:16px 20px;overflow:auto;display:flex;flex-direction:column;gap:12px}.drawer h4{margin-bottom:4px}.drawer label{font-weight:500;margin:4px 0 -4px}.drawer .note,.diagnostic{display:flex;gap:8px;flex-direction:column}.drawer>*{flex-shrink:0}.drawer .grow{min-height:0}.summary{padding:12px;background:var(--bg);border-radius:12px;overflow-wrap:anywhere}.diagnostic{padding:12px 0;border-top:1px solid var(--line)}.diagnostic.active b{color:var(--blue)}.diagnostic .row{gap:12px}.middle{margin:auto;display:flex;align-items:center;flex-direction:column;gap:16px}
-.columns{display:grid;grid-template-columns:804px 372px;gap:40px;padding:24px 0;min-height:0;flex:1}.formscroll{overflow:auto;overflow-anchor:none;min-height:0;position:relative;scrollbar-width:none}.form{display:flex;flex-direction:column;gap:16px;max-width:804px;padding-bottom:24px}.form>*{flex-shrink:0}#demo:not(.full) .columns .form:has(.formats){padding-bottom:232px}#demo.dropdownFrame .columns .form:has(.formats){padding-bottom:344px}.working>.formscroll{padding-top:24px}.form h3{margin-top:16px}.form label:not(.check){display:flex;align-items:center;gap:4px;font-weight:500;margin:0 0 8px}.form>label:not(.check){margin-bottom:-8px}.form>.link{align-self:flex-start}.check{display:inline-flex;font-size:16px;line-height:24px;gap:12px;align-items:center;cursor:pointer;position:relative}.check input{position:absolute;opacity:0}.check span{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:1.5px solid var(--line);border-radius:4px;color:transparent}.check input:checked+span{background:var(--blue);border-color:var(--blue);color:var(--white)}.check input:disabled+span{opacity:.5}.check:has(input:disabled){color:var(--placeholder);cursor:default}.check input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.hint{cursor:help;vertical-align:middle}.topform{margin-bottom:8px}.typepick{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;margin:0 12px 0 4px;font-size:12px}.typepick .drop,.typepick .drop svg{padding:0;border:none;min-height:20px;background:none;color:inherit}.editor,.answerblock,.formats button{border:1px solid var(--line);border-radius:12px;overflow:hidden}.editor textarea{height:110px;padding:16px;resize:none;display:block}.format{border-bottom:1px solid var(--line);padding:16px}.format img{display:block;width:100%;aspect-ratio:771/32;height:auto}.formats{display:flex;gap:16px}.formats button{width:calc((100% - 32px)/3);gap:0;align-items:stretch;flex-direction:column;background:var(--bg)}.formats button span{padding:16px;height:56px;gap:10px}.formats button.checked{outline:2px solid var(--blue);outline-offset:-2px;background:var(--soft)}.formats img{display:block;width:100%;height:136px}.radio{display:inline-block;width:20px;height:20px;border:1.5px solid var(--line);border-radius:50%;background:var(--white);flex-shrink:0}.radio.checked{border:6px solid var(--blue)}.listhead{margin-top:8px;gap:16px}.listhead label.check{font-size:14px}.listhead .check span{width:16px;height:16px}.note{border-radius:12px;background:var(--bg);padding:12px 16px;gap:12px}.note svg{color:var(--blue)}.drawer .note{overflow-wrap:anywhere}.drawer h4{overflow-wrap:anywhere}.choicewarn{display:flex;gap:8px;align-items:center;color:var(--warning)}.answers{display:flex;flex-direction:column;gap:12px}.answerblock{flex:1;min-width:0}.answer.flash{border-radius:12px}.value{height:56px;padding:0 16px;font-size:16px;gap:16px}.answer-tools{padding-top:10px;gap:12px}.drop.inline{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:11px 16px;gap:12px;min-height:44px}.drop.inline span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.horizontal .drop.inline span{white-space:normal;overflow-wrap:anywhere}.nodehead:hover strong{color:var(--blue)}.answer .danger{padding-top:8px}input.narrow:not([type=checkbox]){width:62px;padding:8px;height:36px}.horizontal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.horizontal .answer>.top{flex-direction:column}.horizontal .answerblock{width:100%}.grip,.handle{cursor:grab;touch-action:none}.listpanel{border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-self:start;max-height:100%;min-height:0}.listpanel>.note{margin:12px 12px 0;flex-shrink:0}.listpanel .note .link{display:flex}.listpanel>#questions{overflow-y:auto;overscroll-behavior:contain;padding:12px;scrollbar-width:thin}.listpanel>.btn{border-radius:0;flex-shrink:0;font-weight:500}.sect,.qrow{border-radius:12px;position:relative;gap:4px}.sect{padding:0 8px;height:52px;font-weight:500}.sect .grow{height:100%;justify-content:flex-start}.sect:hover,.qrow:hover{background:var(--hoverbg)}.qrow.active{background:var(--bg)}.sect .rename{opacity:0}.sect:hover .rename,.rename:focus-visible{opacity:1}.listpanel .add{margin:8px 0 16px 30px}.qrow{padding:0 6px 0 28px}.openq{display:block;min-width:0;flex:1;padding:10px 0;min-height:68px}.openq small{margin-top:6px}.openq:hover:not(:disabled){color:var(--ink)}.qrow .handle{width:28px;height:28px}.qrow .handle svg{width:16px;height:16px}.qrow .handle:hover:not(:disabled){background:var(--pressed)}.handle:disabled{color:var(--disabled);cursor:not-allowed}.held,.held:hover,.qrow.held.active{background:var(--soft)}.held>*{opacity:.32}.ghost{position:absolute;pointer-events:none;background:var(--pressed);box-shadow:var(--shadow);z-index:10}.line{position:relative}.line:after{content:'';position:absolute;right:0;left:0;height:2px;background:var(--blue);z-index:5}.before:after{top:-1px}.after:after{bottom:-1px}.space .option{width:auto}.space{gap:20px}.space .option:disabled .radio{opacity:.6}
+.summary{padding:12px;background:var(--bg);border-radius:12px;overflow-wrap:anywhere}.diagnostic{padding:12px 0;border-top:1px solid var(--line)}.diagnostic.active b{color:var(--blue)}.diagnostic .row{gap:12px}.middle{margin:auto;display:flex;align-items:center;flex-direction:column;gap:16px}
+.columns{display:grid;grid-template-columns:804px 372px;gap:40px;padding:24px 0;min-height:0;flex:1}.formscroll{overflow:auto;overflow-anchor:none;min-height:0;position:relative;scrollbar-width:none}.form{display:flex;flex-direction:column;gap:16px;max-width:804px;padding-bottom:24px}.form>*{flex-shrink:0}#demo:not(.full) .columns .form:has(.formats){padding-bottom:232px}#demo.dropdownFrame .columns .form:has(.formats){padding-bottom:344px}.working>.formscroll{padding-top:24px}.form h3{margin-top:16px}.form label:not(.check){display:flex;align-items:center;gap:4px;font-weight:500;margin:0 0 8px}.form>label:not(.check){margin-bottom:-8px}.form>.link{align-self:flex-start}.check{display:inline-flex;font-size:16px;line-height:24px;gap:12px;align-items:center;cursor:pointer;position:relative}.check input{position:absolute;opacity:0}.check span{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:1.5px solid var(--line);border-radius:4px;color:transparent}.check input:checked+span{background:var(--blue);border-color:var(--blue);color:var(--white)}.check input:disabled+span{opacity:.5}.check:has(input:disabled){color:var(--placeholder);cursor:default}.check input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.hint{cursor:help;vertical-align:middle}.topform{margin-bottom:8px}.typepick{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;margin:0 12px 0 4px;font-size:12px}.typepick .drop,.typepick .drop svg{padding:0;border:none;min-height:20px;background:none;color:inherit}.editor,.answerblock,.formats button{border:1px solid var(--line);border-radius:12px;overflow:hidden}.editor textarea{height:110px;padding:16px;resize:none;display:block}.format{border-bottom:1px solid var(--line);padding:16px}.format img{display:block;width:100%;aspect-ratio:771/32;height:auto}.formats{display:flex;gap:16px}.formats button{width:calc((100% - 32px)/3);gap:0;align-items:stretch;flex-direction:column;background:var(--bg)}.formats button span{padding:16px;height:56px;gap:10px}.formats button.checked{outline:2px solid var(--blue);outline-offset:-2px;background:var(--soft)}.formats img{display:block;width:100%;height:136px}.radio{display:inline-block;width:20px;height:20px;border:1.5px solid var(--line);border-radius:50%;background:var(--white);flex-shrink:0}.radio.checked{border:6px solid var(--blue)}.listhead{margin-top:8px;gap:16px}.listhead label.check{font-size:14px}.listhead .check span{width:16px;height:16px}.note{border-radius:12px;background:var(--bg);padding:12px 16px;gap:12px}.note svg{color:var(--blue)}.choicewarn{display:flex;gap:8px;align-items:center;color:var(--warning)}.answers{display:flex;flex-direction:column;gap:12px}.answerblock{flex:1;min-width:0}.answer.flash{border-radius:12px}.value{height:56px;padding:0 16px;font-size:16px;gap:16px}.answer-tools{padding-top:10px;gap:12px}.drop.inline{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:11px 16px;gap:12px;min-height:44px}.drop.inline span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.horizontal .drop.inline span{white-space:normal;overflow-wrap:anywhere}.nodehead:hover strong{color:var(--blue)}.answer .danger{padding-top:8px}input.narrow:not([type=checkbox]){width:62px;padding:8px;height:36px}.horizontal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.horizontal .answer>.top{flex-direction:column}.horizontal .answerblock{width:100%}.grip,.handle{cursor:grab;touch-action:none}.listpanel{border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-self:start;max-height:100%;min-height:0}.listpanel>.note{margin:12px 12px 0;flex-shrink:0}.listpanel .note .link{display:flex}.listpanel>#questions{overflow-y:auto;overscroll-behavior:contain;padding:12px;scrollbar-width:thin}.listpanel>.btn{border-radius:0;flex-shrink:0;font-weight:500}.sect,.qrow{border-radius:12px;position:relative;gap:4px}.sect{padding:0 8px;height:52px;font-weight:500}.sect .grow{height:100%;justify-content:flex-start}.sect:hover,.qrow:hover{background:var(--hoverbg)}.qrow.active{background:var(--bg)}.sect .rename{opacity:0}.sect:hover .rename,.rename:focus-visible{opacity:1}.listpanel .add{margin:8px 0 16px 30px}.qrow{padding:0 6px 0 28px}.openq{display:block;min-width:0;flex:1;padding:10px 0;min-height:68px}.openq small{margin-top:6px}.openq:hover:not(:disabled){color:var(--ink)}.qrow .handle{width:28px;height:28px}.qrow .handle svg{width:16px;height:16px}.qrow .handle:hover:not(:disabled){background:var(--pressed)}.handle:disabled{color:var(--disabled);cursor:not-allowed}.held,.held:hover,.qrow.held.active{background:var(--soft)}.held>*{opacity:.32}.ghost{position:absolute;pointer-events:none;background:var(--pressed);box-shadow:var(--shadow);z-index:10}.line{position:relative}.line:after{content:'';position:absolute;right:0;left:0;height:2px;background:var(--blue);z-index:5}.before:after{top:-1px}.after:after{bottom:-1px}.space .option{width:auto}.space{gap:20px}.space .option:disabled .radio{opacity:.6}
 .pop{position:absolute;z-index:14;background:var(--white);padding:12px;border-radius:16px;box-shadow:var(--shadow);max-height:420px;overflow:auto;overscroll-behavior:contain}#matches{width:430px;top:48px;left:0}.option,.menuhead{width:100%;padding:8px;min-height:36px;border-radius:8px;gap:12px;justify-content:flex-start}.option .radio{width:16px;height:16px}.option .radio.checked{border-width:5px}.option:hover:not(:disabled),.menuhead:hover:not(:disabled){background:var(--hoverbg);color:var(--ink)}.option svg{margin-left:auto;color:var(--blue)}.menuhead{font-weight:600;justify-content:space-between;flex-direction:row-reverse}.menuhead.sub{flex-direction:row;justify-content:flex-start}.menuhead svg{color:var(--gray)}.indent{padding-left:28px}.choices{overflow:auto;max-height:340px;margin-top:8px}.pop p{padding:12px}#toast{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);display:flex;align-items:center;gap:12px;padding:12px 20px 12px 24px;border-radius:64px;min-height:56px;width:max-content;max-width:820px;z-index:12}#toast .link{color:var(--white);text-decoration:underline}#toast .mini:hover{background:none;color:var(--white)}.red>svg{color:var(--redsoft)}
 #overlay{position:absolute;inset:0;background:rgba(32,38,43,.6);display:flex;z-index:18;align-items:center;justify-content:center}.dialog{width:480px;background:var(--white);padding:24px;border-radius:16px;display:grid;gap:24px}.dialog p{margin:8px 0}
 #notes{max-width:1536px;margin:auto;padding:16px 24px 80px}.guidebar{gap:20px;flex-wrap:wrap;font-size:14px}.guidebar span,#guide p,.guidelist span{color:var(--muted)}#guide{padding:24px 0}#guide p{margin:12px 0;max-width:960px}#guide h3{margin-top:24px}.guidelist{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:20px;align-items:start}.guidelist section{display:grid;gap:8px}.guidelist h3{margin-bottom:8px}.guidelist a{display:grid;gap:4px;padding:12px 16px;border-radius:12px;background:var(--white);color:var(--ink);text-decoration:none}.guidelist a:hover,.guidelist a.here{outline:2px solid var(--blue);color:var(--blue)}.callout{margin-bottom:24px;color:var(--purple);font-weight:500}.unscaled #notes{min-width:1000px}
-
-#demo.expanded{display:block}
-.expanded nav,.expanded .topbar,.expanded .heading>.row,.expanded .tabs,.expanded footer{display:none}
-.expanded main{height:100%;border-radius:0}
-.expanded .heading h3{margin:0}
-.expanded .heading{padding-top:16px}
-.expanded .workspace{padding-bottom:16px}
-.expanded #toast{bottom:76px}
-.tools{flex-shrink:0;gap:8px}.tools .link{font-weight:500;white-space:nowrap}.tools .fit{margin-left:8px}.barsep{height:20px;border-left:1px solid var(--line);margin:0 8px}
-.workspace:has(.drawer) .legend{display:none}
-.workspace:has(.drawer) .tools{justify-content:center}
-.workspace:has(.drawer) .tools .grow{display:none}
-.area{height:24px;padding:0 8px;background:var(--hoverbg);border-radius:8px;gap:6px;max-width:480px;overflow:hidden;text-overflow:ellipsis}
-.area small{font-weight:400}.divider{position:absolute;border-left:1px dashed var(--line);pointer-events:none;z-index:-1}
-.folded{padding:16px;gap:6px;align-items:flex-start}
-.node .type{white-space:nowrap}.node .type:has(.erricon){font-size:12px}
-.node .type .erricon{height:16px}
-.node .type:has(.erricon) svg:first-child{width:14px}
-.candidate{position:absolute;bottom:calc(100% + 4px);right:0;color:var(--blue);background:var(--white);border-radius:8px;padding:4px 8px;font-size:12px;line-height:16px;box-shadow:var(--shadow);z-index:3;pointer-events:none}
-.node.suggested{box-shadow:inset 0 0 0 2px var(--blue)}.edge.awaiting{opacity:.23}
 .node.ambiguous,.answer.issue.unclear .answerblock,.qrow.err.unclear{box-shadow:inset 0 0 0 2px var(--warning)}
 .warnbadge,.badge.warnbadge,.ambiguous .erricon,.portrow.unclear,.edge.warning,.warning{color:var(--warning)}
 .portrow.unclear .portdot{background:var(--warning);box-shadow:0 0 0 1px var(--warning)}
-.tiny{display:none}.compact .nodehead>:not(.tiny),.compact .portrow,.compact .skip,.compact .inlet{display:none}
-.compact .nodehead{height:100%;cursor:zoom-in;display:flex;align-items:center;padding:8px 12px}
-.compact .tiny{width:100%;display:grid;grid-template-columns:52px 1fr;gap:4px 8px;align-items:center}
-.compact .tiny b{font-size:36px;line-height:40px;color:var(--blue);grid-row:span 2}
-.compact .invalid .tiny b{color:var(--bad)}.compact .ambiguous .tiny b{color:var(--warning)}
-.compact .tiny span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:24px;font-size:20px;overflow-wrap:anywhere}
-.compact .tiny small{font-size:18px;line-height:22px}
-.compact .area{font-size:20px;line-height:24px}.compact .edge .ink{stroke-width:3}
-#mini{position:absolute;bottom:16px;right:16px;z-index:6;padding:8px 12px;background:var(--white);border-radius:12px;box-shadow:var(--shadow);cursor:default;max-width:216px}
-#mini button{font-weight:500;justify-content:space-between;font-size:12px;line-height:20px}
-#mini svg#miniView{margin:6px auto 0;background:var(--hoverbg);cursor:crosshair;border-radius:4px}
-.drawer .sticky{position:sticky;bottom:-16px;margin:0 -20px -16px;background:var(--white);padding:16px 20px;border-top:1px solid var(--line);z-index:2}
-.drawer .jumps{gap:20px}.drawer>.option{padding-left:0}.drawer .diag{align-items:flex-start;display:grid;gap:8px;justify-content:start}
-.diag span{justify-content:flex-start}.diag b{font-weight:600}.diag:hover span{color:var(--blue)}
-.drawer .drop span,.summary{overflow-wrap:anywhere}
-.drawer .link{align-self:flex-start}
-.drop.inline span{white-space:normal;overflow-wrap:anywhere}
 .listpanel .result{font-size:14px;line-height:20px}
 .result>.row>svg{color:var(--bad)}.result.ok>.row>svg{color:var(--green)}.result .mini{width:20px;height:20px}
 .result>.link{margin:4px 0 0 28px}.listpanel .result .grow{overflow-wrap:anywhere}
 .answer.touched .drop,.qrow.touched{background:var(--soft);color:var(--blue)}
 .node.touched{background:var(--soft)}.answer.touched{border-radius:12px}
-#dragstatus{position:static;transform:none;width:auto;color:var(--muted);background:var(--bg);margin:12px 12px 0;flex-shrink:0;font-size:12px;line-height:16px}
 .ghost{background:var(--white);box-shadow:var(--shadow),inset 0 0 0 1px var(--softborder);color:var(--ink)}.ghost .handle{color:var(--blue)}.qrow.held>*{opacity:1}.qrow.floating>*{visibility:hidden}
-.qrow.floating{box-shadow:inset 0 0 0 1px var(--softborder)}.qrow.line:before{content:attr(data-after);position:absolute;padding:2px 8px;right:0;border-radius:8px 8px 0 0;font-size:12px;line-height:16px;background:var(--blue);color:var(--white);z-index:6}
-.qrow.before:before{bottom:100%}.qrow.after:before{bottom:0}.qrow.line:after{height:3px}
-.qrow.line:after,.qrow.line:before{cursor:pointer}
-
-
-#mini.onTop{bottom:auto;top:16px}#mini.left{right:auto;left:16px}
-#routeTip{position:absolute;background:var(--ink);color:var(--white);border-radius:8px;max-width:340px;padding:8px 12px;z-index:8;pointer-events:none;overflow-wrap:anywhere}
+.qrow.floating{box-shadow:inset 0 0 0 1px var(--softborder)}
 .portrow.unclear .porttext,.node.ambiguous .type{color:var(--warning)}
-.edge.chosen{opacity:1}.edge.awaiting.chosen{opacity:.23}
 .node.invalid .type{color:var(--bad)}
-.drawer .option{white-space:normal;overflow-wrap:anywhere}
-.node .type:has(.erricon){gap:2px;letter-spacing:0}
-
-
 .node .belong{position:absolute;bottom:calc(100% + 8px);left:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500;pointer-events:none}
-.node:has(.belong) .type{letter-spacing:0}
+.divider{position:absolute;border-left:1px dashed var(--line);pointer-events:none;z-index:-1}
+.area{line-height:24px;padding-left:4px}
+.node .type{white-space:nowrap;letter-spacing:0}
+.node .type svg:nth-child(2){margin-left:auto}
+.portrow .portdot{pointer-events:none}
+.portrow .porttext{display:flex;align-items:center;gap:4px}
+.portrow .porttext span{flex:1}
+.portrow .porttext .icon{color:var(--gray)}
+.portrow .porttext:hover .icon,.portrow.current .porttext .icon{color:var(--blue)}
+.portrow.problem .porttext .icon:first-of-type{color:var(--bad)}
+.portrow .porttext:not(button){cursor:default}
+.portrow.auto:not(:has(button)):hover{background:none;color:var(--muted)}
+.portrow.current.auto .portdot{border-color:var(--blue)}
+.portrow.current .porttext svg:last-child{transform:rotate(180deg)}
+.portrow.current .porttext[aria-expanded=false] svg:last-child{transform:none}
+.portrow .porttext span{text-align:left}
+.node .belong{position:absolute;bottom:calc(100% + 8px);left:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500;pointer-events:none}
+.trouble{width:max-content;max-width:804px;padding:8px 12px;gap:12px}
+.trouble svg{color:inherit}.trouble .link{margin-left:4px}
+.toolbar .searchbox{flex-shrink:0}.toolbar:has(.trouble){height:auto;min-height:72px;padding:8px 0}
+#popup .option{line-height:20px;align-items:flex-start;padding:10px 12px}
+#popup .radio{margin-top:2px}.option.picked{color:var(--blue);background:var(--soft)}
+#popup .menuhead{padding:12px 12px 4px;color:var(--muted);justify-content:flex-end;font-size:12px;line-height:16px}
+#popup .option:hover{color:var(--blue)}
+#popup .choices{scrollbar-width:thin}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#dragstatus.sr{padding:0;margin:0}#percent{text-align:center}
+.ghost{background:var(--white);box-shadow:var(--shadow);border:1px solid var(--softborder)}
+.qrow.floating>*{visibility:hidden}.qrow.floating{background:var(--hoverbg)}
+.qrow.line:before{display:none}.line:after{height:2px}
+.qrow.err>svg{color:var(--bad)}.qrow.err.unclear>svg{color:var(--warning)}
+#notes .guidelist,.notesgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(345px,1fr));gap:16px}
+#notes .guidelist section{align-content:start}#notes .guidelist a{line-height:20px}
+#notes summary{color:var(--blue);cursor:pointer;padding:12px 0}
+#notes .note{margin-top:8px;background:var(--white)}
 
 </style><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol fill="none" viewBox="0 0 16 16" id="sg-exclamation-triangle">
 <path d="M8 6.04541V8.69694M8 11.3485H8.00754M6.85433 2.63819L1.17957 12.0114C1.06257 12.2118 1.00066 12.4391 1.00001 12.6706C0.99935 12.9021 1.05997 13.1297 1.17583 13.3308C1.2917 13.532 1.45877 13.6995 1.66042 13.8169C1.86207 13.9343 2.09128 13.9975 2.32524 14H13.6748C13.9087 13.9975 14.1379 13.9343 14.3396 13.8169C14.5412 13.6995 14.7083 13.532 14.8242 13.3308C14.94 13.1297 15.0006 12.9021 15 12.6706C14.9993 12.4391 14.9374 12.2118 14.8204 12.0114L9.14567 2.63819C9.02623 2.44337 8.85806 2.2823 8.65738 2.17051C8.45671 2.05873 8.2303 2 8 2C7.7697 2 7.54329 2.05873 7.34261 2.17051C7.14194 2.2823 6.97377 2.44337 6.85433 2.63819Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
@@ -289,7 +274,7 @@ function deny(m){
   if(m.started)return 'Порядок нельзя изменить. Опрос уже начали проходить. Перестановка может повлиять на прохождения и результаты.';
   if(validate(m).some(x=>x.type==='legacy'))return 'Сначала проверьте переходы. Для части ответов неясно, закреплён ли конкретный вопрос';
   if(m.canReorder===false)return 'Нет разрешения на изменение порядка';
-  if(validate(m).length)return 'Исправьте или отмените изменения переходов перед перестановкой';
+  if(validate(m).length)return 'Исправьте переходы перед перестановкой.';
   return '';
 }
 function reordered(m,id,index){
@@ -313,11 +298,12 @@ function fixture(key){
     m.sections[0].questionIds.push(id);
     m.questions.push({id,title:['Что помогло вам быстрее освоиться на новом месте и познакомиться с командой?','Какие инструкции остались непонятными?','Что можно улучшить в процессе первого входа в систему?','Когда вы впервые связались с наставником?'][i%4],type:'text_response',required:true,format:i%4===3?'date':'text'});
   }
-  if(['05','05a','06','07','07b','12','12a','12b','05j'].includes(key))setOrder(m,'ACBDEFGH');
+  if(['07','07b','12','12a','12b'].includes(key))setOrder(m,'ACBDEFGH');
   if(key==='12c')setOrder(m,'ABDEFGHC');
   if(key==='13'||key==='13b')setOrder(m,'ABCDGEFH');
-  if(['16','16c','17'].includes(key))changeRule(byAnswer(m,'a1'),'removed');
-  if(['16','16d','17'].includes(key))changeRule(byAnswer(m,'g2'),'missing');
+  if(key==='16'){const a=byAnswer(m,'d2');a.previous=a.targetId;changeRule(a,'removed')}
+  if(['16c','17','16test'].includes(key))changeRule(byAnswer(m,'a1'),'removed');
+  if(['16test','16d','17'].includes(key))changeRule(byAnswer(m,'g2'),'missing');
   if(key==='16e')changeRule(byAnswer(m,'a1'),'unset');
   if(key==='16a'){const a=byAnswer(m,'g1');a.previous=a.targetId;changeRule(a,'E');m.lastRule=a.id}
   if(key==='16b'){setOrder(m,'ABDCEFGH');changeRule(byAnswer(m,'a1'),'removed')}
@@ -325,7 +311,7 @@ function fixture(key){
   if(key==='19')m.started=1;
   if(key==='19b')m.completed=1;
   if(key==='19c')m.canEdit=m.canAssign=m.canStats=false;
-  if(/^05[c-i]$/.test(key))return extendedSurvey(m,key);
+  if(key==='05c')return extendedSurvey(m);
   if(key==='19d')m.canAssign=m.canStats=false;
   return m;
 }
@@ -357,29 +343,14 @@ function saveOrder(original,request,mode){
   if(mode==='14d')changeRule(byAnswer(next,'g2'),'missing');
   let e=validate(next)[0];
   if(e){
-    const route=reasonPath(next,e);
-    const why=e.type==='cycle'?'Возник бы цикл':e.type==='lost'?'Вопрос '+orderOf(next,e.id)+' стал бы недоступен':e.message;
-    return {...rejected('Порядок не изменён. '+why,e.id),route,reason:e.type};
+    const loop=e.nodes.map(id=>orderOf(next,id));
+    const why=e.type==='cycle'?(loop.length===2?'После переноса вопросы '+loop.join(' и ')+' вели бы друг к другу.':'После переноса возник бы цикл '+[...loop,loop[0]].join(' → ')+'.'):e.type==='lost'?'После переноса вопрос '+orderOf(next,e.id)+' «'+byId(next,e.id).title+'» стал бы недоступен.':e.message;
+    return {...rejected('Порядок не изменён. '+why,e.id),reason:e.type};
   }
   next.version++;return {ok:true,m:next,msg:'Порядок вопросов сохранён'};
 }
 
-function reasonPath(m,error){
-  const title=id=>{let q=byId(m,id);return q.format==='date'?'Дата входа':q.title};
-  if(error.type==='cycle'){
-    const a=error.nodes;
-    return [...a,a[0]].flatMap((id,i)=>{
-      const edge=links(m).find(e=>e.from===id&&e.to===a[i+1]);
-      return [title(id),...(!edge||edge.a.computed?[]:[edge.a.text])];
-    }).join(' → ');
-  }
-  if(error.type==='lost'){
-    const prev=ids(m)[orderOf(m,error.id)-2];
-    return 'После «'+title(prev)+'» все ответы ведут к другим вопросам. К вопросу «'+title(error.id)+'» нет пути от начала опроса.';
-  }
-  return title(error.id)+' → '+(byAnswer(m,error.rule)?.text||'')+' → '+(error.type==='broken'?'вопрос удалён':'нет завершения');
-}
-function extendedSurvey(m,key){
+function extendedSurvey(m){
   m.title='Первый месяц в компании';
   m.sections=['Начало работы','Оборудование и доступы','Обучение и поддержка','Обратная связь'].map((title,i)=>({title,id:'block-'+(i+1),questionIds:[]}));
   const id=n=>'item-'+(7100+17*n);
@@ -428,118 +399,62 @@ function extendedSurvey(m,key){
   add(34,'Как вы общаетесь с командой?',[['Лично',35],['В рабочих чатах',35]]);
   add(35,'Можно уточнить ваши ответы?',[['Да'],['Нет','finish']]);
   add(36,'В какое время вам удобно поговорить?');
-  if(['05f','05g'].includes(key)){
-    const a=byId(m,id(32)).answers[0];a.previous=a.targetId;changeRule(a,'removed');
-  }
   return m;
 }
-// Expand all selected branches up to the nearest common downstream node.
-function traceRoutes(m,source,answer){
-  const all=links(m),out=id=>all.filter(x=>x.from===id);
-  const roots=out(source),targets=[...new Set(roots.map(e=>e.to).filter(Boolean))];
-  function distances(id){
-    const map=new Map([[id,0]]);
-    for(const [n,d] of map)for(const e of out(n))if(e.to&&!map.has(e.to)&&e.to!==source)map.set(e.to,d+1);
-    return map;
-  }
-  const sets=targets.map(distances);
-  const shared=[...(sets[0]?.keys()||[])].filter(x=>sets.every(s=>s.has(x)));
-  const weight=x=>Math.max(...sets.map(s=>s.get(x)));
-  const stop=shared.sort((a,b)=>weight(a)-weight(b))[0];
-  const nodes=new Set([source]),edges=new Set();
-  function follow(e){
-    edges.add(e.id);
-    if(nodes.has(e.to)||!e.to)return;
-    nodes.add(e.to);
-    if(e.to!==stop&&e.to!=='finish'&&targets.length>1)for(const t of out(e.to))follow(t);
-  }
-  roots.filter(e=>!answer||e.id===answer).forEach(follow);
-  return {nodes,edges,stop};
-}
 
 
-const groups=['Вход и содержание','Схема и переходы','Порядок вопросов','Проверка и ограничения'];
 const demos=[
-['01','Ветвление выключено','Включите флажок в блоке «Редактор». Появится четвёртая вкладка, все вопросы останутся на месте.',0],
-['02','Логические ветвления','Откройте схему из основной информации. Прохождение на одной странице недоступно.',0],
-['02b','Пустой опрос','Перейдите к содержанию и добавьте первый вопрос.',3],
-['02c','Без ручных правил','Все переходы ведут по порядку. В общем списке порядок определяет маршрут.',3],
-['03','Список ответов','Сравните «Да» и «Нет». Сейчас оба ответа ведут к дате. Только первый закреплён за вопросом.',2],
-['03b','Форма целиком','Проверьте тип, обязательность, форматирование и варианты ответа на полной высоте.',2],
-['04','Выбор цели','Ищите по номеру или тексту. Выбор конкретного вопроса закрепит его даже после перестановки.',2],
-['05','Схема целиком','Потяните заголовок вопроса 3, измените масштаб и верните общий вид. Порядок и правила сохранятся.',3],
-['05a','Обе ветки','Выбран вопрос 4. Оба пути ведут к общему вопросу 7. Приоритет ответов не задаётся.',3],
-['05b','36 вопросов по порядку','Длинная последовательность. Сравните рабочий масштаб с обзором всей схемы.',3],
-['05c','36 вопросов с ветвлением','Четыре секции. Выберите первый вопрос и сравните два маршрута. Найдите 32 или переместитесь с помощью мини-карты.',3],
-['05d','Развёрнутая схема','Левое меню и нижняя панель скрыты. Esc закрывает активное действие, затем панель, затем развёрнутую схему.',3],
-['05e','Вопрос 32','Поиск раскрыл нужную секцию. Оба пути ведут к вопросу 35.',3],
-['05f','Ошибка в свёрнутой секции','Нажмите на ошибку в «Обратной связи». Выберите «Исправить», укажите вопрос 33 и примените переход. «Вернуться к месту» восстановит вид.',3],
-['05g','Исправление на месте','Вопрос 32 открыт. Восстановите переход к вопросу 33 и вернитесь к прежнему месту.',3],
-['05h','Вся схема','На обзорном масштабе видны номера и число выходов. Нажмите на нужный вопрос, чтобы приблизить его.',3],
-['05i','Обратное направление','Вопросы 21 и 22 ведут к предыдущему вопросу 20. Дальше маршрут идёт к вопросу 23 без цикла.',3],
-['06','Выбор перехода','Откройте цель для «Да» или переключите ответ в панели. Соседние ответы сохраняют свои настройки.',3],
-['07','Замена цели','Сравните дату и вопрос о помощи. Примените замену и откройте ответ в содержании.',3],
-['07b','Удаление правила','После подтверждения «Да» пойдёт к файлу по порядку. Потяните точку справа к дате, чтобы вернуть ручной переход.',3],
-['08','Назначен, попыток нет','Перетащите файл перед датой за шесть точек. Назначение само по себе не мешает перестановке.',2],
-['08b','Общий список','Переместите файл в конец списка. Явное завершение по «Нет» в вопросе о звонке сохранится.',2],
-['09','Захват и вставка','Поднятая строка показывает файл. Линия отмечает место перед датой. Нажмите на линию для демонстрации сброса.',2],
-['09a','Перенос клавиатурой','Стрелки меняют позицию, пробел подтверждает, Esc отменяет перенос.',2],
-['10','Граница секции','Перенесите файл в «Поддержку». Позиция не изменится, секции сохранят порядок.',2],
-['11','Проверка порядка','Предложение видно только в списке. Повторный перенос и назначение недоступны до ответа.',2],
-['12','Файл перед датой','«Да» ведёт к вопросу 3, «Нет» и пропуск — к вопросу 2. Сравните результат со схемой.',2],
-['12a','Схема после переноса','Дата закреплена за «Да». Пунктир ведёт к файлу, затем к дате.',3],
-['12b','Перенос без секций','В общем списке действуют те же правила пересчёта. «Да» сохраняет цель.',2],
-['12c','Последний файл','После вопроса о времени звонка откроется файл. «Нет» по-прежнему завершит опрос досрочно.',3],
-['13','Переход к меньшему номеру','Общий вопрос теперь пятый. Вопросы 6 и 7 ведут к нему без цикла.',3],
-['13b','Цель выше по списку','Раскройте переход. Выбран вопрос 5, хотя он стоит выше источника.',2],
-['14','Откат из-за цикла','Предложено поставить дату перед входом. Порядок и связи сохранены. Откройте причину отказа.',2],
-['14a','Почему перенос отменён','Посмотрите отвергнутый маршрут с возвратом к началу. Текущая версия опроса исправна.',2],
-['14b','Файл стал недоступен','Предложено поставить развилку перед файлом. У файла не осталось пути от начала. Перенос отменён.',2],
-['14c','Цель удалена','При проверке предложения обнаружена удалённая цель. Текущий маршрут сохранился.',2],
-['14d','Тупик при сохранении','Новая версия не прошла проверку завершения. Исходная схема осталась действующей.',2],
-['15','Проверяем схему','Дождитесь результата. До завершения проверки назначение недоступно.',3],
-['15b','Сбой проверки','Повторите проверку. Технический сбой не считается ошибкой маршрута.',3],
-['16','Две проблемы','У «Да» в вопросе 1 верните дату, затем в содержании выберите для «Нет» в вопросе 7 завершение. Проверьте счётчик.',3],
-['16a','Цикл','Верните для «Да» в вопросе 7 цель 8. Второй ответ со своим финишем не устраняет цикл.',3],
-['16b','Две независимые причины','Укажите дату для ответа «Да» в вопросе 1. Затем верните файл перед развилкой.',3],
-['16c','Вопрос удалён','Выберите новую цель у «Да». Повреждённая связь отличается от завершения.',3],
-['16d','Нет завершения','Выберите «Завершить опрос» у ответа «Нет» в вопросе 7.',3],
-['16e','Переход не задан','Укажите цель вместо отсутствующей обязательной настройки.',3],
-['17','Назначение остановлено','Откройте первую ошибку и исправьте обе связи. Повторное назначение остановится на входе в сценарий.',3],
-['18','Тип перехода неизвестен','Проверьте сохранённую связь. Пока тип не подтверждён, порядок менять нельзя.',2],
-['18a','Уточнение старой связи','Подтвердите текущую цель или выберите «По порядку». Соседство само по себе ничего не доказывает.',3],
-['19','Начали проходить','Ручки отключены даже при нуле ответов. На схеме можно менять раскладку.',2],
-['19b','Есть результаты','Откройте схему и изучите переходы. Порядок вопросов зафиксирован.',2],
-['19c','Только просмотр','Редактирование и назначение недоступны. Проверка, поиск и масштаб работают.',2],
-['19d','Без права назначения','Изменения доступны, статистика и назначение скрыты.',2],
-['20','Старт во время правки','Во время переноса сотрудник пропустил первый вопрос. Сохранение отклонено, новые переносы заблокированы.',2],
-['20a','Воспроизвести старт','Переместите файл перед датой. Во время проверки начнётся первая попытка без ответов.',2],
-['21','Другой автор изменил опрос','Подгружены чужие изменения. Общий вопрос теперь пятый, у дат и файла сохранились исходные позиции.',2],
-['21a','Воспроизвести конфликт','Переставьте вопрос. Пока идёт проверка, другой автор перенесёт общий вопрос на пятое место.',2],
-['21b','Сбой сохранения','Сервер отклонил перестановку. Порядок и переходы перечитаны вместе.',2],
-['21c','Сбой повторной загрузки','Сохранение и обновление не удались. Повторите загрузку перед новой перестановкой.',2],
-['21e','Воспроизвести сбой','Перетащите файл перед датой. При первой записи сервер отклонит изменение из-за ошибки сети.',2],
-['21d','Ответ сервера потерян','Статус сохранения неизвестен. Повторная загрузка покажет подтверждённую перестановку без повторного запроса на запись.',2]
+['05','Схема опроса','У первого вопроса два ответа ведут к одной дате. «Да» привязано к ней вручную, «Нет» действует по порядку.',3],
+['07','Выбор цели','После перестановки выберите цель у «Да». Изменение сразу появится в «Содержании».',3],
+['08','Перестановка','Перетащите файл перед датой за шесть точек справа. Внутри секции можно также использовать стрелки вверх и вниз на ручке.',2],
+['09','Позиция перед датой','Линия показывает место вставки. Нажмите на неё, чтобы завершить перенос, или Esc, чтобы отменить.',2],
+['12','Порядок сохранён','«Да» сохранило дату под номером 3. «Нет» и пропуск теперь ведут к файлу под номером 2. Сравните с вкладкой «Ветвление».',2],
+['12a','Схема после переноса','Сплошная линия по «Да» ведёт прямо к дате. Пунктир ведёт к файлу и затем к дате.',3],
+['14','Перенос отменён','Дату пытались поставить перед вопросом о входе. Прежние порядок и связи восстановлены, опрос доступен.',2],
+['16','Исправление перехода','Исправьте переход «Обучение» в вопросе 4. Выберите вопрос 6, чтобы восстановить вторую ветку и общий вопрос 7.',3],
+['05c','36 вопросов','Найдите вопрос 32 по номеру или тексту. Вопросы 33 и 34 сходятся в вопросе 35. Все четыре секции доступны на одной схеме.',3]
+];
+const groups=[
+  ['05'],['07'],['08','09'],['12','12a'],['14'],['16']
+];
+const examples=[
+ ['Нет права редактирования','Только просмотр. Изменять порядок вопросов нельзя.'],
+ ['Начата попытка','Порядок нельзя изменить. Опрос уже начали проходить. Перестановка может повлиять на прохождения и результаты.'],
+ ['Прохождение завершено','У опроса уже есть результаты.'],
+ ['Старое правило','Сначала проверьте переходы. Для части ответов неясно, закреплён ли конкретный вопрос.'],
+ ['Другая секция','Порядок не изменён. Вопрос можно перемещать только внутри своей секции.'],
+ ['Начало без ответов','Порядок не изменён. Пока вы редактировали опрос, его начали проходить.'],
+ ['Конфликт версий','Опрос изменил другой пользователь. Загружена актуальная версия.'],
+ ['Сбой сохранения','Не удалось сохранить порядок. Изменения не применены.'],
+ ['Цикл','Вопрос 7 · Ответ «Да». Цикл 5 → 7 → 5. Измените переход.'],
+ ['Нет пути','Вопрос 4. Нет пути от начала опроса. Проверьте переходы к этому вопросу.'],
+ ['Не указана цель','Вопрос 1 · Ответ «Да». Укажите переход.'],
+ ['Нет завершения','Вопрос 7 · Ответ «Нет». Нет пути к завершению опроса. Укажите переход.']
 ];
 function guide(){
-  const item=demos.find(x=>x[0]===key)||demos[7];
-  return `<div class="guidebar row"><b>Skillgrid Studio · v2</b><span>${key} · ${item[1]}</span><div class="grow"></div>${btn('05c · Сложный опрос','demo:05c','link')}${btn('05f · Найти ошибку','demo:05f','link')}${btn('08 · Перенести файл','demo:08','link')}${btn('Все сценарии','contents','link','grid')}${btn('Заново','reset','link','arrow path')}${btn('Сбросить демоданные','home','link')}${btn('Масштаб макета','resize','link','arrows diagonal-out')}</div>
-  <div id="guide"><div class="callout">→ ${item[2]}</div><div class="row"><h2>Редактор опросов</h2><a href="compare.html" class="link">Было и стало</a><a href="frames.html" class="link">60 кадров</a><div class="grow"></div>${btn('Вернуться к макету','up','link','chevron up')}</div>
-    <p>Администратор или методолог · 1536 × 1000 · Демонстрационные данные</p>
-    <div class="guidelist">${groups.map((g,i)=>`<section><h3>${g}</h3>${demos.filter(x=>+x[0].slice(0,2)>[0,4,7,14][i]&&+x[0].slice(0,2)<=[4,7,14,21][i]).map(([id,t,desc])=>`<a href="#${id}" data-act="demo" data-id="${id}" class="${key===id?'here':''}"><b>${id} · ${t}</b><span>${desc}</span></a>`).join('')}</section>`).join('')}</div>
-    <h3>Как проверять редактор</h3>
-    <p>В 05c попробуйте развернуть схему, найти вопрос 32 и вернуться к прежнему месту. Масштаб меняют кнопки под схемой и жест приближения. На мини-карте нажмите в нужную область. Заголовок секции сворачивает вопросы только на карте. Нажмите «Упорядочить схему» для автоматической раскладки, «Вернуть раскладку» для отмены.</p>
-    <p>На карте заголовок меняет координаты, точка справа от ответа меняет цель. В содержании шесть точек у вопроса меняют порядок внутри секции. Перетаскивание у варианта ответа меняет только порядок ответов. С клавиатуры выберите ручку, нажмите пробел, стрелки и снова пробел. Esc отменяет действие.</p>
-    <p>Вкладки показывают один опрос. Сценарии из оглавления открываются с собственными данными. «Заново» возвращает текущий пример к началу. «Сбросить демоданные» возвращает исходную карту и очищает её сохранённую раскладку. Для обычного опроса подтверждённые правки сохраняются в браузере.</p>
-    <h3>Материалы</h3><p><a href="compare.html">Сравнение двух версий</a> · <a href="frames.html">Галерея сценариев</a></p><p>Все данные вымышлены. Изменения хранятся в этом браузере. Назначения и файлы не отправляются. Используйте только тестовые данные.</p>
+  const item=demos.find(x=>x[0]===key);
+  return `<div class="guidebar row"><b>Skillgrid Studio · v3 MVP</b><span>${item[1]}</span><div class="grow"></div>
+  ${btn('6 сценариев','contents','link','grid')}${btn('36 вопросов','demo:05c','link')}${btn('Заново','reset','link','arrow path')}${btn('Сбросить демоданные','home','link')}${btn('Масштаб макета','resize','link','arrows diagonal-out')}</div>
+  <div id="guide"><div class="callout">→ ${item[2]}</div>
+  <div class="row"><h2>Редактор опросов</h2><a href="v2.html" class="link row">Открыть v2</a><div class="grow"></div>${btn('Вернуться к макету','up','link','chevron up')}</div>
+  <p>Методолог · 1536 × 1000 · Первая неделя в компании</p>
+  <div class="guidelist">${groups.map((keys,i)=>`<section>${keys.map(k=>{
+    const [,title,text]=demos.find(d=>d[0]===k);
+    return `<a href="#${k}" data-act="demo" data-id="${k}" class="${key===k?'here':''}"><b>0${i+1} · ${title}</b><span>${text}</span></a>`;
+  }).join('')}</section>`).join('')}</div>
+  <p>Примеры запускаются со своими данными. Для непрерывной проверки переходите между вкладками одного опроса. Изменения сохраняются только в этом браузере. Назначение, статистика и загрузка файлов показаны на демоданных. Используйте только вымышленные данные.</p>
+  <details><summary>Примечания · Ограничения и ошибки</summary><p>Назначение без попыток разрешает перестановку. Первая попытка блокирует её даже без сохранённых ответов. Ограничения на изменение правил проверяются отдельно.</p>
+  <div class="notesgrid">${examples.map(([label,txt])=>`<div><b>${label}</b><div class="note row top">${ico('exclamation circle')}${txt}</div></div>`).join('')}</div>
+  <h3>Для разработки</h3><p>Сервер при записи повторно проверяет права, попытки, версию, границы секций и все маршруты. Порядок и правила сохраняются вместе. При конфликте или сбое редактор получает актуальные данные целиком. При неизвестном результате записи нужно сначала уточнить сохранённую версию.</p>
+  <p>Для назначения, ссылки, курса, адаптации и виджета действуют одни маршруты. Нельзя запускать опрос с ошибкой. Положение карточек хранится только до закрытия редактора. HTML использует локальные демоданные и не отправляет запросов в LMS.</p></details>
   </div>`;
 }
 
 
 const wid=218, step=256;
-function geometry(m,positions={},folds={}){
+function geometry(m,positions={}){
   const order=ids(m),wide=order.length>12;
-  const boxes={},labels=[],alias={},regions=[];
+  const boxes={},labels=[],regions=[];
   const raw=[{id:'start',from:'start',to:order[0]},...links(m)];
   const cycleRules=new Set(validate(m).filter(err=>err.type==='cycle').map(e=>e.rule));
   const layoutEdges=raw.map(e=>e.a?.previous&&(!byId(m,e.to)&&e.to!=='finish'||cycleRules.has(e.id))?{...e,to:e.a.previous}:e);
@@ -560,21 +475,16 @@ function geometry(m,positions={},folds={}){
     return result;
   }
   const sets=m.sections.filter(s=>s.questionIds.length).map(s=>({s,cols:layers(s.questionIds)}));
-  const compressed=sets.length===2&&!wide&&sets.every(({s})=>!folds[s.id]);
+  const compressed=sets.length===2&&!wide;
   let y=0,carry,firstRow=true,finishPos,offsetX=0;
   const tiled=wide&&sets.length>=4;
   for(const [index,{s,cols}] of sets.entries()){
     if(tiled&&index===Math.ceil(sets.length/2)){offsetX=1240;y=0}
-    if(folds[s.id]&&!m.flat){
-      const id='group-'+s.id;
-      for(const a of s.questionIds)alias[a]=id;
-      place(id,offsetX+(firstRow?140:24),y+24,320,112,{section:s});y+=172;firstRow=false;continue;
-    }
     let labelX=offsetX+24,ownTitle=!m.flat;
     // Keep a split beside its children across the section boundary.
     if(compressed&&index===0&&cols.length>1&&cols.at(-1).length===1&&sets[1].cols.length<=3){
       const last=cols.at(-1)[0],next=sets[1].cols[0];
-      if(next.length>=2&&next.every(id=>raw.some(e=>e.from===last&&e.to===id)))carry=cols.pop();
+      if(next.length>=2&&next.every(id=>layoutEdges.some(e=>e.from===last&&e.to===id)))carry=cols.pop();
     }
     let cross=index===1&&!!carry;
     if(cross){cols.unshift(carry);labelX+=step}
@@ -620,8 +530,7 @@ function geometry(m,positions={},folds={}){
     while(occupied.some(t=>t.x<b.x+b.w+10&&t.x+t.w+10>b.x&&t.y<b.y+b.h+10&&t.y+t.h+10>b.y))b.y+=24;
     occupied.push(b);
   }
-  const all=raw.map(e=>({...e,originalFrom:e.from,originalTo:e.to,from:alias[e.from]||e.from,to:alias[e.to]||e.to})).filter(e=>e.from!==e.to||!boxes[e.from]?.section);
-  return {boxes,labels,alias,regions,all,wide};
+  return {boxes,labels,regions,all:raw,wide};
 }
 function rounded(points){
   const p=points.filter(([x,y],i)=>i===0||x!==points[i-1][0]||y!==points[i-1][1]);
@@ -636,7 +545,7 @@ function rounded(points){
 function wire(e,all,boxes){
   const p=boxes[e.from],dest=boxes[e.to];
   const i=e.from==='start'?0:all.filter(l=>l.from===e.from).indexOf(e);
-  const x=p.x+p.w,y=e.from==='start'?p.y+20:p.section?p.y+p.h/2+i*8:p.y+90+i*30;
+  const x=p.x+p.w,y=e.from==='start'?p.y+20:p.y+90+i*30;
   let tx=dest?.x??x+22,ty=dest?dest.y+Math.round(dest.h/2):y;
   if(!dest)return {x,y,tx,ty,d:`M${x} ${y}h16`};
   // Separate arrow tips stay within one target grip.
@@ -691,33 +600,13 @@ function fit(){
   const z=Math.min(el.clientWidth/b.w,el.clientHeight/b.h,1);
   camera={z,x:(el.clientWidth-b.w*z)/2-b.l*z,y:(el.clientHeight-b.h*z)/2-b.t*z};transform();
 }
-function renderMini(){
-  const view=$('#viewport'),mini=$('#mini');if(!view||!mini)return;
-  const b=bounds(geom.boxes),z=camera.z;
-  mini.hidden=b.w*z<=view.clientWidth+1&&b.h*z<=view.clientHeight+1;
-  if(mini.hidden)return;
-  if(u.noMini){mini.innerHTML=btn('Мини-карта','mini','link','grid');return}
-  const x=-camera.x/z,y=-camera.y/z;
-  const unit=Math.min(132/b.w,100/b.h);
-  const items=Object.values(geom.boxes);
-  const towardsRight=u.node&&geom.boxes[u.node]&&camera.x+geom.boxes[u.node].x*z>view.clientWidth*.55;
-  mini.classList.toggle('left',!!towardsRight);
-  mini.classList.toggle('onTop',!!(u.panel||u.node)&&!towardsRight&&!!(geom.wide||u.problem!=null));
-  const map=items.map(t=>{
-    const current=u.node===t.id;
-    const err=errors.find(v=>v.nodes.some(n=>n===t.id||geom.alias[n]===t.id));
-    const col=err?err.type==='legacy'?'warning':'bad':current?'blue':t.section?'accent':'gray';
-    return `<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="12" fill="var(--${col})" opacity="${current||err?1:.48}"/>`;
-  }).join('');
-  mini.innerHTML=`<div class="row"><button class="grow row" data-act="mini">Мини-карта ${ico('chevron down')}</button></div><svg id="miniView" role="button" aria-label="Перейти к области схемы" tabindex="0" width="${b.w*unit}" height="${b.h*unit}" viewBox="${b.l} ${b.t} ${b.w} ${b.h}">${map}<rect x="${x}" y="${y}" width="${view.clientWidth/z}" height="${view.clientHeight/z}" fill="var(--blue)" fill-opacity=".08" stroke="var(--blue)" stroke-width="${2/unit}"/></svg>`;
-}
 function transform(){
   if(!$('#scene'))return;
-  if($('#routeTip'))$('#routeTip').hidden=true;
+
   $('#scene').style.transform=`translate(${camera.x}px,${camera.y}px) scale(${camera.z})`;
-  $('#scene').classList.toggle('compact',camera.z<.63);
+
   $('#percent').textContent=Math.round(camera.z*100)+'%';
-  renderMini();
+
 }
 function panTo(x,y,z=camera.z){
   const vs=$('#viewport'),b=bounds(geom.boxes);
@@ -727,7 +616,7 @@ function panTo(x,y,z=camera.z){
 }
 function center(list,z=camera?.z||1){
   const vs=$('#viewport');if(!vs)return;
-  const items=list.map(i=>geom.boxes[geom.alias[i]||i]).filter(Boolean);if(!items.length)return;
+  const items=list.map(i=>geom.boxes[i]).filter(Boolean);if(!items.length)return;
   const l=Math.min(...items.map(t=>t.x)),r=Math.max(...items.map(t=>t.x+t.w)),top=Math.min(...items.map(t=>t.y)),bottom=Math.max(...items.map(t=>t.y+t.h));
   if(items.length>1&&((r-l)*z>vs.clientWidth-24||(bottom-top)*z>vs.clientHeight-24))return center([items[0].id],z);
   panTo((l+r)/2,(top+bottom)/2,z);
@@ -736,137 +625,71 @@ function magnify(factor){
   const vs=$('#viewport'),z=clamp(camera.z*factor,.1,2.5),f=z/camera.z;
   camera={x:vs.clientWidth/2*(1-f)+camera.x*f,y:vs.clientHeight/2*(1-f)+camera.y*f,z};transform();
 }
-function selection(){
-  const from=u.hover?owner(data,u.hover)?.id:u.node;
-  if(!from||(!u.hover&&u.rule))return null;
-  return traceRoutes(data,from,u.hover);
-}
+
 function graphSVG(){
-  const boxes=geom.boxes;
-  const all=geom.all;
-  const selected=all.find(e=>e.id===u.rule);
-  const problem=u.problem!=null?errors[u.problem]:null;
-  const traced=selection();
-  const chosen=e=>traced?traced.edges.has(e.id):selected?selected===e:problem?problem.edgeIds.includes(e.id):false;
-  const error=e=>errors.some(t=>t.edgeIds.includes(e.id)&&t.type!=='legacy');
-  let preview='';
-  if(selected&&u.draft){
-    const fromQ=byId(data,selected.from);
-    const to=proposedTarget();
-    if(boxes[to]){
-      const test={...selected,to};
-      const d=wire(test,all.map(e=>e===selected?test:e),boxes);
-      preview=`<g class="edge proposal"><path class="ink" d="${d.d}" style="stroke-dasharray:${u.draft==='sequence'?'5 5':'none'}" marker-end="url(#arrow-blue)"/></g>`;
-    }
-  }
+  const {boxes,all}=geom;
+  const markers=['accent','gray','bad','warning'].map(c=>`<marker id="arrow-${c}" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>`).join('');
   const lines=all.map(e=>{
+    const problem=errors.find(v=>v.edgeIds.includes(e.id));
+    const selected=e.id===u.rule;
+    const c=problem?problem.type==='legacy'?'warning':'bad':selected?'accent':e.auto||e.from==='start'?'gray':'accent';
     const w=wire(e,all,boxes);
-    let c=e.a?.transition==='unknown'?'warning':error(e)?'bad':chosen(e)?'blue':e.auto||e.from==='start'?'gray':'accent';
-    const tag=e.a?.text||'Начало',dest=byId(data,e.to);
-    const desc=tag+' → '+(dest?questionLabel(dest):e.to==='finish'?'Завершение':'Нет перехода');
-    return `<g class="edge ${selected===e&&preview?'awaiting':''} ${chosen(e)?'chosen':(u.hover||u.node||u.rule||problem)&&!error(e)?'dim':''} ${c}" ${e.from==='start'?'':`data-act="edge" data-id="${e.id}" role="button" tabindex="0" aria-label="${esc(desc)}"`}><title>${esc(desc)}</title><path class="ink" d="${w.d}" ${e.auto?'stroke-dasharray="5 5"':''} marker-end="url(#arrow-${c})"/><path d="${w.d}" class="hit"/>${selected===e&&!e.a.computed&&canEdit()?`<circle cx="${w.tx-8}" cy="${w.ty}" r="7" class="reconnect" data-wire="${e.id}"><title>Изменить цель</title></circle>`:''}</g>`;
+    return `<g data-line="${e.id}" class="edge ${c} ${selected?'chosen':u.rule&&!problem?'dim':''}"><path class="ink" d="${w.d}" ${e.auto?'stroke-dasharray="5 5"':''} marker-end="url(#arrow-${c})"/></g>`;
   });
-  return `<defs>${['blue','gray','bad','accent','warning'].map(c=>`<marker id="arrow-${c}" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>`).join('')}</defs>${lines.join('')}${preview}<path id="newlink" marker-end="url(#arrow-blue)"/>`;
+  return '<defs>'+markers+'</defs>'+lines.join('');
 }
 function scene(){
-  const boxes=geom.boxes;
-  const e=links(data).find(x=>x.id===u.rule),traced=selection();
-  const labels=geom.labels.map(([x,y,label,sid,n])=>`<button class="area row" style="left:${x}px;top:${y}px" data-act="group" data-id="${sid}" aria-expanded="true" title="Свернуть секцию">${ico('chevron up')}${esc(label)} <small>${n}</small></button>`).join('');
-  const collapsed=Object.values(boxes).filter(t=>t.section).map(t=>{
-    const s=t.section,problems=errors.filter(e=>e.nodes.some(n=>s.questionIds.includes(n)));
-    const ins=geom.all.filter(e=>e.to===t.id).length,outs=geom.all.filter(e=>e.from===t.id&&geom.boxes[e.to]).length;
-    return `<div class="node folded ${problems.length?problems[0].type==='legacy'?'ambiguous':'invalid':''}" style="${pos(t)}">
-      <button data-act="group" data-id="${s.id}" aria-expanded="false" class="row"><b>${esc(s.title)}</b>${ico('chevron down')}</button>
-      <span>Вопросов ${s.questionIds.length} · Входов ${ins} · Выходов ${outs}</span>
-      ${problems.length?btn(problems[0].type==='legacy'?'Уточните переход':('Ошибки · '+problems.length),'show:'+errors.indexOf(problems[0]),problems[0].type==='legacy'?'link warning':'link danger','exclamation circle'):'<small>Ошибок нет</small>'}</div>`;
-  }).join('');
-  function pos(b){return `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`}
-  return `<svg class="wires" width="1214" height="558">${graphSVG()}</svg>`+labels+collapsed+geom.regions.map(([x,y,w,h])=>`<div class="divider" style="left:${x}px;top:${y}px;height:${h}px"></div>`).join('')+['start','finish'].map(id=>`<div class="terminal ${id} ${e?.to===id||traced?.nodes.has(id)?'selected':''}" style="${pos(boxes[id])}" data-box="${id}">${ico(id==='start'?'play':'flag',16)}<div>${id==='start'?'Начало':`Завершение<small>${esc(data.finish)}</small>`}</div></div>`).join('')+ids(data).filter(id=>boxes[id]).map(id=>{
-    const q=byId(data,id), b=boxes[id],picked=u.node===id||e?.from===id||e?.to===id||traced?.nodes.has(id);
-    const error=errors.find(t=>t.nodes.includes(id));
-    const proposed=u.draft&&proposedTarget()===id;
-    return `<div class="node ${proposed?'suggested':''} ${u.changed?.includes(id)?'touched':''} ${picked?'selected':''} ${error?error.type==='legacy'?'ambiguous':'invalid':''}" data-box="${id}" style="${pos(b)}">
-      ${proposed?'<b class="candidate">Новый переход</b>':b.carry?`<small class="belong">${esc(group(data,id).title)}</small>`:''}<span class="inlet" data-in="${id}" title="Вход в вопрос ${num(id)}"></span>
-      <div class="nodehead" data-move="${id}" data-act="node" data-id="${id}" role="button" tabindex="0" title="${esc(questionLabel(q))}">
-        <div class="tiny"><b>${num(id)}</b><span>${esc(q.title)}</span><small>Выходов ${ports(q).length} ${error?' · !':''}</small></div>
-        <div class="type">${ico(iconType(q))}${q.type==='choice'?'Можно выбрать несколько':esc(typeText(q))}${error?`<button class="erricon" data-act="issue" data-id="${errors.indexOf(error)}" title="${esc(error.message)}">${ico('exclamation circle')}</button>`:''}</div>
-        <strong>${num(id)}. ${esc(q.title)||'Без названия'}</strong>
-      </div>
-      ${ports(q).map(a=>{
-        let bad=errors.find(t=>t.edgeIds.includes(a.id));
-        return `<div class="portrow ${a.id===u.rule?'current':''} ${a.transition==='sequence'?'auto':''} ${bad?bad.type==='legacy'?'unclear':'problem':''}">
-          <button class="porttext" data-act="edge" data-id="${a.id}" aria-label="${esc(a.text+' · '+portTitle(q,a))}"><span>${esc(a.text)}</span>${a.transition==='finish'?ico('flag'):bad?ico('exclamation circle'):''}</button>
-          ${a.computed||!canEdit()?'<b class="portdot"></b>':`<button class="portdot" data-wire="${a.id}" data-act="edge" data-id="${a.id}" title="Протянуть переход · ${esc(a.text)}" aria-label="Протянуть переход от ответа ${esc(a.text)}"></button>`}
-        </div>`;
-      }).join('')}
-      ${q.type==='file'&&!q.required?'<small class="skip">В том числе если пропущен</small>':''}
-    </div>`;
-  }).join('');
+  const {boxes,labels,regions}=geom;
+  const pos=b=>`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+  const active=geom.all.find(e=>e.id===u.rule);
+  return `<svg class="wires" aria-hidden="true" width="1214" height="558">${graphSVG()}</svg>`+
+    labels.map(([x,y,name])=>`<div class="area" style="left:${x}px;top:${y}px">${esc(name)}</div>`).join('')+
+    regions.map(([x,y,w,h])=>`<div class="divider" style="left:${x}px;top:${y}px;height:${h}px"></div>`).join('')+
+    ['start','finish'].map(id=>`<div class="terminal ${id} ${active?.to===id?'selected':''}" data-box="${id}" style="${pos(boxes[id])}">${ico(id==='start'?'play':'flag')}<div>${id==='start'?'Начало':`Завершение<small>${esc(data.finish)}</small>`}</div></div>`).join('')+
+    ids(data).map(id=>{
+      const q=byId(data,id),b=boxes[id],bad=errors.find(e=>e.nodes.includes(id));
+      return `<div class="node ${active?.to===id||active?.from===id||u.focus===id?'selected':''} ${bad?bad.type==='legacy'?'ambiguous':'invalid':''}" style="${pos(b)}" data-box="${id}">
+        ${b.carry?`<small class="belong">${esc(group(data,id).title)}</small>`:''}
+        <div class="nodehead" data-move="${id}" title="${esc(questionLabel(q))}" tabindex="-1">
+          <div class="type">${ico(iconType(q))}${q.type==='choice'?'Несколько ответов':esc(typeText(q))}${bad?ico('exclamation circle'):''}</div>
+          <strong>${esc(questionLabel(q))}</strong>
+        </div>
+        ${ports(q).map(a=>{
+          const err=errors.find(e=>e.edgeIds.includes(a.id)),clickable=!a.computed&&canEdit();
+          const title=a.text+' · '+describe(q,a);
+          const attrs=clickable?`data-act="target" data-id="${a.id}" aria-haspopup="true" aria-expanded="false" aria-label="${esc(title)}"`:'';
+          const tag=clickable?'button':'div';
+          return `<div class="portrow ${a.id===u.rule?'current':''} ${a.transition==='sequence'?'auto':''} ${err?err.type==='legacy'?'unclear':'problem':''}">
+            <${tag} class="porttext" ${attrs} title="${esc(title)}"><span>${esc(a.text)}</span>${err?ico('exclamation circle'):a.transition==='finish'?ico('flag'):''}${clickable?ico('chevron down'):''}</${tag}><b class="portdot"></b>
+          </div>`;
+        }).join('')}
+        ${q.type==='file'&&!q.required?'<small class="skip">В том числе если пропущен</small>':''}</div>`;
+    }).join('');
+}
+function issueText(err){
+  const a=byAnswer(data,err.rule);
+  const title='Вопрос '+num(err.id)+(a?' · Ответ «'+a.text+'»':'')+'. ';
+  if(err.type==='legacy')return title+'Уточните, всегда ли открывать вопрос '+num(a.targetId)+' или идти по порядку.';
+  if(err.type==='broken')return title+'Вопрос, к которому ведёт ответ, удалён. Выберите другой вопрос.';
+  if(err.type==='cycle')return title+'Цикл '+[...err.nodes,err.nodes[0]].map(num).join(' → ')+'. Измените переход.';
+  if(err.type==='dead')return title+'Нет пути к завершению опроса. Укажите переход.';
+  if(err.type==='lost')return title+'Нет пути от начала опроса. Проверьте переходы к этому вопросу.';
+  return title+'Укажите переход.';
+}
+function issueNote(){
+  const e=errors[0];if(!e)return '';
+  return `<div class="note row trouble ${e.type==='legacy'?'warning':'danger'}" role="alert">${ico('exclamation circle',20)}<span class="grow">${esc(issueText(e))}</span>${canEdit()?btn(e.type==='legacy'?'Уточнить':'Исправить','issue','link'):''}</div>`;
 }
 function board(){
-  const status=u.checking?'Проверяем…':u.failed?'Не удалось проверить схему':errors.length?(onlyLegacy()?'Уточнить переходы':'Показать ошибки'):ids(data).length?'Ошибок нет':'';
+  if(!ids(data).length)return `<div class="middle"><h3>Добавьте первый вопрос</h3>${btn('К содержанию','tab:2','btn primary')}</div>`;
   return `<div class="toolbar row">
-    <div class="searchbox"><label class="search">${ico('magnifier')}<input id="find" placeholder="Найти вопрос" autocomplete="off" value="${esc(u.search||'')}"><button data-act="clear" title="Очистить поиск" ${u.search?'':'hidden'}>${ico('cross')}</button></label><div id="matches" class="pop" hidden></div></div>
-    <div class="grow"></div>
-    ${u.returnTo?btn('Вернуться к месту','return','link','arrow left'):''}
-    ${u.undo?btn('Вернуть раскладку','undo','link','arrow left'):''}
-    ${!u.panel||u.panel!=='errors'?(u.failed||errors.length?btn(status,u.failed?'check':onlyLegacy()?'issue:0':'issues',onlyLegacy()?'link warning':'link danger','exclamation circle'):`<span class="status">${status?ico(u.checking?'arrow path':'check circle',20):''}${status}</span>`):''}
-    ${btn(u.failed?'Повторить':'Проверить схему','check','btn soft','',!ids(data).length||u.checking||pending||u.draft)}
-  </div>`+(!ids(data).length?`<div class="middle"><h3>Добавьте первый вопрос, чтобы настроить переходы</h3>${btn('К содержанию','tab:2','btn primary')}</div>`:
-  `<div class="workspace"><div class="map">
-    <div id="viewport"><div id="scene">${scene()}</div><div id="mini" hidden></div><div id="routeTip" role="tooltip" hidden></div><div id="drawhint" hidden></div></div>
-    <div class="tools row">
-      <div class="legend"><i></i>Вручную <i class="dash"></i>По порядку ${ico('flag')}Завершение</div>
-      <div class="grow"></div>
-      ${btn('Упорядочить схему','arrange','link','dataflow')}<div class="barsep"></div>${btn('−','minus','mini')}<button id="percent" data-act="one" title="Вернуть масштаб 100 %">100%</button>${btn('+','plus','mini')}${btn(u.panel?'':'Показать всю схему','fit','link fit','arrows diagonal-out',false,'Показать всю схему')}<div class="barsep"></div>${btn(u.expanded?'Свернуть':u.panel?'':'Развернуть схему','expand','link','arrows diagonal-out',false,u.expanded?'Свернуть':'Развернуть схему')}
-    </div></div>${u.panel?drawer():''}</div>`);
-}
-
-function portTitle(q,a){
-  const to=target(data,q,a),dest=byId(data,to);
-  return (a.text.length>22?a.text+' · ':'')+(dest?'К вопросу '+num(to)+' · '+dest.title:describe(q,a));
-}
-function highlightPort(id){
-  if(!$('#scene')||u.draft||drag||id===u.hover||u.panel==='errors')return;
-  u.hover=id;
-  const path=selection(),tip=$('#routeTip');
-  tip.hidden=!id;
-  if(id){
-    const from=owner(data,id),port=$(`.porttext[data-id="${id}"]`),r=port.getBoundingClientRect(),v=$('#viewport').getBoundingClientRect();
-    tip.textContent=portTitle(from,findEdge(id));
-    tip.style.left=clamp((r.left-v.left)/zoom,8,(v.width/zoom)-tip.offsetWidth-8)+'px';
-    const y=(r.top-v.top)/zoom-tip.offsetHeight-8;
-    tip.style.top=(y<0?(r.bottom-v.top)/zoom+8:y)+'px';
-  }
-  $$('.node[data-box],.terminal').forEach(el=>{
-    const n=el.dataset.box;
-    const edge=u.rule&&findEdge(u.rule);
-    const t=edge&&target(data,owner(data,u.rule),edge);
-    el.classList.toggle('selected',!!(path?path.nodes.has(n):n===u.node||n===t));
-  });
-  $('.wires').innerHTML=graphSVG();
-}
-function proposedTarget(){
-  const q=owner(data,u.rule);
-  return u.draft==='sequence'?target(data,q,{transition:'sequence'}):u.draft||target(data,q,findEdge(u.rule));
-}
-function revealSection(id){
-  const s=group(data,id);
-  if(s)delete u.folds[s.id];
-}
-function bookmark(){
-  if(!u.returnTo&&camera)u.returnTo={camera:copy(prevCamera||camera),folds:copy(u.folds),node:u.node,expanded:u.expanded};
-}
-function returnView(){
-  const v=u.returnTo;if(!v)return;
-  camera=v.camera;prevCamera=null;
-  Object.assign(u,{tab:3,expanded:v.expanded,folds:v.folds,node:v.node,panel:null,draft:null,problem:null,returnTo:null,rule:null,search:'',fixed:false});draw();
-}
-function toggleExpand(){
-  const old=$('#viewport'),x=(old.clientWidth/2-camera.x)/camera.z,y=(old.clientHeight/2-camera.y)/camera.z;
-  u.expanded=!u.expanded;draw();
-  if(u.node)center([u.node]);else panTo(x,y);
-  window.scrollTo(0,0);
+    <div class="searchbox"><label class="search">${ico('magnifier')}<input id="find" placeholder="Найти вопрос" autocomplete="off" value="${esc(u.search)}"><button data-act="clear" title="Очистить поиск" ${u.search?'':'hidden'}>${ico('cross')}</button></label><div id="matches" class="pop" hidden></div></div>
+    <div class="grow"></div>${issueNote()}
+  </div>
+  <div class="workspace"><div class="map"><div id="viewport"><div id="scene">${scene()}</div></div>
+    <div class="tools row"><div class="legend"><i></i>Вручную <i class="dash"></i>По порядку ${ico('flag')}Завершение</div>
+      <div class="grow"></div>${btn('−','minus','mini','','','Уменьшить')}<span id="percent">100%</span>${btn('+','plus','mini','','','Увеличить')}${btn('Показать всё','fit','link fit','arrows diagonal-out')}
+    </div></div></div>`;
 }
 
 
@@ -874,8 +697,6 @@ const num=id=>orderOf(data,id);
 const questionLabel=q=>`${num(q.id)}. ${q.title||'Без названия'}`;
 const canEdit=()=>data.canEdit&&!pending&&!u.offline;
 const onlyLegacy=()=>errors.length>0&&errors.every(e=>e.type==='legacy');
-const errorCount=()=>onlyLegacy()?'Уточните тип перехода':`${errors.length===1?'Найдена':'Найдено'} ${errors.length} ${noun(errors.length)}`;
-const noun=n=>n%10===1&&n%100!==11?'ошибка':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'ошибки':'ошибок';
 function describe(q,a){
   const to=target(data,q,a),dest=byId(data,to);
   if(a.transition==='sequence')return 'По порядку → '+(dest?questionLabel(dest):'автоматическое завершение');
@@ -889,78 +710,22 @@ const selectTarget=(q,a,where)=>{
   return `<button class="drop ${where} ${bad?'issue':''} ${bad?.type==='legacy'?'unclear':''}" data-act="target" data-id="${a.id}" ${disabled(!canEdit())} aria-expanded="false" aria-label="${esc(a.text+' · '+describe(q,a))}">${ico('dataflow')}<span>${esc(describe(q,a))}</span>${ico('chevron down')}</button>`;
 };
 function findEdge(a){let q=owner(data,a);return q&&ports(q).find(x=>x.id===a)}
-function drawer(){
-  const q=byId(data,u.node),a=findEdge(u.rule);
-  const head=(text)=>`<div class="row head"><h3>${text}</h3><div class="grow"></div>${btn('','close','mini','cross',false,'Закрыть')}</div>`;
-  const wrap=html=>`<aside class="drawer">${html}</aside>`;
-  if(u.panel==='errors'){
-    const bad=errors.filter(e=>e.type!=='legacy'),warn=errors.length-bad.length;
-    return wrap(head(bad.length?'Ошибки ветвления · '+bad.length:'Проверка переходов')+errors.map((e,i)=>{
-      const answer=byAnswer(data,e.rule),warning=e.type==='legacy';
-      return `${warning&&i===bad.length?'<b class="warning">Предупреждения · '+warn+'</b>':''}<div class="diagnostic ${i===u.problem?'active':''}">
-      <button class="diag" data-act="show" data-id="${i}"><b>Вопрос ${num(e.id)}${answer?' · Ответ «'+esc(answer.text)+'»':''}</b>
-      <span class="row top ${warning?'warning':'danger'}">${ico('exclamation circle',18)}<span>${esc(e.message)}</span></span></button>
-      ${canEdit()?btn(warning?'Уточнить':'Исправить','issue:'+i,'link'):''}
-      </div>`;
-    }).join('')+(u.dirty?btn('Отменить изменения','revert','link'):''));
-  }
-  if(!q)return '';
-  if(!a)return wrap(head('Вопрос')+`<h4>${esc(questionLabel(q))}</h4><p class="muted">${esc(typeText(q))}</p>${ports(q).map(x=>btn(x.text+' → '+describe(q,x),'edge:'+x.id,'summary')).join('')}`+btn('Открыть в содержании','incontent','link','arrow right'));
-  const err=errors.find(x=>x.edgeIds.includes(a.id));
-  const manual=['target','finish'].includes(a.transition);
-  const helper=a.computed?'Переход определяется порядком вопросов.':a.transition==='sequence'?'После перестановки откроется новый следующий вопрос.':a.transition==='finish'?'Опрос завершится даже после перестановки вопросов.':'Переход сохранится, даже если вопрос переместят.';
-  const candidate=u.draft?{...a}:null;if(candidate)changeRule(candidate,u.draft);
-  const to=target(data,q,candidate||a);
-  const old=target(data,q,a),prev=byId(data,old);
-  const legacy=err?.type==='legacy',next=target(data,q,{transition:'sequence'});
-  const effect=candidate?impact(q,a,to):'';
-  const actions=candidate?`<div class="row sticky">${btn('Применить','apply','btn primary','',!canEdit())}${btn('Отменить','cancel','btn')}</div>`:'';
-  const legacyBody=`<div class="warning row">${ico('exclamation circle')}Уточните тип перехода</div><p>${old===next?'Сейчас оба варианта ведут к вопросу '+num(old)+'.':'Сейчас открыт переход к вопросу '+num(old)+'.'} Что должно произойти после перестановки?</p>${[[old,'Всегда открывать этот вопрос'],['sequence','Открывать следующий по порядку']].map(([value,label])=>`<button class="option" data-act="choose" data-id="${value}" ${disabled(!canEdit())}><b class="radio ${u.draft===value?'checked':''}"></b>${label}</button>`).join('')}`;
-  return wrap(head('Переход')+`<h4>${esc(questionLabel(q))}</h4>
-    ${q.answers?.length?`<label>Если выбран ответ</label>${pick('which',a.text,ports(q).map(v=>[v.id,v.text]),a.id,false)}`:`<span class="muted">${typeText(q)}</span>`}
-    ${legacy?legacyBody:`<label>Перейти к</label>${a.computed?`<div class="note">${esc(describe(q,a))}</div>`:selectTarget(q,candidate||a,'panel')}`}
-    ${candidate?`<p class="muted">Было → ${esc(prev?questionLabel(prev):describe(q,a))}</p>${legacy?'':`<div class="note">${esc(effect)}</div>`}`:err&&!legacy?`<p class="danger">${esc(err.message)}</p>
-      ${canEdit()&&suggestion(a)?btn('Выбрать «'+shortTarget(suggestion(a))+'»','choose:'+suggestion(a),'link'):''}`:legacy?'':`<p class="muted">${helper}</p>`}
-    ${!candidate&&manual&&canEdit()?btn('Удалить переход','remove','link danger','trash'):''}
-    <div class="row jumps">${btn('К источнику','jump:'+q.id,'link','arrow left')}${byId(data,to)||to==='finish'?btn('К цели','jump:'+to,'link','arrow right'):''}</div>
-    ${!candidate&&u.fixed&&errors.length?btn('К следующей ошибке','nextIssue','btn soft','arrow right'):''}
-    ${!candidate&&u.dirty?btn('Отменить изменения','revert','link'):''}
-    <div class="grow"></div>${!candidate?btn('Открыть в содержании','incontent','link','arrow right'):''}${actions}`);
-}
-function impact(q,a,to){
-  if(to==='finish')return u.draft==='sequence'?'По порядку этот вопрос последний. Опрос завершится автоматически.':'После ответа «'+a.text+'» опрос завершится.';
-  if(u.removing)return 'После удаления откроется следующий по порядку вопрос '+questionLabel(byId(data,to));
-  const lead='После ответа «'+a.text+'» сразу откроется вопрос '+num(to)+'.';
-  if(num(to)<=num(q.id)+1||q.type==='choice')return lead+(q.type==='choice'?' Другие выбранные ответы сохранят свои ветки.':'');
-  const reachable=new Set([to]),all=links(data);
-  for(const id of reachable)for(const e of all.filter(v=>v.from===id))reachable.add(e.to);
-  const skipped=ids(data).slice(num(q.id),num(to)-1).filter(id=>!reachable.has(id)).map(num);
-  const n=skipped.length;
-  return lead+(!n?'':n===1?' Вопрос '+skipped[0]+' будет пропущен.':' Вопросы '+skipped.slice(0,-1).join(', ')+' и '+skipped.at(-1)+' будут пропущены.');
-}
-function shortTarget(t){return t==='finish'?'Завершить опрос':t==='sequence'?'По порядку':'К вопросу '+num(t)}
-function suggestion(a){
-  if(a.previous&&byId(data,a.previous))return a.previous;
-  const v=byAnswer(DEMO.survey,a.id);if(!v)return 'sequence';
-  const next=v.targetId||v.transition;
-  return next===a.targetId?'sequence':next;
-}
 function pick(act,label,items,value,off=!canEdit()){
   return `<button class="drop" data-act="pick" data-id="${act}" data-items="${esc(JSON.stringify(items))}" data-value="${esc(value)}" ${disabled(off)}><span>${esc(label)}</span>${ico('chevron down')}</button>`;
 }
 function menuBody(a,filter='',fold={}){
   const q=owner(data,a.id),match=s=>s.toLocaleLowerCase('ru').includes(filter.trim().toLocaleLowerCase('ru'));
-  const row=(v,s,off=false)=>`<button class="option" data-act="choose" data-id="${v}" ${disabled(off)} title="${off?'Нельзя перейти к этому же вопросу':esc(s)}"><b class="radio ${v===(u.tab===3&&u.draft?u.draft:a.transition==='target'?a.targetId:a.transition)?'checked':''}"></b><span>${esc(s)}${off?'<small>Нельзя перейти к этому же вопросу</small>':v==='sequence'?'<small>При перестановке откроется новый следующий вопрос</small>':v!=='finish'?'<small>Останется привязка к этому вопросу</small>':''}</span></button>`;
-  const header=(id,title,sub=false)=>btn(title,'fold:'+id,sub?'menuhead sub':'menuhead',fold[id]?'chevron right':'chevron down');
-  let found=false;
+  const checked=a.transition==='target'?a.targetId:a.transition;
+  const row=(v,text,off=false)=>`<button class="option ${v===checked?'picked':''}" aria-pressed="${v===checked}" data-act="choose" data-id="${v}" ${disabled(off)}>
+    <b class="radio ${v===checked?'checked':''}"></b><span>${esc(text)}${off?'<small>Текущий вопрос</small>':''}</span></button>`;
   const choices=data.sections.map(s=>{
     const rows=s.questionIds.map(id=>byId(data,id)).filter(t=>match(questionLabel(t)));
     if(!rows.length)return '';
-    found=true;
-    return (data.flat?'':header(s.id,s.title,true))+(!fold[s.id]||filter?`<div class="${data.flat?'':'indent'}">${rows.map(t=>row(t.id,questionLabel(t),t.id===q.id)).join('')}</div>`:'');
+    return (data.flat?'':`<div class="menuhead">${esc(s.title)}</div>`)+rows.map(t=>row(t.id,questionLabel(t),t.id===q.id)).join('');
   }).join('');
-  return (!filter?header('general','Общие действия')+(fold.general?'':row('sequence',describe(q,{transition:'sequence'}))+row('finish','Завершить опрос')):'')+
-  header('sections',data.flat?'Вопросы':'Секции')+(!fold.sections||filter?choices:'')+(found?'':'<p class="muted">Вопросы не найдены</p>');
+  const seq=describe(q,{transition:'sequence'});
+  const general=(match(seq)?row('sequence',seq):'')+(match('Завершить опрос')?row('finish','Завершить опрос'):'');
+  return general+choices||'<p class="muted">Вопросы не найдены</p>';
 }
 const check=(key,text,v,off=!canEdit())=>`<label class="check"><input data-field="${key}" type="checkbox" ${v?'checked':''} ${disabled(off)}><span>${ico('check')}</span>${esc(text)}</label>`;
 const field=(key,v,ph='',tag='input',extra='')=>`<${tag} data-field="${key}" ${extra} placeholder="${esc(ph)}" ${disabled(!canEdit())} ${tag==='input'?`value="${esc(v||'')}">`:`>${esc(v||'')}</${tag}>`}`;
@@ -984,9 +749,9 @@ function listPanel(){
   const notice=pending?'Проверяем порядок и переходы…':u.offline?'Не удалось обновить опрос':reason;
   const titleError=id=>errors.filter(t=>t.nodes.includes(id));
   return `<aside class="listpanel">
-    ${orderNotice()}<div id="dragstatus" aria-live="polite" hidden></div>${notice?`<div class="note row top">${ico(pending?'arrow path':'lock closed')}<div>${esc(notice)}
-    ${u.offline?btn('Повторить загрузку','reload','link'):errors.length&&!pending?btn(errors[0].type==='legacy'?'Проверить переходы':'Показать на схеме','issue:0','link'):''}
-    ${u.dirty?btn('Отменить изменения','revert','link'):''}</div></div>`:''}
+    ${orderNotice()}<div id="dragstatus" class="sr" aria-live="polite"></div>${notice?`<div class="note row top">${ico(pending?'arrow path':'lock closed')}<div>${esc(notice)}
+    ${u.offline?btn('Повторить загрузку','reload','link'):errors.length&&!pending?btn(errors[0].type==='legacy'?'Уточнить переход':'Исправить на схеме','issue','link'):''}
+</div></div>`:''}
     <div id="questions">${m.sections.map(s=>{
       const shut=u.closed[s.id],inside=errors.filter(e=>e.nodes.some(n=>s.questionIds.includes(n)));
       return `<section data-section="${s.id}">
@@ -997,8 +762,8 @@ function listPanel(){
           const q=byId(m,id),bad=titleError(id)[0];
           return `<div class="qrow row ${u.changed?.includes(id)?'touched':''} ${id===u.q?'active':''} ${bad?'err':''} ${bad?.type==='legacy'?'unclear':''}" data-q="${id}">
             <button data-act="question" data-id="${id}" title="${esc(q.title)}" class="openq"><span>${orderOf(m,id)}. ${esc(q.title)||'Без названия'}</span><small>${ico(iconType(q))}${typeNames[q.type]}${q.format==='date'?' · Дата':''}</small></button>
-            ${bad?btn('','locate:'+errors.indexOf(bad),'erricon','exclamation circle',false,bad.message):''}
-            ${data.canEdit?`<button class="handle mini" data-grip="${id}" title="${esc(notice||'Переместить вопрос')}" aria-label="Переместить вопрос ${orderOf(m,id)}" ${disabled(!!notice)}>${ico('dots')}</button>`:''}
+            ${bad?ico('exclamation circle'):''}
+            ${data.canEdit?`<button class="handle mini" aria-keyshortcuts="ArrowUp ArrowDown" data-grip="${id}" title="${esc(notice||'Переместить вопрос')}" aria-label="Переместить вопрос ${orderOf(m,id)}" ${disabled(!!notice)}>${ico('dots')}</button>`:''}
           </div>`;
         }).join('')+(data.canEdit?btn('Добавить вопрос','add:'+s.id,'link add','plus',!canEdit()):'')}
       </section>`;
@@ -1019,7 +784,7 @@ function answerFields(q){
   const matrix=q.type.includes('matrix');
   return `${matrix?`<h3>Настройки матрицы</h3><label>Строки матрицы</label>${q.rows.map((x,i)=>field('rows.'+i,x,'Введите текст строки')).join('')}`:q.type==='scale'?`<h3>Настройки шкалы</h3>${pick('scale',q.scale||'Звёзды',['Звёзды','Смайлы','Шкала с шагом'].map(x=>[x,x]),q.scale||'Звёзды')}`:variantSettings(q)}
     <div class="row listhead" id="listhead"><h4>${matrix?'Столбцы матрицы':q.type==='scale'?'Описания ответов':'Список ответов'} <em>*</em></h4>
-      ${data.branching?btn('На схеме','onmap','link','dataflow'):''}<div class="grow"></div>
+      <div class="grow"></div>
       ${matrix||q.type==='scale'?'':check('rich','Расширенное форматирование',q.layout!==1&&q.rich,!canEdit()||q.layout===1)}
     </div>
     ${data.branching&&!q.required?`<div class="note row">${ico('exclamation circle')}Если пропустить вопрос, откроется следующий по порядку</div>`:''}
@@ -1031,7 +796,7 @@ function answerFields(q){
           <div class="value row">${i+1}${field('ans.'+a.id,a.text,'Введите вариант ответа')}</div>
           ${data.branching&&!matrix?selectTarget(q,a,'inline'):''}</div>
           ${data.canEdit?`<div class="row answer-tools">${field('score.'+a.id,a.score,'—','input','class="narrow" type="number" aria-label="Баллы"')}${btn('','delans:'+a.id,'mini','trash',!canEdit(),'Удалить ответ')}<button class="mini grip" data-answergrip="${a.id}" title="Переместить ответ" ${disabled(!canEdit())}>${ico('dots')}</button></div>`:''}
-          </div>${bad?`<div class="row ${bad.type==='legacy'?'warning':'danger'}">${ico('exclamation circle')}${esc(bad.message)}${btn('На схеме','edge:'+a.id,'link')}</div>`:''}
+          </div>${bad?`<div class="row ${bad.type==='legacy'?'warning':'danger'}">${ico('exclamation circle')}${esc(bad.message)}</div>`:''}
         </div>`;
     }).join('')}</div>
     ${data.canEdit?btn('Добавить ответ','addans','link','plus',!canEdit()):''}
@@ -1049,16 +814,14 @@ function content(){
     ${btn('Прикрепить файлы','attach','link','clip',!canEdit())}
     ${q.answers?answerFields(q):q.type==='file'?`<h3>Настройки файла</h3><label>Количество файлов</label>${field('limits.maxFiles',q.limits.maxFiles,'','input','type="number" min="1"')}<label>Максимальный размер файла, МБ</label>${field('limits.maximumMB',q.limits.maximumMB,'','input','type="number" min="1"')}`:
     `<h3>Настройки текстового ответа</h3><label>Формат ответа</label>${pick('format',q.format==='date'?'Дата':'Текст',[['text','Текст'],['date','Дата']],q.format)}`}
-    ${!q.answers&&data.branching?`<div class="note row">${ico('dataflow')}${esc(describe(q,ports(q)[0]))}<div class="grow"></div>${btn('На схеме','onmap','link')}</div>`:''}`}
+    ${!q.answers&&data.branching?`<div class="note row">${ico('dataflow')}${esc(describe(q,ports(q)[0]))}<div class="grow"></div></div>`:''}`}
     </div></div>${listPanel()}</div>`;
 }
 
 function orderNotice(){
-  if(!u.result||pending)return '';
+  if(!u.result||pending||u.offline||errors.length)return '';
   const r=u.result;
   return `<div class="note result ${r.ok?'ok':''}"><div class="row top">${ico(r.ok?'check circle':'exclamation circle',20)}<div class="grow">${esc(r.msg)}</div>${btn('','hideResult','mini','cross',false,'Скрыть')}</div>
-    ${r.route?btn('Почему нельзя переместить?','reason','link'):''}
-    ${r.ok&&data.branching?btn('Проверить на схеме','reviewOrder','link'):''}
     </div>`;
 }
 function compareOrder(old,m,id){
@@ -1075,7 +838,6 @@ function compareOrder(old,m,id){
 }
 
 
-
 const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
 const clamp=(v,l,r)=>Math.max(l,Math.min(v,r));
 const esc=x=>String(x??'').replace(/[<>"&']/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;','&':'&amp;',"'":'&#39;'}[c]));
@@ -1085,24 +847,22 @@ function btn(label,action,cl='btn',icon='',off=false,title=''){
   const [a,id='']=action.split(/:(.*)/);
   return `<button class="${cl}" data-act="${a}" data-id="${id}" ${disabled(off)} ${title?`aria-label="${esc(title)}" title="${esc(title)}"`:''}>${icon?ico(icon,cl==='mini'?20:16):''}${esc(label)}</button>`;
 }
-let data,u,key,errors=[],pending=null,confirmed,geom,camera,positions,op=0,zoom=1,menu,drag,toastTimer,actual,manualZoom=false,prevCamera,simVersion;
-const baseKey='demo.survey-editor.v2.';
+let data,u,key,errors=[],pending=null,confirmed,geom,camera,positions,op=0,zoom=1,menu,drag,toastTimer,actual,manualZoom=false;
+const baseKey='demo.survey-editor.v3.';
 const getLocal=k=>{try{return JSON.parse(localStorage.getItem(baseKey+k))}catch{return null}};
 function persist(){
   if(key!=='05')return;
-  try{localStorage.setItem(baseKey+'saved',JSON.stringify({data:confirmed,positions}))}catch{}
+  try{localStorage.setItem(baseKey+'saved',JSON.stringify({data:confirmed}))}catch{}
 }
 function resize(){
-  $('#demo').classList.toggle('expanded',!!u.expanded&&u.tab===3);
   zoom=manualZoom?1:Math.min(1,window.innerWidth/1536);
   $('#demo').style.zoom=zoom;
-  $('#demo').classList.toggle('full',key==='03b'&&u.tab===2);$('#demo').classList.toggle('dropdownFrame',key==='04');
   document.body.classList.toggle('unscaled',manualZoom);
 }
 function shell(){
   const nav=[['user double','Моя команда'],['briefcase','Моя компания'],['document','Заявки и запросы'],['chart line','Эффективность'],['book','Обучение'],['arrow square','Карьера'],['play','Наставничество'],['flag','Оценка'],['folder','Другое'],['arrow diagonal right-up','Внешние ссылки']];
   const tabs=['Основная информация','Настройки','Содержание',...(data.branching?['Ветвление']:[])];
-  const blocked=!!(pending||u.checking||u.offline||u.draft);
+  const blocked=!!(pending||u.offline||errors.length);
   return `<nav>${LOGO}<div class="row navsearch">${ico('magnifier')}Поиск по меню<div class="grow"></div>${ico('chevron left square',20)}</div>
   ${nav.map(([ic,text],i)=>`<div class="row navitem">${ico(ic,20)}${text}<div class="grow"></div>${i?ico('chevron down'):''}</div>`).join('')}
   <div class="grow"></div><div class="row navitem support">${ico('lifering',20)}Поддержка</div></nav>
@@ -1110,9 +870,9 @@ function shell(){
   <main>
     <div class="heading"><div class="row">${btn('Назад','back','back','arrow left')}<div class="grow"></div>${!data.canEdit?'<span class="muted">Только просмотр</span>':''}</div>
     ${u.tab===0?field('survey.title',data.title,'Введите название опроса *','input','class="surveytitle" aria-label="Название опроса"'):`<h3>${esc(data.title)||'Без названия'}</h3>`}
-    <div class="tabs row">${tabs.map((x,i)=>`<button data-act="tab" data-id="${i}" aria-current="${i===u.tab?'page':'false'}" ${disabled(!!pending)}>${x}${i===3&&errors.length?`<span class="badge ${onlyLegacy()?'warnbadge':''}">${ico('exclamation circle')}${errors.filter(e=>e.type!=='legacy').length||errors.length}</span>`:''}</button>`).join('')}</div></div>
+    <div class="tabs row">${tabs.map((x,i)=>`<button data-act="tab" data-id="${i}" aria-current="${i===u.tab?'page':'false'}" ${disabled(!!pending)}>${x}${i===3&&errors.length?`<span class="badge ${onlyLegacy()?'warnbadge':''}">${ico('exclamation circle')}</span>`:''}</button>`).join('')}</div></div>
     <div class="working">${[info,settings,content,board][u.tab]()}</div>
-    <footer class="row">${errors.length&&data.canAssign?btn(onlyLegacy()?'Уточните тип перехода':'Проверьте переходы',onlyLegacy()?'issue:0':'issues',onlyLegacy()?'link warning':'link danger','exclamation circle'):''}<div class="grow"></div>${data.canStats?btn('Смотреть статистику','stats','btn','',!ids(data).length||blocked):''}${btn('Предпросмотр','preview','btn','',!ids(data).length||blocked)}${data.canAssign?btn('Назначить','assign','btn primary','',blocked):''}${btn('','help','mini','question circle',false,'Справка')}</footer>
+    <footer class="row"><div class="grow"></div>${data.canStats?btn('Смотреть статистику','stats','btn','',!ids(data).length||blocked):''}${btn('Предпросмотр','preview','btn','',!ids(data).length||blocked)}${data.canAssign?btn('Назначить','assign','btn primary','',blocked):''}${btn('','help','mini','question circle',false,'Справка')}</footer>
     <div id="toast" role="status" hidden></div><div id="overlay" hidden></div><div id="popup" class="pop" hidden></div>
   </main>`;
 }
@@ -1126,13 +886,11 @@ function clearMenu(){
 }
 function draw(options={}){
   const scroll=$('#questions')?.scrollTop||0,form=$('#formscroll')?.scrollTop||0;
-  errors=validate(data);menu=null;u.hover=null;
+  errors=validate(data);menu=null;
   if(u.tab===3&&!data.branching)u.tab=2;
-  if(u.tab!==3)u.expanded=false;
   if(!byId(data,u.q))u.q=ids(data)[0];
-  if(!byId(data,u.node)&&u.panel!=='errors'){u.panel=null;u.rule=u.node=null}
-  if(!errors.length&&u.panel==='errors')u.panel=null;
-  if(u.tab===3)geom=geometry(data,positions,u.folds);
+  if(u.rule&&!byAnswer(data,u.rule))u.rule=null;
+  if(u.tab===3)geom=geometry(data,positions);
   resize();$('#demo').innerHTML=shell();
   if($('#questions')){
     $('#questions').scrollTop=scroll;
@@ -1140,7 +898,7 @@ function draw(options={}){
     const focusA=u.answer&&$(`[data-answer="${u.answer}"]`);
     if(options.open&&row)reveal($('#questions'),row);
     let fs=$('#formscroll');
-    fs.scrollTop=key==='03b'||options.top?0:options.open&&$('#listhead')?$('#listhead').offsetTop-96:form;
+    fs.scrollTop=options.top?0:options.open&&$('#listhead')?$('#listhead').offsetTop-96:form;
     if(options.open&&focusA){
       reveal(fs,focusA);
       if(options.flash){focusA.classList.add('flash');focusA.querySelector('.drop')?.focus({preventScroll:true})}
@@ -1148,10 +906,10 @@ function draw(options={}){
     if(options.handle)$(`[data-grip="${options.handle}"]`)?.focus({preventScroll:true});
   }
   if($('#scene')){
-    if(options.fit)fit();else if(!camera){camera={x:0,y:0,z:1};if(!geom.wide&&!u.panel)fit();else transform()}else transform();
-    if(options.center)center(options.center);else if(options.fit&&u.panel==='edge'&&u.rule)center([u.node,target(data,byId(data,u.node),findEdge(u.rule))]);
-    if(!options.center&&u.rule&&u.panel==='edge'&&u.tab===3&&options.open)center([u.node,target(data,byId(data,u.node),findEdge(u.rule))]);
-    if(options.focus)$(`[data-act="edge"][data-id="${options.focus}"].porttext`)?.focus({preventScroll:true});
+    if(options.fit||!camera&&!geom.wide)fit();
+    else{if(!camera)camera={x:0,y:0,z:1};transform()}
+    if(options.center)center(options.center,Math.max(camera.z,1));
+    if(options.focus)portButton(options.focus)?.focus({preventScroll:true});
   }
 }
 function reveal(scroller,el){
@@ -1160,113 +918,44 @@ function reveal(scroller,el){
   if(b.top<a.top)scroller.scrollTop-=(a.top-b.top)/zoom+12;
 }
 function start(id='05',restore=false){
-  clearTimeout(toastTimer);op++;cancelDrag();pending=menu=prevCamera=camera=null;
+  clearTimeout(toastTimer);op++;cancelDrag();pending=menu=camera=null;
   key=demos.some(x=>x[0]===id)?id:'05';
   let saved=restore&&key==='05'?getLocal('saved'):null;
-  data=saved?.data||fixture(key);confirmed=copy(data);positions=saved?.positions||{};
-  u={tab:demos.find(x=>x[0]===key)[3],q:key==='13b'?'E':ids(data)[0],closed:{},folds:{},expanded:key==='05d',failed:key==='15b',search:''};
+  data=saved?.data||fixture(key);confirmed=copy(data);positions={};
+  u={tab:demos.find(x=>x[0]===key)[3],q:ids(data)[0],closed:{},search:''};
   resize();$('#notes').innerHTML=guide();window.scrollTo(0,0);
-  if(key==='05a')u.q=u.node=ids(data)[3];
-  if(['05f','05g'].includes(key))u.folds[data.sections.at(-1).id]=true;
   if(key==='12')compareOrder(fixture('08'),data,ids(data)[1]);
-  if(key==='05b')u.search='';
-  if(['06','07','07b','18a'].includes(key)){
-    u.panel='edge';u.rule='a1';u.node='A';
-    if(key==='07')u.draft='D';
-    if(key==='07b'){u.draft='sequence';u.removing=true}
-  }
-  if(key.startsWith('16')||key==='17'){u.panel='errors';u.problem=0}
-  if(key==='15')u.checking=true;
-  const scroll=['03','04','08','08b','09','09a','10','11','12','12b','13b','14','14a','14b','14c','14d','18','19','19b','19c','19d','20','21','21b','21c','21d'].includes(key);
-  draw({open:scroll});
-  if(u.panel==='edge'){prevCamera={x:0,y:0,z:1};center([u.node,proposedTarget()])}
-  if(key==='05e'){findQuestion(ids(data)[31]);center([...traceRoutes(data,u.node).nodes])}
-  if(key==='05i'){findQuestion(ids(data)[18]);center([...traceRoutes(data,u.node).nodes])}
-  if(key==='05h')fit();
-  if(['05f','05g'].includes(key)){
-    center(['group-'+data.sections.at(-1).id]);
-    if(key==='05g')fix(0);
-  }
-  if(u.panel==='errors')center(errors[0].nodes);
-  if(key==='04'){$('#formscroll').scrollTop=$('#listhead').offsetTop-16;openMenu($('.drop.inline'),true);}
+  draw({open:true});
+  if(key==='07')openAnswer(byId(data,u.q).answers[0].id);
   if(key==='09')demoSort(ids(data)[2]);
-  if(key==='09a')beginKeyboard(ids(data)[2],1);
-  if(key==='10')showToast('Вопрос можно перемещать только внутри своей секции',true,'',true);
-
-  if(key==='15')runCheck(true);
-  if(key==='17')stopAssign(true);
-  if(key==='11')submit('C',1,3800);
-  if(key.startsWith('14')||['20','21','21b','21c','21d'].includes(key)){
-    u.simulated=true;
-    const [q,i]=['14','14a'].includes(key)?['B',0]:key==='14b'?['D',2]:['C',1];
-    submit(q,i,0);if(key==='14a')showRejection();
-  }
+  if(key==='14')submit(ids(data)[1],0,0);
   if(key==='05'&&!restore)persist();
-  if(['20a','21a','21e'].includes(key)){u.simulated=true;u.simMode=({'20a':'20','21a':'21','21e':'21b'})[key];draw({open:true})}
 }
 function update(opts={}){
-  const issues=validate(data);
-  u.dirty=issues.length>0;
-  if(!u.dirty){data.version++;confirmed=copy(data);persist()}
-  if(u.problem!=null){u.problem=issues.findIndex(e=>e.edgeIds.includes(u.rule));if(u.problem<0)u.problem=null}
+  if(!validate(data).length){data.version++;confirmed=copy(data);persist()}
   draw(opts);
 }
 function toContent(id,answer,flash=true){
   u.q=id||ids(data)[0];u.answer=answer;u.closed[group(data,u.q)?.id]=false;
-  u.tab=2;u.expanded=false;draw({open:true,flash});
+  u.tab=2;draw({open:true,flash});
 }
-function focusProblem(i,focus=true){
-  const err=errors[i];if(!err)return;
-  center(err.nodes,Math.max(1,camera?.z||1));
-  if(focus)$(`[data-box="${err.id}"] .nodehead`)?.focus({preventScroll:true});
+function portButton(a){
+  return $$('.porttext[data-id]').find(el=>el.dataset.id===a);
 }
-function listErrors(i=0){
-  if(!errors.length)return;
-  bookmark();errors[i]?.nodes.forEach(revealSection);
-  Object.assign(u,{tab:3,node:null,rule:null,panel:'errors',problem:i,draft:null});draw();focusProblem(i);
+function openAnswer(aid,locate=false){
+  const q=owner(data,aid);if(!q||!byAnswer(data,aid)||!canEdit())return;
+  if(menu?.id===aid){clearMenu();return}
+  Object.assign(u,{tab:3,q:q.id,answer:aid,rule:aid,focus:null,search:''});
+  draw(locate?{center:[q.id]}:{});
+  const el=portButton(aid);
+  if(el)openMenu(el,true);
 }
-function selectEdge(a,proposal=null){
-  const q=owner(data,a);if(!q)return;
-  revealSection(q.id);u.fixed=false;
-  if(!u.panel)prevCamera=camera?copy(camera):null;
-  const item=findEdge(a);if(!item)return;
-  const to=target(data,q,item);
-  revealSection(to);if(proposal)revealSection(proposal);
-  Object.assign(u,{tab:3,q:q.id,node:q.id,rule:a,answer:a,panel:'edge',draft:proposal,removing:false,problem:null,search:''});
-  if(camera?.z<.63)camera.z=1;
-  draw({center:[q.id,proposedTarget()]});
-  $('.drawer .drop.panel')?.focus({preventScroll:true});
-}
-function closeDrawer(clear=true){
-  if(u.draft)return askDiscard(()=>closeDrawer(clear));
-  u.fixed=false;
-  u.panel=u.problem=u.draft=null;
-  if(clear){u.node=u.rule=null}
-  if(prevCamera){camera=prevCamera;prevCamera=null}
-  draw();
-  if(!camera)fit();
-}
-function fix(i){
-  const e=errors[i];if(!e)return;
-  bookmark();e.nodes.forEach(revealSection);
-  if(e.rule)selectEdge(e.rule);
-  else{
-    listErrors(i);
-    const s=group(data,e.id),idx=s.questionIds.indexOf(e.id);
-    const possible=Array.from({length:idx},(_,j)=>idx-1-j).find(j=>!validate(reordered(data,e.id,j)).some(x=>x.type==='lost'&&x.id===e.id));
-    if(possible!=null&&canEdit()){
-      u.restoreAt={id:e.id,idx:possible};
-      $('.diagnostic.active').insertAdjacentHTML('beforeend',btn('Переместить перед вопросом '+num(s.questionIds[possible]),'restoreOrder','btn soft'));
-    }else toContent(e.id,e.rule);
-  }
-}
-function runCheck(slow=false){
-  let seq=++op;u.checking=true;u.failed=false;draw();
-  setTimeout(()=>{if(seq!==op)return;u.checking=false;errors=validate(data);if(errors.length)listErrors();else{draw();showToast('Ошибок нет')}},slow?4200:620);
-}
-function stopAssign(permanent=false){
-  if(onlyLegacy()){fix(0);showToast('Сначала уточните тип перехода',true);return}
-  listErrors();showToast('Исправьте ошибки ветвления, чтобы назначить опрос',true,'',permanent);
+function fix(i=0){
+  const err=errors[i];if(!err||!canEdit())return;
+  const previous=ids(data)[num(err.id)-2];
+  const aid=err.rule||data.lastRule||byId(data,previous)?.answers?.[0]?.id;
+  if(byAnswer(data,aid))openAnswer(aid,true);
+  else toContent(err.id);
 }
 function dialog(title,body,act='',accept='Подтвердить'){
   const box=$('#overlay');box.hidden=false;
@@ -1274,31 +963,29 @@ function dialog(title,body,act='',accept='Подтвердить'){
   ($('input',box)||$('button',box)).focus({preventScroll:true});
 }
 function launch(assign){
-  if(pending||u.offline||u.checking||u.draft||assign&&!data.canAssign)return;
+  if(pending||u.offline||errors.length||assign&&!data.canAssign)return;
   const fail=checkForm(data);
   if(fail){
     if(fail[1])toContent(fail[1]);
     else{u.tab=fail[2]||!ids(data).length?2:0;if(fail[2])u.closed[fail[2]]=false;draw()}
     showToast(fail[0],true);return;
   }
-  if(u.failed){u.tab=3;draw();showToast('Не удалось проверить схему',true,btn('Повторить','check','link'));return}
-  errors=validate(data);
-  if(errors.length){if(assign)stopAssign();else listErrors();return}
-  dialog(assign?'Назначить опрос':'Предпросмотр',`<h4>${esc(data.title)}</h4><p>${ids(data).length} вопросов · ${data.branching?'Ветвление включено':'Без ветвления'}</p><p>${assign?'Проверка пройдена. В рабочей версии здесь откроется выбор участников. Назначение не отправлено.':'Опрос готов к просмотру. Прохождение опроса в этот пример не входит.'}</p>`);
+  showToast(assign?'Проверка пройдена. В демо назначение не отправляется.':'Схема готова. Прохождение опроса в демо недоступно.');
 }
 function submit(id,i,delay=1250){
-  if(pending||deny(data)||u.offline||u.draft||u.checking||i===group(data,id).questionIds.indexOf(id))return;
+  if(pending||deny(data)||u.offline||i===group(data,id).questionIds.indexOf(id))return;
   u.result=u.changed=u.changeRules=null;pending=reordered(data,id,i);const seq=++op;
   if(delay)draw();
   function finish(){
     if(seq!==op||!pending)return;
-    const r=saveOrder(confirmed,pending,u.simulated?(u.simMode||key):'');
-    actual=copy((u.simMode||key)==='21d'?pending:r.m);u.simulated=false;
+    const r=saveOrder(confirmed,pending,u.simMode||'');
+    actual=copy(u.simMode==='21d'?pending:r.m);
     const prior=data;data=r.m;confirmed=copy(data);pending=null;u.offline=r.offline;
     if(r.ok)compareOrder(prior,data,id);
     else u.result={...r,msg:(u.simMode||key)==='21d'?'Нет ответа сервера. Проверьте сохранённый порядок':r.msg};
-    if((u.simMode||key)==='21'){u.closed[data.sections[0].id]=true;u.q=r.focus}
-    persist();draw({handle:delay?id:null,open:key==='21'});
+    u.simMode=null;u.rule=u.focus=null;
+    persist();draw({handle:delay?id:null});
+    const grip=delay&&$(`[data-grip="${id}"]`);if(grip)reveal($('#questions'),grip);
   }
   if(delay)setTimeout(finish,delay);else finish();
 }
@@ -1309,7 +996,8 @@ function openMenu(el,targetMenu){
   menu={el,id,targetMenu,fold:{}};
   const r=el.getBoundingClientRect(),frame=$('main').getBoundingClientRect();
   const left=(r.left-frame.left)/zoom,top=(r.top-frame.top)/zoom;
-  const w=Math.min(Math.max(324,r.width/zoom),803);
+  const onMap=u.tab===3&&targetMenu;
+  const w=onMap?420:Math.min(Math.max(324,r.width/zoom),803);
   el.setAttribute('aria-expanded','true');
   pop.innerHTML=targetMenu?`<label class="search">${ico('magnifier')}<input id="filter" placeholder="Поиск по номеру или тексту" autocomplete="off"></label><div class="choices">${menuBody(byAnswer(data,id))}</div>`:
     JSON.parse(el.dataset.items).map(([v,t])=>`<button class="option" data-act="option" data-id="${v}">${esc(t)}${v===el.dataset.value?ico('check'):''}</button>`).join('');
@@ -1317,21 +1005,30 @@ function openMenu(el,targetMenu){
   pop.style.width=w+'px';pop.style.left=clamp(left,12,$('main').clientWidth-w-12)+'px';
   const h=pop.offsetHeight;
   const below=top+r.height/zoom+8;
-  pop.style.top=(below+h<$('main').clientHeight-12?below:Math.max(8,top-h-8))+'px';
+  if(onMap){
+    const right=left+r.width/zoom+22;
+    pop.style.left=clamp(right+w<$('main').clientWidth-12?right:left-w-12,8,$('main').clientWidth-w-12)+'px';
+    const y=below+h<$('main').clientHeight-64?below:top-h-12>12?top-h-12:top-12;
+    pop.style.top=clamp(y,12,$('main').clientHeight-h-76)+'px';
+  }else pop.style.top=(below+h<$('main').clientHeight-12?below:Math.max(8,top-h-8))+'px';
+  const picked=$('.picked',pop);if(picked)reveal($('.choices',pop),picked);
   ($('#filter')||$('.option:not(:disabled)',pop))?.focus({preventScroll:true});
 }
-function applyRule(aid,v,fromDrawer){
+function applyRule(aid,v){
   const q=owner(data,aid),a=byAnswer(data,aid);
   if(!canEdit()||!a||!v||q.id===v)return;
-  const wasIssue=errors.some(e=>e.edgeIds.includes(aid));
-  for(const entry of q.type.includes('matrix')?q.answers:[a]){entry.previous=entry.targetId;changeRule(entry,v)}
-  u.fixed=wasIssue&&!validate(data).some(e=>e.edgeIds.includes(aid));u.result=null;
+  for(const entry of q.type.includes('matrix')?q.answers:[a]){
+    const old=target(data,q,entry);if(byId(data,old))entry.previous=old;
+    changeRule(entry,v);
+  }
   data.lastRule=aid;
-  Object.assign(u,{draft:null,removing:false,rule:aid,node:q.id,q:q.id,answer:aid,problem:null,panel:fromDrawer?'edge':null});
-  update(fromDrawer?{center:[q.id,target(data,q,a)]}:{open:true,flash:true});
-  if(!errors.length)showToast('Переход сохранён');
-  else if(!errors.some(e=>e.edgeIds.includes(aid)))showToast('Переход исправлен',false,fromDrawer?'':btn('К следующей ошибке','nextIssue','link'));
-  else if(errors.some(e=>e.edgeIds.includes(aid)))showToast('Проверьте переходы. Изменения пока не сохранены',true,btn('Показать','issues','link'));
+  Object.assign(u,{rule:aid,q:q.id,answer:aid,result:null,focus:null,changed:null,changeRules:null});
+  const onMap=u.tab===3;
+  update(onMap?{focus:aid}:{open:true,flash:true});
+  if(onMap){
+    const port=portButton(aid)?.getBoundingClientRect(),r=$('#viewport').getBoundingClientRect();
+    if(port&&(port.top<r.top||port.bottom>r.bottom||port.left<r.left||port.right>r.right))center([q.id]);
+  }
 }
 function makeAnswer(text=''){return {id:'r'+Math.random().toString(36).slice(2),text,transition:'sequence'}}
 function addNew(sid,duplicate=false){
@@ -1340,30 +1037,14 @@ function addNew(sid,duplicate=false){
   q.id=id;
   if(duplicate){q.title+=' (копия)';q.answers?.forEach(a=>a.id=makeAnswer().id)}
   data.questions.push(q);s.questionIds.splice(duplicate?s.questionIds.indexOf(u.q)+1:s.questionIds.length,0,id);
-  u.closed[sid]=false;u.q=id;u.node=u.rule=u.panel=null;camera=null;update({open:true,top:true});
+  u.closed[sid]=false;u.q=id;u.focus=u.rule=null;camera=null;update({open:true,top:true});
   $('[data-field="title"]')?.focus({preventScroll:true});
 }
 
-let discardAction;
-function askDiscard(fn){
-  discardAction=fn;
-  dialog('Отменить изменение перехода?','Новая цель ещё не применена. Если продолжить, останется прежний переход.','discard','Отменить правку');
-  $('[data-act="dismissDialog"].btn').textContent='Продолжить правку';
-}
-function showRejection(){
-  if(!u.result?.route)return;
-  dialog('Перенос отменён',`<p>${esc(u.result.msg)}</p><div class="note">${esc(u.result.route)}</div><p>Действующий порядок и переходы сохранены.</p>`);
-}
 function findQuestion(id){
-  bookmark();revealSection(id);
-  Object.assign(u,{tab:3,panel:null,rule:null,problem:null,node:id,q:id,search:'',draft:null});
-  prevCamera=null;draw();center([id],Math.max(1,camera.z));
-  $(`[data-box="${id}"]`)?.classList.add('flash');
-}
-function stage(to,remove=false){
-  u.draft=to;u.removing=remove;
-  const dest=proposedTarget();revealSection(dest);
-  draw({center:[u.node,dest]});
+  u.q=u.focus=id;u.rule=u.answer=null;u.search='';
+  draw({center:[id]});
+  const box=$(`[data-box="${id}"]`);box?.classList.add('flash');$('.nodehead',box)?.focus({preventScroll:true});
 }
 
 
@@ -1376,17 +1057,8 @@ function feedback(){
   const marker=$(`[data-q="${all[index]||all.at(-1)}"]`);
   if(!invalid&&marker){
     marker.classList.add('line',index===all.length?'after':'before');
-    marker.dataset.after=index?'После вопроса '+num(all[index-1]):'В начало секции';
-    if(keyboard)reveal(sc,marker);
   }
-  const msg=$('#dragstatus');msg.hidden=!invalid&&!keyboard;
-  msg.textContent=invalid?dragMessage:`Позиция ${index+1} · Пробел — поставить, Esc — отменить`;
-}
-function beginKeyboard(id,idx){
-  if(deny(data)||pending||u.offline)return;
-  const row=$(`[data-q="${id}"]`);
-  drag={kind:'sort',id,index:idx??group(data,id).questionIds.indexOf(id),keyboard:true,row};
-  row.classList.add('held');$('.handle',row).focus({preventScroll:true});feedback();
+  $('#dragstatus').textContent=invalid?dragMessage:'Позиция '+(index+1);
 }
 function cancelDrag(){
   if(!drag)return;
@@ -1397,16 +1069,12 @@ function cancelDrag(){
     cancelAnimationFrame(drag.raf);
   }
   if(drag.kind==='answer')$$('.answer').forEach(x=>x.classList.remove('held','before','after','line'));
-  if(drag.kind==='wire'&&$('#viewport')){
-    $('#viewport').classList.remove('drawing');$('#newlink')?.removeAttribute('d');
-    $$('.eligible,.over').forEach(el=>el.classList.remove('eligible','over'));$('#drawhint').hidden=true;
-  }
   if(drag.kind==='node'||drag.kind==='pan')$('#viewport')?.classList.remove('moving');
   drag=null;
 }
 function dropSort(){
   let {id,index,invalid}=drag;
-  cancelDrag();if(invalid)return showToast(dragMessage,true);
+  cancelDrag();if(invalid){u.result={msg:'Порядок не изменён. '+dragMessage+'.'};draw({handle:id});return}
   submit(id,index);
 }
 function sortedHover(ev){
@@ -1432,10 +1100,10 @@ document.addEventListener('pointerdown',ev=>{
   if(menu&&!ev.target.closest('#popup')&&!menu.el.contains(ev.target))clearMenu();
   if(!ev.target.closest('.searchbox')&&$('#matches'))$('#matches').hidden=true;
   if(drag?.demo){const accepted=ev.target.closest('.line');cancelDrag();if(accepted){suppress=true;submitDemo();return}}
-  if(ev.button!==0||drag||ev.target.closest('[disabled],#mini,.area,.folded'))return;
-  const t=ev.target,grip=t.closest('[data-grip]'),node=t.closest('[data-move]'),wire=t.closest('[data-wire],.porttext'),answer=t.closest('[data-answergrip]');
+  if(ev.button!==0||drag||ev.target.closest('[disabled],.area'))return;
+  const t=ev.target,grip=t.closest('[data-grip]'),node=t.closest('[data-move]'),answer=t.closest('[data-answergrip]');
   const start={sx:ev.clientX,sy:ev.clientY};
-  if(wire&&$('#routeTip'))$('#routeTip').hidden=true;
+
   if(grip&&!deny(data)&&canEdit()){
     ev.preventDefault();const row=grip.closest('.qrow'),ghost=row.cloneNode(true);
     ghost.removeAttribute('data-q');ghost.className='qrow row ghost';ghost.style.width=row.offsetWidth+'px';$('main').append(ghost);row.classList.add('held','floating');grip.focus({preventScroll:true});
@@ -1444,9 +1112,6 @@ document.addEventListener('pointerdown',ev=>{
     drag={...start,kind:'answer',id:answer.dataset.answergrip};ev.preventDefault();
   }else if(node&&!t.closest('.erricon')){
     const id=node.dataset.move;drag={...start,kind:'node',id,b:copy(geom.boxes[id])};
-  }else if(wire&&!u.draft&&canEdit()&&byAnswer(data,wire.dataset.wire||wire.dataset.id)){
-    const id=wire.dataset.wire||wire.dataset.id,from=owner(data,id).id,b=geom.boxes[from];
-    drag={...start,kind:'wire',id,from,x:b.x+b.w,y:b.y+90+ports(byId(data,from)).findIndex(a=>a.id===id)*30};
   }else if(t.closest('#viewport')&&!t.closest('.edge,.node,.terminal'))drag={...start,kind:'pan',cam:copy(camera)};
 });
 document.addEventListener('pointermove',ev=>{
@@ -1468,19 +1133,6 @@ document.addEventListener('pointermove',ev=>{
     const el=$(`[data-box="${d.id}"]`);el.style.left=b.x+'px';el.style.top=b.y+'px';el.style.zIndex=4;
     $('.wires').innerHTML=graphSVG();return;
   }
-  if(d.kind==='wire'){
-    const v=$('#viewport');v.classList.add('drawing');
-    const p=point(ev),hint=$('#drawhint');
-    $('#newlink').setAttribute('d',`M${d.x},${d.y}C${d.x+60},${d.y} ${p.x-60},${p.y} ${p.x},${p.y}`);
-    d.to=null;
-    for(const n of $$('.node[data-box]')){
-      const id=n.dataset.box,box=geom.boxes[id],valid=id!==d.from;
-      n.classList.toggle('eligible',valid);
-      const over=valid&&p.x>=box.x-20&&p.x<=box.x+box.w&&p.y>=box.y-4&&p.y<=box.y+box.h+4;
-      n.classList.toggle('over',over);if(over)d.to=id;
-    }
-    hint.hidden=false;hint.textContent=d.to?'Перейти к вопросу '+num(d.to):'Перетащите линию ко входу другого вопроса';
-  }
 });
 document.addEventListener('pointerup',ev=>{
   if(!drag||drag.keyboard||drag.demo)return;
@@ -1488,15 +1140,13 @@ document.addEventListener('pointerup',ev=>{
   if(d.kind==='sort'){if(d.moved)sortedHover(ev);if(d.moved)dropSort();else cancelDrag();return}
   cancelDrag();
   if(!d.moved){
-    if(d.kind==='pan'&&u.panel)closeDrawer();
-    else if(d.kind==='pan'&&u.node){u.node=u.rule=null;draw()}
+    if(d.kind==='pan'&&(u.rule||u.focus)){u.focus=u.rule=null;draw()}
     return;
   }
-  if(d.kind==='wire'&&d.to)selectEdge(d.id,d.to);
   if(d.kind==='node'){
     const b=geom.boxes[d.id];
     const overlap=Object.values(geom.boxes).some(t=>t!==b&&b.x<t.x+t.w+12&&b.x+b.w+12>t.x&&b.y<t.y+t.h+12&&b.y+b.h+12>t.y);
-    if(!overlap){positions[d.id]={x:b.x,y:b.y};persist()}
+    if(!overlap){positions[d.id]={x:b.x,y:b.y};}
     draw();if(overlap)showToast('Оставьте место между карточками',true);
   }
   if(d.kind==='answer'&&d.to&&d.to!==d.id){
@@ -1519,19 +1169,19 @@ document.addEventListener('keydown',ev=>{
     if(menu){const el=menu.el;clearMenu();el.focus({preventScroll:true});return}
     if(!$('#overlay').hidden){$('#overlay').hidden=true;return}
     if($('#matches')&&!$('#matches').hidden){$('#matches').hidden=true;return}
-    if(u.draft){askDiscard(()=>{u.draft=null;u.removing=false;draw()});return}
-    if(u.panel){closeDrawer();return}if(u.expanded)toggleExpand();return;
+    if(u.rule||u.focus){u.rule=u.focus=null;draw()}return;
+  }
+  if(menu&&['ArrowDown','ArrowUp'].includes(code)){
+    ev.preventDefault();const rows=$$('#popup .option:not(:disabled)');
+    if(rows.length)rows[clamp(rows.indexOf(t)+(code==='ArrowDown'?1:-1),0,rows.length-1)].focus();
+    return;
   }
   if(t.id==='find'&&code==='Enter'){$('#matches [data-act="found"]')?.click();return}
   if(t.id==='filter'&&code==='Enter'){$('#popup .option:not(:disabled)')?.click();return}
-  if(t.matches('[data-grip]')&&code===' '&&!drag){ev.preventDefault();beginKeyboard(t.dataset.grip);return}
-  if(drag?.keyboard){
-    if(['ArrowDown','ArrowUp',' '].includes(code)){
-      ev.preventDefault();
-      if(code===' ')dropSort();
-      else{drag.index=clamp(drag.index+(code==='ArrowDown'?1:-1),0,group(data,drag.id).questionIds.length-1);feedback()}
-    }
-    return;
+  if(t.matches('[data-grip]')&&['ArrowDown','ArrowUp'].includes(code)&&!pending){
+    ev.preventDefault();
+    const id=t.dataset.grip,arr=group(data,id).questionIds;
+    submit(id,clamp(arr.indexOf(id)+(code==='ArrowDown'?1:-1),0,arr.length-1));return;
   }
   if(t.matches('[role="button"]')&&['Enter',' '].includes(code)){ev.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 });
@@ -1568,27 +1218,10 @@ document.addEventListener('click',ev=>{
   if(suppress&&ev.detail){suppress=false;ev.preventDefault();return}
   ev.preventDefault();
   const act=el.dataset.act,id=el.dataset.id,q=byId(data,u.q);
-  if(drag?.keyboard||drag?.demo)cancelDrag();
-  if(u.draft&&(['close','node','edge','tab','incontent','option','group','back','issues','issue','return','found','show','revert'].includes(act))){
-    askDiscard(()=>{u.draft=null;u.removing=false;el.dispatchEvent(new MouseEvent('click',{bubbles:true}))});return;
-  }
+  if(drag?.demo)cancelDrag();
+  if(menu&&!el.closest('#popup')&&el!==menu.el)clearMenu();
   switch(act){
-    case 'discard':{const fn=discardAction;discardAction=null;$('#overlay').hidden=true;u.draft=null;u.removing=false;fn?.();return}
-    case 'expand':toggleExpand();return;
-    case 'mini':u.noMini=!u.noMini;renderMini();return;
-    case 'return':returnView();return;
-    case 'jump':revealSection(id);draw({center:[id]});return;
-    case 'arrange':u.undo={positions:copy(positions),camera:copy(camera)};positions={};persist();draw();if(u.node)center([u.node]);else if(geom.wide)panTo(0,0);else fit();return;
-    case 'undo':positions=u.undo.positions;camera=u.undo.camera;u.undo=null;persist();draw();return;
-    case 'group':{
-      const s=data.sections.find(s=>s.id===id);
-      u.folds[id]=!u.folds[id];u.panel=u.rule=u.node=u.problem=null;prevCamera=null;
-      draw({center:[u.folds[id]?'group-'+id:s.questionIds[0]]});return;
-    }
     case 'hideResult':u.result=null;draw();return;
-    case 'reason':showRejection();return;
-    case 'reviewOrder':u.tab=3;u.panel=u.rule=null;draw();return;
-    case 'nextIssue':fix(0);return;
     case 'resize':manualZoom=!manualZoom;resize();return;
     case 'up':window.scrollTo(0,0);return;
     case 'contents':$('#guide').scrollIntoView();return;
@@ -1596,56 +1229,34 @@ document.addEventListener('click',ev=>{
       const k=act==='home'?'05':act==='reset'?key:id;
       history.replaceState(null,'','#'+k);start(k);return;
     }
-    case 'tab':
-      if(u.tab===3&&+id===3&&errors.length){listErrors();return}
-      if(u.draft&&+id!==3){showToast('Примените или отмените изменение перехода',true);return}
-      u.tab=+id;if(u.tab===2&&u.node)toContent(u.node,u.rule,false);else draw({open:u.tab===2,center:u.tab===3&&u.node&&!u.panel?[u.node]:null});return;
+    case 'tab':{
+      const was=u.tab;u.tab=+id;
+      if(u.tab===2){toContent(u.q,u.answer,false);return}
+      draw({center:u.tab===3&&was===2&&u.q&&ids(data).length>12?[u.q]:null});return;
+    }
     case 'back':dialog('Редактор опросов','Подтверждённые изменения сохранены в этом примере. При повторном открытии неподтверждённые правки будут отменены.','reopen','Открыть заново');return;
-    case 'reopen':data=copy(confirmed);u.dirty=false;u.node=u.rule=u.panel=u.draft=null;u.tab=data.branching?3:0;draw();return;
+    case 'reopen':data=copy(confirmed);u.focus=u.rule=u.answer=null;positions={};camera=null;u.tab=data.branching?3:0;draw();return;
     case 'stats':dialog('Статистика опроса',`<h4>${esc(data.title)}</h4><p>Начали проходить — ${data.started+data.completed}</p><p>Завершили — ${data.completed}</p>`);return;
-    case 'help':dialog('Как настроить ветвление','<p>Нажмите на ответ или линию, чтобы задать переход. За заголовок можно переместить карточку.</p><p>Для смены порядка откройте «Содержание» и потяните шесть точек справа от вопроса.</p>');return;
+    case 'help':dialog('Как настроить ветвление','<p>Нажмите на строку ответа, чтобы задать переход. За заголовок можно переместить карточку.</p><p>Для смены порядка откройте «Содержание» и потяните шесть точек справа от вопроса.</p>');return;
     case 'dismissDialog':$('#overlay').hidden=true;return;
     case 'dismiss':$('#toast').hidden=true;return;
     case 'assign':case 'preview':launch(act==='assign');return;
-    case 'check':runCheck();return;
-    case 'issues':listErrors();return;
-    case 'show':listErrors(+id);return;
-    case 'issue':fix(+id);return;
+    case 'issue':fix();return;
     case 'locate':{let e=errors[+id];toContent(e.id,e.rule);return}
-    case 'restoreOrder':{
-      const {id,idx}=u.restoreAt;data=reordered(data,id,idx);u.panel=u.problem=null;
-      update({center:[id]});showToast('Порядок восстановлен',false,errors.length?btn('К следующей ошибке','nextIssue','link'):'');return;
-    }
-    case 'highlight':case 'found':findQuestion(id);return;
+    case 'found':findQuestion(id);return;
     case 'clear':u.search='';$('#find').value='';findMatches();$('#find').focus();return;
     case 'plus':magnify(1.2);return;
     case 'minus':magnify(1/1.2);return;
-    case 'one':magnify(1/camera.z);return;
     case 'fit':fit();return;
-    case 'node':{
-      if(camera.z<.63){findQuestion(id);return}
-      u.q=u.node=id;u.rule=u.draft=u.problem=null;if(!u.panel)prevCamera=copy(camera);u.panel='question';u.answer=null;u.fixed=false;
-      const path=traceRoutes(data,id);
-      draw();center([...path.nodes]);return;
-    }
-    case 'edge':selectEdge(id);return;
-    case 'incontent':if(u.draft){showToast('Сначала примените или отмените изменение',true);return}toContent(u.node,u.rule);return;
-    case 'onmap':revealSection(u.q);if(u.answer&&owner(data,u.answer)?.id===u.q)selectEdge(u.answer);else{u.tab=3;u.node=u.q;u.rule=u.panel=null;draw({center:[u.q]})}return;
-    case 'cancel':u.draft=null;u.removing=false;draw({center:[u.node,proposedTarget()]});return;
-    case 'close':closeDrawer();return;
-    case 'remove':stage('sequence',true);return;
-    case 'apply':applyRule(u.rule,u.draft,true);return;
-    case 'revert':data=copy(confirmed);u.dirty=false;u.panel=u.problem=u.rule=u.node=null;draw({fit:true,open:true});return;
-    case 'reload':u.result=null;data=copy(actual);confirmed=copy(data);u.offline=false;persist();draw({open:true});showToast('Загружена актуальная версия');return;
-    case 'pick':case 'target':openMenu(el,act==='target');return;
-    case 'fold':menu.fold[id]=!menu.fold[id];$('.choices').innerHTML=menuBody(byAnswer(data,menu.id),$('#filter').value,menu.fold);return;
+    case 'reload':u.result=null;data=copy(actual);confirmed=copy(data);u.offline=false;persist();draw({open:true});return;
+    case 'pick':openMenu(el,false);return;
+    case 'target':if(u.tab===3)openAnswer(id);else openMenu(el,true);return;
     case 'choose':{
-      const aid=menu?.id||u.rule;clearMenu();
-      if(u.tab===3)stage(id);else applyRule(aid,id,false);return;
+      const aid=menu.id;clearMenu();applyRule(aid,id);return;
     }
     case 'option':{
       const field=menu.id;clearMenu();
-      if(field==='which'){selectEdge(id);return}
+
       if(field==='type'){
         if(q.type===id)return;
         if(!['choice','single_choice'].includes(id)||!['choice','single_choice'].includes(q.type)){
@@ -1660,22 +1271,22 @@ document.addEventListener('click',ev=>{
       q.type=type;if(type==='text_response')q.format='text';
       else if(type==='file')q.limits={maxFiles:1,maximumMB:10};
       else {q.answers=Array.from({length:type==='scale'?5:2},(_,i)=>makeAnswer(type==='scale'?String(i+1):''));if(type.includes('matrix'))q.rows=['','']}
-      u.rule=u.node=u.answer=u.panel=null;update();return;
+      u.rule=u.focus=u.answer=null;update();return;
     }
     case 'disable':
       data.branching=false;for(const q of data.questions)for(const a of q.answers||[])changeRule(a,'sequence');
-      u.node=u.panel=u.rule=u.problem=null;update();return;
+      u.focus=u.rule=null;update();return;
     case 'mode':data.mode=+id;update();return;
     case 'layout':q.layout=+id;update();return;
-    case 'question':revealSection(id);u.q=id;u.node=id;u.answer=u.rule=u.panel=null;draw({top:true});return;
+    case 'question':u.q=id;u.focus=id;u.answer=u.rule=null;draw({top:true});return;
     case 'collapse':u.closed[id]=!u.closed[id];draw();return;
     case 'delans':u.removeAnswer=id;dialog('Удалить ответ?','Вместе с ответом удалится его переход.','confirmAnswer','Удалить');return;
-    case 'confirmAnswer':q.answers=q.answers.filter(a=>a.id!==u.removeAnswer);u.rule=u.answer=u.panel=null;update();return;
+    case 'confirmAnswer':q.answers=q.answers.filter(a=>a.id!==u.removeAnswer);u.rule=u.answer=null;update();return;
     case 'addans':q.answers.push(makeAnswer());update();$('#formscroll').scrollTop=99999;$$('.value input').at(-1)?.focus({preventScroll:true});return;
     case 'duplicate':addNew(group(data,q.id).id,true);return;
     case 'add':addNew(id);return;
     case 'delete':dialog('Удалить вопрос?',`<p>${esc(questionLabel(q))}</p>Проверьте переходы, которые вели к этому вопросу.`,'confirmDelete','Удалить');return;
-    case 'confirmDelete':{const s=group(data,q.id);s.questionIds=s.questionIds.filter(x=>x!==q.id);data.questions=data.questions.filter(x=>x.id!==q.id);u.node=u.panel=u.rule=null;update({top:true});return}
+    case 'confirmDelete':{const s=group(data,q.id);s.questionIds=s.questionIds.filter(x=>x!==q.id);data.questions=data.questions.filter(x=>x.id!==q.id);u.focus=u.rule=null;update({top:true});return}
     case 'rename':case 'newsection':u.section=id;dialog(id?'Название секции':'Добавить секцию',`<input id="sectName" placeholder="Название секции" value="${esc(data.sections.find(s=>s.id===id)?.title||'')}">`,'saveSection',id?'Сохранить':'Добавить');return;
     case 'saveSection':{
       const title=$('#sectName').value.trim();if(!title){$('#sectName').focus();return}
@@ -1700,19 +1311,10 @@ function demoSort(id){
   main.append(ghost);row.classList.add('held','floating');
   drag={kind:'sort',id,index:1,row,ghost,demo:true};feedback();
 }
-for(const type of ['pointerover','focusin','pointerout','focusout'])document.addEventListener(type,ev=>{
-  const row=ev.target.closest?.('.portrow');
-  if(!row||row.contains(ev.relatedTarget)||drag)return;
-  highlightPort(type==='pointerover'||type==='focusin'?$('.porttext',row).dataset.id:null);
-});
-document.addEventListener('click',ev=>{
-  const svg=ev.target.closest?.('#miniView');if(!svg)return;
-  const r=svg.getBoundingClientRect(),b=bounds(geom.boxes);
-  panTo(b.l+b.w*(ev.clientX-r.left)/r.width,b.t+b.h*(ev.clientY-r.top)/r.height);
-});
+
 document.addEventListener('wheel',ev=>{
   if(!ev.target.closest('#viewport')||drag)return;
-  ev.preventDefault();
+  ev.preventDefault();clearMenu();
   const p=point(ev),z=camera.z;
   if(ev.ctrlKey||ev.metaKey){
     camera.z=clamp(z*Math.exp(-ev.deltaY*.008),.1,2.5);
@@ -1723,4 +1325,5 @@ document.addEventListener('wheel',ev=>{
   }
   transform();
 },{passive:false});
+
 </script></body></html>
