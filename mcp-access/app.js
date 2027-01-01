@@ -9,14 +9,9 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const uniq=a=>[...new Set(a)];
 const norm=v=>v.toLowerCase().replace(/ё/g,'е').trim();
 const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
-const groups=['Отдел продаж','Розничная сеть','Клиентский сервис','Учебный центр','Финансовый отдел','Пилот','Центральный офис'];
+const groups=['Отдел продаж','Розничная сеть','Клиентский сервис','Учебный центр','Финансовый отдел','Пилот','Центральный офис','Новые сотрудники','Школа руководителей'];
 const names=['Алексей Орлов','Анна Орлова','Виктория Миронова','Игорь Белов','Алина Котова','Дарья Светлова','Максим Власов','Михаил Быков','Ольга Синицына','Елена Верова','Ирина Уварова','Павел Крылов','Татьяна Демина','Марина Носова','Никита Волков','Артур Егоров','Вера Ильина','Дарья Грачёва','Нина Сергеева','Роман Петров','Ирина Кириллова','Владимир Новиков','Антон Крюков','Юрий Жданов','Лариса Королёва','Андрей Плотников','Сергей Белов','Ольга Карпова','Денис Матвеев','Ксения Павлова','Степан Медведев','Мария Соколова','Илья Серов','Вероника Васильева','Дмитрий Моисеев','Софья Лукина','Виктор Ларин','Кристина Егорова','Вадим Смирнов','Александр Исаев','Екатерина Ларионова','Пётр Макаров','Надежда Леонова','Юлия Петрова','Семён Фомин','Евгений Ветров','Артём Лебедев','Варвара Титова'];
-const people=names.map((name,i)=>({name,id:String(i),groups:[i%5,...([3,6,9,10,11].includes(i)?[5]:[]),...(i%2===0?[6]:[])],roles:uniq(['employee',roles[4+i%(roles.length-4)].id,roles[4+(i*3+9)%(roles.length-4)].id,...(i<24&&i%3===0?['manager']:[]),...([1,3,7,9,16,24,32,40].includes(i)?['admin']:[]),...(i%5===0||i===2?['editor']:[])])}));
-const forRole=id=>people.filter(p=>p.roles.includes(id));
-const member=(p,g)=>p.roles.includes(g.role)&&(g.type==='all'||(g.type==='groups'?g.ids.some(id=>p.groups.includes(+id)):g.ids.includes(p.id)));
-const members=g=>people.filter(p=>member(p,g));
-const recipientIds=(arr,role)=>uniq(arr.filter(g=>!role||g.role===role).flatMap(g=>members(g).map(p=>p.id)));
-const who=g=>g.type==='all'?'Все с этой ролью':g.type==='groups'?g.ids.map(k=>groups[k]).join(', '):g.ids.map(k=>people[k].name).join(', ');
+const originalRoles=i=>uniq(['employee',roles[4+i%(roles.length-4)].id,roles[4+(i*3+9)%(roles.length-4)].id,...(i<24&&i%3===0?['manager']:[]),...([1,3,7,9,16,24,32,40].includes(i)?['admin']:[]),...(i%5===0||i===2?['editor']:[])]);
 const seed=()=>({sets:Object.fromEntries([['company',tools.map(t=>t.id)],...roles.map(r=>[r.id,r.initial.slice()])]),settings:settingsUI.defaults(),grants:[{id:'m1',role:'manager',type:'groups',ids:['0']},{id:'a1',role:'admin',type:'users',ids:['1']},{id:'e1',role:'editor',type:'groups',ids:['2']}],history:[]});
 let saved=seed();
 try{const tmp=JSON.parse(localStorage.getItem(key));if(tmp?.settings&&tmp?.grants&&tmp?.sets?.company&&roles.every(r=>Array.isArray(tmp.sets[r.id])))saved=tmp}catch{}
@@ -33,7 +28,7 @@ const changedSettings=()=>JSON.stringify(state.settings)!==JSON.stringify(saved.
 const dirty=()=>!!changed().length||changedSettings();
 const active=(t,id=role,s=state)=>s.sets[id].includes(t.id)&&s.sets.company.includes(t.id);
 const reason=(t,id=role,s=state)=>t.id==='get_context'?'Обязательный инструмент':id!=='company'&&!byRole[id].rights.includes(t.id)?'Нет права в LMS':id!=='company'&&!s.sets.company.includes(t.id)?'Запрет компании':'';
-const usable=(id,s=saved)=>tools.filter(t=>t.id!=='get_context'&&active(t,id,s));
+const usable=(id,s=saved)=>tools.filter(t=>t.id!=='get_context'&&byRole[id]?.rights.includes(t.id)&&active(t,id,s));
 const status=t=>t.id==='get_context'?'yes':reason(t)?'locked':active(t)?'yes':'no';
 const visibleTools=()=>tools.filter(t=>(!current||!t.idea)&&(!filters.modules.length||filters.modules.includes(t.module))&&(filters.op==='all'||(t.write?'write':'read')===filters.op)&&(filters.status==='all'||(filters.status==='available'&&!reason(t))||status(t)===filters.status)&&matches(q,[t.name,t.desc,t.id,t.group,modules.find(m=>m.id===t.module).name].join(' ')));
 const countFilters=()=>Number(filters.modules.length>0)+Number(filters.op!=='all')+Number(filters.status!=='all');
@@ -54,8 +49,8 @@ function search(id,value,placeholder){
 }
 const pill=(v,c='')=>`<span class="pill ${c}">${v}</span>`;
 const info=(v,kind='')=>`<div class="note ${kind}">${ico('info')}<div>${v}</div></div>`;
-const avatar=p=>`<span class="initials tint${(+p.id%4)}">${p.name.split(' ').map(a=>a[0]).join('')}</span>`;
-const pname=p=>`<span class="person">${avatar(p)}<span>${p.name}<small>${groups[p.groups[0]]}</small></span></span>`;
+const avatar=p=>`<span class="initials tint${(+p.id%4)}">${p.name.split(' ').slice(0,2).map(a=>a[0]).join('')}</span>`;
+const pname=p=>`<span class="person">${avatar(p)}<span>${p.name}<small>${esc(p.dept)} · ${p.number}</small></span></span>`;
 const empty=(msg,sub='')=>`<div class="empty"><b>${msg}</b><p>${sub}</p></div>`;
 function toolChanges(ids,on){
  const existing=new Set(state.sets[role]),planned=new Set(existing);
@@ -82,6 +77,58 @@ function setTools(ids,on,review=false){
 function scopeHint(id){
  return {manager:'Руководитель видит данные своей команды в пределах прав LMS.',employee:'Сотрудник видит свои данные и доступные ему материалы.',editor:'Редактор работает со своими черновиками и доступными ему материалами.',admin:'Доступ ограничен объектами и сотрудниками, которых администратор видит в LMS.'}[id]||'Доступ ограничен правами пользователя в LMS.'
 }
+
+// Fabricated directory. In production these facets and counts come from the LMS,
+// after applying the selected role and the administrator's visibility scope.
+const orgUnits=[
+ ['Коммерческий блок','Отдел продаж','Региональные продажи','Развитие бизнеса'],
+ ['Розничная сеть','Магазины','Склад','Логистика'],
+ ['Сервис','Клиентский сервис','Контроль качества','Поддержка'],
+ ['Персонал','Учебный центр','Подбор персонала','Кадровое сопровождение'],
+ ['Финансы','Финансовый отдел','Бухгалтерия','Планирование'],
+ ['Технологии','Разработка','Аналитика','Тестирование']
+];
+const towns=['Москва','Санкт-Петербург','Казань','Екатеринбург','Новосибирск','Самара','Нижний Новгород','Воронеж'];
+const directoryJobs=[
+ ['Менеджер по продажам','Специалист по продажам','Менеджер по развитию'],
+ ['Консультант','Кладовщик','Логист'],
+ ['Специалист по работе с клиентами','Специалист по качеству','Специалист поддержки'],
+ ['Менеджер по обучению','Рекрутер','Специалист по кадрам'],
+ ['Финансист','Бухгалтер','Экономист'],
+ ['Разработчик','Аналитик','Тестировщик']
+];
+const people=(()=>{
+ const pool=['Александр Андрей Артём Сергей Алексей Павел Михаил Леонид Роман Илья Виктор Григорий Олег Николай Борис Матвей Дмитрий Семён Кирилл Максим Иван Константин Даниил Денис Антон Евгений Владимир Фёдор Степан Валерий','Анастасия Александра Виктория Елена Ирина Дарья Софья Юлия Ксения Марина Наталья Анна Вера Надежда Ольга Валерия Полина Таисия Оксана Екатерина Алёна Лариса Мария Татьяна Ия Алина Диана Инна Яна Кристина'].map(s=>s.split(' '));
+ const last='Богданов Ильин Комаров Жуков Морозов Кузнецов Тихонов Степанов Баранов Чернов Гусев Сидоров Ковалёв Данилов Шаров Зайцев Воронов Беляев Зуев Лазарев Широков Нестеров Виноградов Фролов Терехов Романов Соловьёв Васильев Давыдов Колесников Кудрявцев Лукичёв Денисов Воробьёв Антонов Чернышёв Павлов Вишняков Куликов Бобров Николаев Галкин Рябов Миронов Смирнов Большаков Абрамов Фомин Орехов Волков Соколов Медведев Захаров Чижов Громов Яковлев Алексеев Фёдоров Королёв Кузьмин'.split(' ');
+ const middle='Александров Андреев Дмитриев Сергеев Алексеев Иванов Олегов Николаев'.split(' ');
+ let seed=1710;
+ const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n)};
+ return Array.from({length:10000},(_,i)=>{
+ const f=i%2,n=Math.floor(i/2),base=i<names.length;
+ const name=names[i]||[last[n%last.length]+(f?'а':''),pool[f][Math.floor(n/last.length)%30],middle[Math.floor(n/(30*last.length))]+(f?'на':'ич')].join(' ');
+ const d=base?i%5:rand(orgUnits.length),u=base?0:rand(3),city=towns[base?i%3:rand(towns.length)];
+ const assigned=base?originalRoles(i):['employee',roles[4+rand(roles.length-4)].id,...(rand(10)===0?['manager']:[]),...(rand(140)===0?['admin']:[]),...(rand(24)===0?['editor']:[])];
+ const gs=base?[i%5,...([3,6,9,10,11].includes(i)?[5]:[]),...(i%2===0?[6]:[])]:[...(d<5?[d]:[]),...(city==='Москва'?[6]:[]),...(rand(3)===0?[7]:[]),...(assigned.includes('manager')?[8]:[])];
+ const job=assigned.includes('manager')?'Руководитель отдела':assigned.includes('admin')?'Администратор LMS':directoryJobs[d][u];
+ const id=String(i),number=String(100001+i),email='user'+number+'@example.org',dept=orgUnits[d][1+u],branch=orgUnits[d][0];
+ return {id,name,job,city,email,number,dept,branch,groups:gs,roles:assigned,
+  match:norm([name,job,city,email,dept,branch,...gs.map(k=>groups[k])].join(' '))};
+ });
+})();
+const roleIndex=new Map(roles.map(r=>[r.id,people.filter(p=>p.roles.includes(r.id))]));
+const forRole=id=>roleIndex.get(id)||[];
+const savedSets=new WeakMap();
+function asSet(ids){
+ let cache=savedSets.get(ids);
+ if(!cache){cache=new Set(ids);savedSets.set(ids,cache)}
+ return cache;
+}
+const member=(p,z)=>p.roles.includes(z.role)&&(z.type==='all'||(z.type==='groups'?z.ids.some(id=>p.groups.includes(+id)):asSet(z.ids).has(p.id)));
+const members=z=>z.type==='users'?uniq(z.ids).map(id=>people[id]).filter(p=>p&&p.roles.includes(z.role)):z.type==='all'?forRole(z.role):forRole(z.role).filter(p=>member(p,z));
+const recipientIds=(arr,role)=>uniq(arr.filter(g=>!role||g.role===role).flatMap(g=>members(g).map(p=>p.id)));
+const who=z=>z.type==='all'?'Все с этой ролью':z.type==='groups'?z.ids.map(k=>groups[k]).join(', '):z.ids.slice(0,2).map(k=>people[k].name).join(', ')+(z.ids.length>2?' и ещё '+fmt(z.ids.length-2):'');
+const fmt=n=>n.toLocaleString('ru-RU');
+const filterPeople=(arr,q)=>{const terms=norm(q).split(/\s+/).filter(Boolean);return terms.length?arr.filter(p=>terms.every(t=>p.match.includes(t))):arr};
 
 const sideItems=[
  ['people','Моя компания','company'],['onboarding','Адаптация','compass'],['learning','Обучение','education'],['assessment','Оценка','trophy'],['goals','Целеполагание','target'],['development','Карьера','rocket'],['mentoring','Наставничество','staff'],['platform','Настройки','settings'],['system','Система','system']
@@ -167,7 +214,7 @@ function accesses(){
  return `<section class="access"><div class="row sectionline"><h2>Доступ к ИИ-инструментам</h2><span class="grow"></span>${pill(saved.settings.connected&&saved.settings.agents.length?'Приглашения включены':'Приглашения выключены',saved.settings.connected&&saved.settings.agents.length?'green':'warm')}</div>
  <p class="hint">Администратор назначает права. По ссылке из письма сотрудник входит в Skillaz и сам подключает выбранное приложение.</p>
  <div class="toolbar"><div class="segments">${button('Правила · '+saved.grants.length,'mode','rules',accessMode==='rules'?'on':'')}${button('Сотрудники · '+grantCountAll(),'mode','people',accessMode==='people'?'on':'')}</div>
- ${search('qaccess',queryAccess,'Поиск по имени, роли, группе')}
+ ${accessMode==='rules'?search('qaccess',queryAccess,'Поиск по имени, роли, группе'):'<span class="grow"></span>'}
  ${button((byRole[accessRole]?.name||'Все роли')+ico('chevron'),'access-filter','','btn')}</div>
  <div id="accessrows"></div></section>`
 }
@@ -176,16 +223,28 @@ const labelType={all:'Вся роль',users:'Выбранные сотрудн�
 function accessrows(){
  const node=$('accessrows');if(!node)return;
  const all=saved.grants.filter(g=>!accessRole||g.role===accessRole);
- const rules=all.filter(g=>matches(queryAccess,[byRole[g.role].name,who(g),...members(g).map(p=>p.name)].join(' ')));
- const activePeople=people.filter(p=>all.some(g=>member(p,g)&&matches(queryAccess,[byRole[g.role].name,who(g),p.name,...p.groups.map(i=>groups[i])].join(' '))));
  if(accessMode==='people'){
- node.innerHTML=activePeople.map(p=>employeeAccessRow(p,all.filter(x=>member(p,x)))).join('')||empty('Нет сотрудников','Проверьте фильтр или выдайте доступ.');return
+  const grants=new Map();
+  for(const z of all)for(const p of members(z)){
+   if(!grants.has(p.id))grants.set(p.id,[]);
+   grants.get(p.id).push(z)
+  }
+  const arr=[...grants.keys()].map(id=>people[id]);
+  const active=new Set(saved.settings.people.filter(x=>x.status==='active').map(x=>x.personId||people.find(p=>p.name===x.name)?.id));
+  const openRules=new Set(all.filter(z=>grantTools(z).length));
+  const status=p=>{
+   const live=grants.get(p.id).filter(z=>openRules.has(z));
+   if(!live.length)return 'none';
+   return active.has(p.id)?'active':live.some(z=>z.notify&&z.newIds&&asSet(z.newIds).has(p.id))?'invited':'given'
+  };
+  node.innerHTML=audienceUI.mount('granted',arr,{grants,status});audienceUI.sync('granted');return
  }
+ const rules=all.filter(z=>!queryAccess||matches(queryAccess,byRole[z.role].name+' '+who(z))||filterPeople(members(z),queryAccess).length);
  node.innerHTML=`<div class="accessrow headings"><span>Роль LMS</span><span>Кому выдан доступ</span><span>Получатели</span><span>Действия</span></div>`+(rules.map(z=>`<div class="accessrow">
  <div>${button(byRole[z.role].name,'pick',z.role,'link')}<small>${!grantTools(z).length?'Нет доступных инструментов':z.pilot?'Только сводка':'Инструменты · '+grantTools(z).length}</small></div>
  <div>${labelType[z.type]}<small>${who(z)}</small></div>
  ${button(members(z).length+' чел.','members',z.id,'link')}
- <span class="row">${(saved.settings.connected&&saved.settings.agents.length&&members(z).length&&grantTools(z).length?button('Приглашение','instructions',z.id,'link'):'')+button('Отозвать','revoke',z.id,'dangerlink')}</span></div>`).join('')||empty('Нет подходящих правил','Выберите другую роль или нажмите «Выдать доступ».'))
+ <span class="row">${(saved.settings.connected&&saved.settings.agents.length&&members(z).length&&grantTools(z).length?button('Инструкция','instructions',z.id,'link'):'')+button('Отозвать','revoke',z.id,'dangerlink')}</span></div>`).join('')||empty('Нет подходящих правил','Выберите другую роль или нажмите «Выдать доступ».'))
 }
 function logs(){
  return '<div class="row sectionline"><h2>История изменений</h2><span class="grow"></span>'+button('Начать демо заново','reset-demo','','btn')+'</div><p class="hint">Действия администратора в демоверсии на этом устройстве.</p>'+ (saved.history.map(ev=>'<div class="event"><span>'+esc(ev.time)+'</span><div><b>'+esc(ev.title)+'</b><p>'+esc(ev.text)+'</p></div></div>').join('')||empty('Пока нет изменений','Здесь появятся сохранённые настройки, выдачи и отзывы доступа.'))
@@ -202,6 +261,206 @@ function gotoTab(id){
  selected=[];tab=id;expandedMenu='';document.body.classList.remove('menuopen');renderRail();repaint();$('page').scrollTop=0;
 }
 
+const audienceUI=(()=>{
+ const blank=()=>({q:'',dept:'',job:'',city:'',group:'',status:'',page:0,only:false});
+ const states={picker:blank(),review:blank(),members:blank(),granted:blank()};
+ const blocks={},limit=20;
+ const reset=k=>{states[k]=blank()};
+ const opt=(key,label,raw,f)=>'<label class="rc-select"><select aria-label="'+label+'" data-facet="'+key+'" class="'+(f[key]?'rc-set':'')+'"><option value="">'+label+'</option>'+raw.map(([v,t])=>'<option value="'+esc(v)+'" '+(f[key]===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+ico('chevron')+'</label>';
+ function departments(arr,f){
+  const count=new Map();
+  for(const p of arr)for(const x of [p.dept,p.branch])count.set(x,(count.get(x)||0)+1);
+  const choice=(v,n)=>'<option value="'+esc(v)+'" '+(f.dept===v?'selected':'')+'>'+esc(n)+' · '+fmt(count.get(v))+'</option>';
+  return '<label class="rc-select rc-struct"><select aria-label="Структура компании" data-facet="dept" class="'+(f.dept?'rc-set':'')+'"><option value="">Все подразделения</option>'+orgUnits.map(([d,...kids])=>count.has(d)?'<optgroup label="'+d+'">'+choice(d,d+' целиком')+kids.filter(u=>count.has(u)).map(u=>choice(u,u)).join('')+'</optgroup>':'').join('')+'</select>'+ico('chevron')+'</label>'
+ }
+ function facets(k){
+  const f=states[k],a=blocks[k].list;
+  const choices=id=>uniq(a.map(p=>p[id])).sort((x,y)=>x.localeCompare(y,'ru')).map(x=>[x,x]);
+  return departments(a,f)+opt('job','Должность',choices('job'),f)+opt('city','Город',choices('city'),f)+opt('group','Группа',groups.map((x,i)=>[String(i),x]).filter(([i])=>a.some(p=>p.groups.includes(+i))),f)+opt('status',k==='granted'?'Статус':'Доступ',k==='granted'?[['active','Подключено'],['invited','Приглашён'],['given','Доступ выдан'],['none','Нет действий']]:[['new','Без доступа'],['old','Уже есть доступ']],f)
+ }
+ function mount(k,list,option={}){
+  blocks[k]={list,...option};
+  const f=states[k],pick=k==='picker',full=pick||k==='granted',large=list.length>6;
+  return '<div class="rc-dir rc-'+k+'" id="rc-'+k+'" data-dir="'+k+'">'+
+   (full||large?'<div class="rc-query"><label class="search">'+ico('search')+'<input autocomplete="off" type="search" value="'+esc(f.q)+'" aria-label="Поиск сотрудников" placeholder="ФИО, рабочая почта или табельный номер" data-facet="q"></label>'+
+   (pick?'<label class="inline"><input type="checkbox" data-facet="only" '+(f.only?'checked':'')+'>Только выбранные</label>':'')+
+   '<button class="link" data-dirbtn="reset">Сбросить</button></div>':'')+
+   (full?'<div class="rc-facets">'+facets(k)+'</div>':'')+
+   '<div class="rc-out">'+content(k)+'</div></div>'
+ }
+ function filter(k){
+  const f=states[k],b=blocks[k];
+  return filterPeople(b.list,f.q).filter(p=>
+   (!f.only||asSet(g.ids).has(p.id))&&(!f.dept||f.dept===p.dept||f.dept===p.branch)&&(!f.job||f.job===p.job)&&(!f.city||f.city===p.city)&&(!f.group||p.groups.includes(+f.group))&&(!f.status||b.status(p)===f.status));
+ }
+ function content(k){
+  const f=states[k],b=blocks[k],all=filter(k);
+  const pick=k==='picker',rev=k==='review',access=k==='granted';
+  const n=all.length;
+  f.page=Math.max(0,Math.min(f.page,Math.ceil(n/limit)-1));
+  const start=f.page*limit,page=all.slice(start,start+limit);
+  const checked=pick?asSet(g.ids):new Set();
+  const found=pick?all.filter(p=>checked.has(p.id)).length:0;
+  b.filtered=all;
+  const nav=n>limit?'<div class="rc-pager"><button aria-label="Предыдущая страница" data-dirbtn="prev" class="ic" '+(!start?'disabled':'')+'>'+ico('back')+'</button><span>'+fmt(start+1)+'–'+fmt(start+page.length)+' из '+fmt(n)+'</span><button aria-label="Следующая страница" data-dirbtn="next" class="ic" '+(start+limit>=n?'disabled':'')+'>'+ico('back')+'</button></div>':'';
+  const summary=pick||access||b.list.length>6?'<div class="rc-sum">'+
+   (pick?'<label class="inline"><input aria-label="Выбрать всех найденных" data-facet="all" type="checkbox" '+(n&&n===found?'checked':'')+(n?'':' disabled')+'> '+(n&&found===n?'Снять выбор':'Выбрать всех')+' · '+fmt(n)+'</label>':'<span>Найдено · '+fmt(n)+'</span>')+
+   (pick&&g.ids.length?'<button class="link" data-dirbtn="clear">Очистить выбор</button>':'')+'<span class="grow"></span>'+nav+'</div>':'';
+  return summary+'<div class="rc-scroll">'+(page.map(p=>{
+   if(access)return employeeAccessRow(p,b.grants.get(p.id));
+   const checkedRow=pick&&checked.has(p.id);
+   const covered=b.old?.has(p.id);
+   return '<'+(pick?'label':'div')+' class="rc-entry'+(checkedRow?' rc-chosen':'')+'">'+
+    (pick?'<input type="checkbox" data-facet="one" value="'+p.id+'" aria-label="Выбрать '+esc(p.name)+'" '+(checkedRow?'checked':'')+'>':'')+
+    avatar(p)+'<div class="rc-main"><b>'+esc(p.name)+'</b><small>'+esc(p.job)+' · № '+p.number+'</small></div>'+
+    '<div class="rc-meta">'+esc(p.dept)+'<small>'+esc(p.city)+'</small></div>'+
+    ((pick||rev)?'<span class="rc-state">'+(covered?pill('Уже есть доступ'):rev?pill('Новый','blue'):'')+'</span>':'')+'</'+(pick?'label':'div')+'>'
+  }).join('')||empty('Сотрудников не найдено',f.only?'Снимите отметку «Только выбранные» или измените фильтры.':'Измените запрос или сбросьте фильтры.'))+'</div>';
+ }
+ function sync(k){
+  const el=$('rc-'+k);if(!el)return;
+  const {filtered}=blocks[k],f=states[k];
+  const reset=el.querySelector('[data-dirbtn="reset"]');
+  if(reset)reset.hidden=![f.q,f.dept,f.job,f.city,f.group,f.status,f.only].some(Boolean);
+  if(k!=='picker')return;
+  const selected=asSet(g.ids),n=filtered.filter(p=>selected.has(p.id)).length;
+  el.querySelector('[data-facet="all"]').indeterminate=!!n&&n!==filtered.length;
+ }
+ function redraw(k,keep=false){
+  const el=$('rc-'+k),out=el.querySelector('.rc-out'),sy=keep?out.querySelector('.rc-scroll').scrollTop:0;
+  out.innerHTML=content(k);out.querySelector('.rc-scroll').scrollTop=sy;sync(k);
+  if(k==='picker')refreshGrant()
+ }
+ function update(ev){
+  const el=ev.target,a=el.dataset.facet;if(!a||ev.type!==(a==='q'?'input':'change'))return;
+  const parent=el.closest('[data-dir]'),k=parent.dataset.dir,f=states[k],b=blocks[k];
+  if(a==='all'||a==='one'){
+   const sel=new Set(g.ids);
+   for(const id of a==='all'?b.filtered.map(p=>p.id):[el.value])el.checked?sel.add(id):sel.delete(id);
+   g.ids=[...sel];
+   redraw(k,true);
+   const dest=parent.querySelector(a==='all'?'[data-facet="all"]':'[data-facet="one"][value="'+el.value+'"]');
+   dest?.focus({preventScroll:true});return
+  }
+  f[a]=el.type==='checkbox'?el.checked:el.value;
+  if(el.tagName==='SELECT')el.classList.toggle('rc-set',!!el.value);
+  f.page=0;redraw(k);
+ }
+ document.addEventListener('change',update);
+ document.addEventListener('input',update);
+ document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-dirbtn]');if(!btn)return;
+  const parent=btn.closest('[data-dir]'),k=parent.dataset.dir,a=btn.dataset.dirbtn;
+  if(a==='prev'||a==='next')states[k].page+=a==='next'?1:-1;
+  if(a==='clear'){g.ids=[];states[k].only=false;parent.querySelector('[data-facet="only"]').checked=false}
+  if(a==='reset'){
+   reset(k);
+   parent.querySelectorAll('.rc-facets select,.rc-query input').forEach(el=>{
+    if(el.type==='checkbox')el.checked=false;
+    else el.value='';
+    el.classList.remove('rc-set')
+   });
+  }
+  redraw(k);
+  if(k==='granted'&&['prev','next'].includes(a))parent.scrollIntoView({block:'nearest'});
+ });
+ return {mount,reset,sync}
+})();
+
+function grantInfo(z,p){
+ const prev=g;
+ try{g=z;const info=mailInfo();return p?{...info,name:p.name}:info}
+ finally{g=prev}
+}
+function listPeople(arr){audienceUI.reset('members');return audienceUI.mount('members',arr)}
+function grantTools(z){return usable(z.role).filter(t=>!z.pilot||t.id==='get_learning_summary')}
+function priorIds(z){
+ const needed=grantTools(z);
+ if(!needed.length)return new Set();
+ const matches=saved.grants.filter(y=>y.role===z.role&&(!y.pilot||needed.every(t=>t.id==='get_learning_summary')));
+ return new Set(recipientIds(matches))
+}
+function newRecipients(z){
+ const current=members(z);
+ if(z.newIds)return current.filter(p=>asSet(z.newIds).has(p.id));
+ const existing=priorIds(z);
+ return current.filter(p=>!existing.has(p.id))
+}
+function grantState(){
+ const included=members(g),old=priorIds(g),fresh=included.filter(p=>!old.has(p.id));
+ const duplicate=included.length>0&&(g.type==='users'?!fresh.length:
+ saved.grants.some(y=>y.role===g.role&&(!y.pilot||g.pilot)&&(y.type==='all'||(y.type===g.type&&g.ids.every(id=>y.ids.includes(id))))));
+ return {included,old,fresh,duplicate}
+}
+const inviteReady=(s=saved.settings)=>!!(s.connected&&s.agents?.length);
+function issueLabel(n){return !n?'Сохранить правило':g.notify?'Выдать доступ и пригласить':'Выдать доступ'}
+function noticeHint(n){
+ if(!n)return 'Повторных писем не будет.';
+ return g.notify?'Приглашений со ссылкой на Skillaz · '+fmt(n):'Сотрудники смогут открыть «Подключение ИИ» в своём профиле.'
+}
+function changeNotice(el){
+ if(!g||modal?.type!=='review')return;
+ g.notify=el.checked;
+ const n=newRecipients(g).length;
+ $('noticeHint').textContent=noticeHint(n);
+ $('dialog').querySelector('[data-act="issue"]').textContent=issueLabel(n)
+}
+function grantPick(){
+ const base=forRole(g.role);
+ if(g.type==='all')return '<div class="rc-all">'+ico('team')+'<div><b>'+fmt(base.length)+' чел. с ролью «'+byRole[g.role].name+'»</b><small>Доступ получат и те, кому назначат эту роль позже.</small></div></div>';
+ if(g.type==='users'){
+  const old=priorIds(g);
+  return audienceUI.mount('picker',base,{old,status:p=>old.has(p.id)?'old':'new'})
+ }
+ return groups.map((name,i)=>({id:String(i),name,n:base.filter(p=>p.groups.includes(i)).length})).filter(v=>v.n&&matches(layerSearch,v.name))
+ .sort((a,b)=>Number(g.ids.includes(b.id))-Number(g.ids.includes(a.id))).map(v=>
+ '<label class="choice"><input type="checkbox" data-act="audience" data-id="'+v.id+'" '+(g.ids.includes(v.id)?'checked':'')+'><span>'+v.name+'</span><small>'+fmt(v.n)+' чел.</small></label>'
+ ).join('')||empty('Группы не найдены','Выберите другую роль или измените запрос.')
+}
+function refreshGrant(){
+ if(!$('grantTotal'))return;
+ const {included,fresh,duplicate}=grantState();
+ $('grantTotal').innerHTML=duplicate?'Этот доступ уже выдан':'Выбрано · <b>'+fmt(included.length)+'</b>'+(fresh.length!==included.length?' · Новых '+fmt(fresh.length):'');
+ $('dialog').querySelector('[data-act="review"]').disabled=duplicate||!included.length||!grantTools(g).length;
+}
+function actionSetSummary(ts){
+ if(!ts.length)return info('Нет доступных инструментов. '+button('Настроить инструменты','edit-grant','','link'),'warm');
+ const writes=ts.filter(t=>t.write).length;
+ return '<details class="rc-tools"><summary>'+ico('list')+(g.pilot?'Сводка по обучению':'Инструменты · '+ts.length)+(writes?' · Запись '+writes:'')+ico('chevron')+'</summary><div>'+ts.map(t=>'<div>'+esc(t.name)+(t.idea?' '+pill('Пример','idea'):'')+(t.write?' '+pill('Запись','warm'):'')+'</div>').join('')+'</div></details>'
+}
+function grantStep(){
+ const types={all:'Вся роль',groups:'Группы',users:'Сотрудники'},pilot=g.pilot;
+ const roleName=byRole[g.role].name;
+ const content='<div class="rc-role"><span>Роль в LMS</span>'+(pilot?'<b>'+roleName+'</b>':button(roleName+ico('chevron'),'pickgrant','','btn'))+'<span class="grow"></span>'+actionSetSummary(grantTools(g))+'</div>'+
+ '<div class="segments">'+Object.entries(types).map(([key,t])=>button(t,'audtype',key,key===g.type?'on':'')).join('')+'</div>'+
+ (g.type==='groups'?'<p class="hint">В группах учитываются только сотрудники с ролью «'+roleName+'». Состав обновляется автоматически.</p>'+search('layerq',layerSearch,'Найти группу'):
+ g.type==='users'?'<p class="hint">Только сотрудники с ролью «'+roleName+'» в LMS. При выдаче список фиксируется.</p>':'')+
+ '<div class="'+(g.type==='groups'?'choices gchoices':'')+'" id="choices">'+grantPick()+'</div>';
+ box(pilot?'Пилот для руководителей':'Выдать доступ',content,
+ '<div id="grantTotal" aria-live="polite"></div><span class="grow"></span>'+cancelBtn()+primary('Проверить список','review'),'Шаг 1 из 2 · Получатели');
+ $('dialog').dataset.audience=g.type;
+ if(g.type==='users')audienceUI.sync('picker');
+ refreshGrant()
+}
+function grantReview(){
+ const {included,old,fresh,duplicate}=grantState(),ts=grantTools(g);
+ if(!included.length||duplicate||!ts.length){showBox('grant');return}
+ audienceUI.reset('review');
+ const n=fresh.length,prev=included.length-n;
+ const scope=g.type==='users'?'Персональный доступ':g.type==='groups'?'Группы · '+who(g):'Вся роль';
+ const note=g.type==='users'?'При снятии роли доступ по этому правилу закроется.':g.type==='groups'?'Состав обновляется вместе с группой. Доступ получают только участники с этой ролью.':'Доступ получат и те, кому назначат эту роль позже.';
+ const label=byRole[g.role].name;
+ const rows=audienceUI.mount('review',included,{old});
+ box('Выдача доступа',
+ '<div class="rc-reviewhead"><div><h3>'+label+'</h3><small>'+esc(scope)+'</small></div>'+actionSetSummary(ts)+'</div>'+
+ '<div class="rc-result"><h3>Получатели · '+fmt(included.length)+'</h3></div>'+
+ (prev?'<p class="rc-previous">Новых · '+fmt(n)+' &nbsp; Уже есть доступ · '+fmt(prev)+'. Повторных писем не будет.</p>':'')+
+ rows+'<p class="rc-after">'+note+'</p>'+
+ (n?'<label class="rc-notice"><input type="checkbox" data-act="notify" aria-describedby="noticeHint" '+(g.notify?'checked':'')+'><span>Уведомить по рабочей почте<small id="noticeHint">'+noticeHint(n)+'</small></span></label>':''),
+ '<small class="rc-demo">Демо · без отправки писем</small><span class="grow"></span>'+button('Изменить список','back-grant')+primary(issueLabel(n),'issue'),'Шаг 2 из 2 · Подтверждение');
+ audienceUI.sync('review')
+}
+
 let layerSearch='',filterTemp,afterSave='',jumpTarget='';
 const closeBox=()=>{modal=null;if($('dialog').open)$('dialog').close()};
 const cancelBtn=()=>button('Отмена','dismiss');
@@ -211,6 +470,7 @@ function box(title,content,foot='',sub=''){
  el.innerHTML=`<div class="dhead"><div><h2 id="modalHead">${title}</h2>${sub?'<small>'+sub+'</small>':''}</div>${iconBtn('Закрыть','dismiss','','close')}</div><div class="dbody">${content}</div>${foot?'<div class="dfoot">'+foot+'</div>':''}`;
  el.dataset.view=modal.type;
  if(!el.open)el.showModal();
+ if(['grant','review','done'].includes(modal.type)){const title=$('modalHead');title.tabIndex=-1;title.focus({preventScroll:true})}
  if($('layerq')&&innerWidth>750)$('layerq').focus({preventScroll:true});
 }
 function showBox(type,id=''){
@@ -232,60 +492,6 @@ function chips(field,labels){
 }
 const rule=i=>saved.grants.find(z=>z.id===i);
 const ruleNames=ids=>ids.map(id=>byTool[id].name).join(', ');
-function listPeople(arr){return '<div class="ppl">'+arr.map(p=>pname(p)).join('')+'</div>'}
-function audience(){
- const base=forRole(g.role);
- if(g.type==='all')return base;
- return g.type==='groups'?people.filter(p=>g.ids.some(i=>p.groups.includes(+i))):people.filter(p=>g.ids.includes(p.id));
-}
-function grantPick(){
- const base=forRole(g.role);
- if(g.type==='all')return info('Доступ будут получать все действующие и будущие пользователи с этой ролью. При снятии роли правило перестанет действовать.');
- const isGroup=g.type==='groups';
- const list=isGroup?groups.map((name,i)=>({id:String(i),name})):base;
- list.sort((a,b)=>Number(g.ids.includes(b.id))-Number(g.ids.includes(a.id)));
- return list.filter(p=>matches(layerSearch,p.name+(isGroup?'':' '+groups[p.groups[0]]))).map(p=>{
- const n=isGroup?base.filter(t=>t.groups.includes(+p.id)).length:1;
- return `<label class="choice"><input type="checkbox" data-act="audience" data-id="${p.id}" ${g.ids.includes(p.id)?'checked':''} ${!n?'disabled':''}>${isGroup?'<span>'+p.name+'<small>С ролью · '+n+' из '+people.filter(t=>t.groups.includes(+p.id)).length+'</small></span>':pname(p)}</label>`
- }).join('')||empty('Ничего не найдено')
-}
-function grantTools(z){return usable(z.role).filter(t=>!z.pilot||t.id==='get_learning_summary')}
-const examplesNote=ts=>ts.some(t=>t.idea)?'<p class="hint">Примеров в наборе · '+ts.filter(t=>t.idea).length+'. Фильтры каталога не влияют на выдачу.</p>':'';
-function alreadyGranted(z){
- const needed=grantTools(z).map(t=>t.id);
- return members(z).filter(p=>{
- const prev=saved.grants.filter(y=>y.role===z.role&&member(p,y));
- const covered=new Set(prev.flatMap(y=>grantTools(y).map(t=>t.id)));
- return needed.length>0&&needed.every(id=>covered.has(id));
- });
-}
-function newRecipients(z){
- const current=members(z);
- if(z.newIds)return current.filter(p=>z.newIds.includes(p.id));
- const existing=new Set(alreadyGranted(z).map(p=>p.id));
- return current.filter(p=>!existing.has(p.id));
-}
-const inviteReady=(s=saved.settings)=>!!(s.connected&&s.agents?.length);
-const issueLabel=n=>g.notify&&n?'Выдать доступ и пригласить':'Выдать доступ';
-function changeNotice(el){
- if(!g||modal?.type!=='review')return;
- g.notify=el.checked;
- const n=newRecipients(g).length,hint=$('noticeHint'),submit=$('dialog').querySelector('[data-act="issue"]');
- if(hint)hint.textContent=noticeHint(n);
- if(submit)submit.textContent=issueLabel(n);
-}
-function noticeHint(n){
- if(!n)return 'Все получатели уже имеют этот набор прав. Повторных писем не будет.';
- return 'Новых получателей · '+n+'. '+(g.notify?'В письме — ссылка для входа в Skillaz. Пароли и токены не передаются.':'Письма не будет. После выдачи можно скопировать инструкцию.');
-}
-function noticeBlock(){
- const n=newRecipients(g).length;
- return `<div class="spaced">
- <label class="inline"><input type="checkbox" data-act="notify" aria-describedby="noticeHint" ${n&&g.notify?'checked':''} ${n?'':'disabled'}>Уведомить по рабочей почте</label>
- <p id="noticeHint" class="hint" aria-live="polite">${noticeHint(n)}</p>
- ${n?button('Предпросмотр письма','preview-mail','','link'):''}
- </div>`;
-}
 function mailInfo(){
  const first=newRecipients(g)[0]||members(g)[0];
  const ts=grantTools(g), can=id=>ts.some(t=>t.id===id);
@@ -304,54 +510,12 @@ function mailInfo(){
  const scope=g.pilot?'Вам доступна только сводка об обучении вашей команды.':sample?.[1]||(ts.length?'Вам доступен инструмент «'+ts[0].name+'».':'Инструменты для этой роли отключены.');
  return {name:first?.name||'',role:byRole[g.role].name,scope,question:sample?.[2]||'Какие действия в Skillaz мне доступны?',pilot:!!g.pilot};
 }
-function grantState(){
- const included=members(g),excluded=audience().filter(p=>!member(p,g)),overlap=alreadyGranted(g);
- const duplicate=included.length>0&&saved.grants.some(y=>y.role===g.role&&(!y.pilot||g.pilot)&&(y.type==='all'||(y.type===g.type&&g.ids.length>0&&g.ids.every(id=>y.ids.includes(id)))));
- return {included,excluded,overlap,duplicate}
-}
-function refreshGrant(){
- if(!$('grantTotal'))return;
- const {included,excluded,duplicate}=grantState();
- $('grantTotal').innerHTML=duplicate?'Такое правило уже действует':`Получат доступ · <b>${included.length}</b>${excluded.length?' · Без роли '+excluded.length:''}`;
- const btn=$('dialog').querySelector('[data-act="review"]');
- btn.disabled=duplicate||!included.length||!grantTools(g).length;
-}
-function grantStep(){
- const pilot=g.pilot;
- const types={all:'Вся роль',groups:'Группы',users:'Сотрудники'};
- const actionSet=grantTools(g);
- box(pilot?'Пилот для руководителей':'Выдать доступ',
- `<label class="flabel">Роль в LMS</label>${pilot?'<div class="rolefixed">Руководитель</div>':button(byRole[g.role].name+ico('chevron'),'pickgrant','','btn wide')}
- ${!actionSet.length?info('У этой роли нет включённых инструментов для выбранного сценария. '+button('Настроить инструменты','edit-grant','','link'),'warm'):pilot?info('Только сводка об обучении своей команды. По этому правилу нельзя посмотреть список сотрудников или изменить данные.'): '<details class="toolsummary"><summary>Разрешённые инструменты · '+actionSet.length+'</summary>'+actionSet.map(t=>t.name+(t.idea?' (пример)':'')).join(' · ')+'</details>'+examplesNote(actionSet)}
- <div class="flabel">Кому открыть доступ</div><div class="segments">${Object.entries(types).map(([key,t])=>button(t,'audtype',key,key===g.type?'on':'')).join('')}</div>
- ${g.type==='all'?'':'<p class="hint">'+(g.type==='groups'?'Доступ получат только участники с выбранной ролью. Состав обновляется автоматически.':'В списке только сотрудники, у которых уже есть эта роль.')+'</p>'+search('layerq',layerSearch,g.type==='groups'?'Найти группу':'Найти сотрудника')}
- <div class="choices gchoices" id="choices">${grantPick()}</div>`,
- '<div id="grantTotal"></div><span class="grow"></span>'+cancelBtn()+primary('Проверить список','review'),'Шаг 1 из 2 · Кому разрешить личное подключение');
- refreshGrant()
-}
-function grantReview(){
- const {included,excluded,overlap}=grantState(),ts=grantTools(g),writes=ts.filter(t=>t.write);
- const wider=included.filter(p=>saved.grants.some(y=>member(p,y)&&grantTools(y).some(t=>!ts.some(k=>k.id===t.id))));
- box('Проверьте получателей',`<h3>${byRole[g.role].name} · ${g.type==='all'?'вся роль':g.type==='groups'?who(g):'поимённо'}</h3>
- <p class="hint">${g.type==='users'?'Доступ действует, пока у сотрудников есть эта роль.':'Новые участники с этой ролью автоматически получат право на подключение.'} ${scopeHint(g.role)}</p>
- <p class="hint">После входа в Skillaz сотрудник увидит разрешённые действия и выберет приложение из списка — ${saved.settings.agents.map(esc).join(', ')}.</p>
- <details class="toolsummary"><summary>${g.pilot?'Только сводка по обучению':'Инструменты · '+ts.length+' · На запись '+writes.length}</summary>${ts.map(t=>t.name+(t.idea?' (пример)':'')).join(' · ')}</details>${examplesNote(ts)}
- ${writes.length?info('В наборе есть действия с изменением данных. Перед их выполнением потребуется подтверждение.','warm'):''}
- ${noticeBlock()}
- <h3 class="spaced">Получатели · ${included.length}</h3>
- ${overlap.length?'<p class="hint">Уже есть доступ по этой роли · '+overlap.length+'. Повторных назначений не будет.</p>':''}
- ${listPeople(included)}
- ${excluded.length?'<details class="toolsummary"><summary>Нет нужной роли · '+excluded.length+'</summary>'+listPeople(excluded)+'</details>':''}
- ${wider.length?info('У '+wider.length+' чел. сохранятся дополнительные права по другим правилам. Посмотреть их можно в «Доступах».','warm'):''}
- <p class="hint">Это демо. Роли в LMS не изменятся, письма не отправятся.</p>`,
- button('Назад','back-grant')+primary(issueLabel(newRecipients(g).length),'issue'),'Шаг 2 из 2 · Доступ и приглашения')
-}
 function invitation(){
  const {role,question}=mailInfo(),apps=saved.settings.agents;
  const app=apps.includes('OpenCode')?'OpenCode':apps[0];
  return [
   'Администратор разрешил вам подключить Skillaz по роли «'+role+'».',
-  g.notify?'1. В письме нажмите «Перейти в Skillaz» и войдите под своей учётной записью LMS.':'1. Войдите в Skillaz под своей учётной записью LMS. В профиле откройте «Подключение агентов».',
+  g.notify?'1. В письме нажмите «Перейти в Skillaz» и войдите под своей учётной записью LMS.':'1. Войдите в Skillaz под своей учётной записью LMS. В профиле откройте «Подключение ИИ».',
   '2. Посмотрите, какие действия разрешил администратор. Выбирать инструменты самостоятельно не нужно.',
   '3. Выберите '+(apps.length>1?'приложение, например '+app+',':'«'+app+'»')+' и подключите в нём Skillaz по инструкции на экране.',
   'Попробуйте спросить «'+question+'»'
@@ -360,7 +524,7 @@ function invitation(){
 function beginGrant(pilot=false){
  if(dirty()){afterSave=pilot?'pilot':'grant';showBox('save');return}
  if(!inviteReady()){showBox('inactive');return}
- g={role:pilot||role==='company'?'manager':role,type:'groups',ids:pilot?['5']:[],pilot,notify:true};showBox('grant')
+ audienceUI.reset('picker');g={role:pilot||role==='company'?'manager':role,type:pilot?'groups':'users',ids:pilot?['5']:[],pilot,notify:true};showBox('grant')
 }
 function issue(){
  if(!inviteReady()){showBox('inactive');return}
@@ -369,12 +533,12 @@ function issue(){
  const item={...g,id:Date.now().toString(),newIds,notify:g.notify&&newIds.length>0};
  g=item;
  state.grants.unshift(item);saved.grants=clone(state.grants);record('Доступ выдан · '+byRole[g.role].name,who(g)+' · '+included.length+' чел. · '+(item.notify?'Подготовлено приглашений в демо · '+newIds.length:'Без приглашения'));
- accessRole='';queryAccess='';accessMode='rules';gotoTab('access');showBox('done');
+ audienceUI.reset('granted');accessRole='';queryAccess='';accessMode='rules';gotoTab('access');showBox('done');
 }
 function drawBox(){
  const {type,id}=modal;
  if(['roles','copyrole','access-filter','pickgrant'].includes(type)){
-  box(type==='copyrole'?'Скопировать права из роли':'Выберите роль',search('layerq',layerSearch,'Поиск по ролям')+'<div class="choices" id="choices">'+roleList()+'</div>',type==='pickgrant'?button('Назад','back-grant'):'',roles.length+' роли в LMS');return
+  box(type==='copyrole'?'Скопировать права из роли':'Выберите роль',search('layerq',layerSearch,'Поиск по ролям')+'<div class="choices" id="choices">'+roleList()+'</div>',type==='pickgrant'?button('Назад','back-grant'):'','Ролей в LMS · '+roles.length);return
  }
  if(type==='filters'){
   box('Фильтры','<h3>Операция</h3>'+chips('op',{all:'Все',read:'Чтение',write:'Запись'})+'<h3>Доступ</h3>'+chips('status',{all:'Все',available:'По правам роли',yes:'Включены',no:'Выключены',locked:'Недоступны'})+'<h3>Модули</h3><div class="fcheck">'+modules.map(m=>`<label class="inline"><input type="checkbox" data-act="fmodule" data-id="${m.id}" ${filterTemp.modules.includes(m.id)?'checked':''}>${m.name}</label>`).join('')+'</div>',button('Сбросить','freset','','link')+'<span class="grow"></span>'+cancelBtn()+primary('Применить','apply'));return
@@ -401,15 +565,13 @@ function drawBox(){
  if(type==='done'||type==='instructions'){
   if(type==='instructions')g=rule(id);
   if(!inviteReady()){showBox('inactive');return}
-  const notice=g.notify?'Приглашений подготовлено в демо · '+g.newIds.length+'. Письма не отправлялись.':g.newIds?.length===0?'У всех участников уже был этот набор прав. Повторных приглашений нет.':'Без приглашения по почте. Передайте сотрудникам инструкцию.';
-  box(type==='done'?'Доступ выдан в демо':'Инструкция для сотрудников',`<div class="successrow">${ico('ok')}<b>${byRole[g.role].name} · ${members(g).length} чел.</b></div>
-  <p class="hint">${notice}</p>
-  ${button(g.notify?ico('mail')+' Открыть письмо как сотрудник':'Открыть профиль сотрудника','preview-mail','','btn')}
-  ${type==='done'?'<p class="hint spaced">Чтобы вернуться к инструкции, откройте «Доступы» и нажмите «Приглашение» в строке правила.</p>':''}
-  <label class="flabel" for="instructions">Как подключить Skillaz</label>
-  <textarea readonly id="instructions" rows="8">${esc(invitation())}</textarea>
-  ${button(ico('copy')+'Скопировать инструкцию','invitation','','plain')}
-  `,primary('К доступам','dismiss'));return
+  const n=g.newIds?.length||0;
+  if(type==='done'){
+   box('Доступ выдан', '<div class="successrow">'+ico('ok')+'<b>'+byRole[g.role].name+' · '+fmt(members(g).length)+' чел.</b></div>'+
+    '<p class="hint">'+(g.notify?'Приглашений подготовлено · '+fmt(n)+'. В демо письма не отправляются.':'Сотрудники могут настроить приложение в разделе «Подключение ИИ».')+'</p>'+
+    '<p class="hint">Проверить статус можно в разделе «Доступы» → «Сотрудники».</p>',button('Открыть как сотрудник','open-grant',g.id)+primary('К доступам','dismiss'));return
+  }
+  box('Инструкция для сотрудников','<label class="flabel" for="instructions">Как подключить Skillaz</label><textarea readonly id="instructions" rows="8">'+esc(invitation())+'</textarea>'+button(ico('copy')+'Скопировать инструкцию','invitation','','plain'),primary('Готово','dismiss'));return
  }
  if(type==='save'){
   const names=changed().map(k=>k==='company'?'Вся компания':byRole[k].name);
@@ -438,7 +600,7 @@ function drawBox(){
  box('Как выдать доступ',`<div class="plan">
  <h3>1. Разрешите личные подключения</h3><p>Включите подключение по приглашению и выберите приложения, которыми смогут пользоваться сотрудники. ${button('Параметры подключения','open-settings','','link')}</p>
  <h3>2. Настройте действия для роли</h3><p>В «Инструментах» выберите роль и сохраните разрешённые действия. Сотрудник получит готовый набор в пределах своих прав в LMS.</p>
- <h3>3. Пригласите сотрудников</h3><p>Нажмите «Выдать доступ», выберите всю роль, группы или отдельных сотрудников. Проверьте письмо и нажмите «Выдать доступ и пригласить». В письме только ссылка на страницу Skillaz и инструкция. Токенов и паролей в нём нет.</p>
+ <h3>3. Пригласите сотрудников</h3><p>Нажмите «Выдать доступ», выберите всю роль, группы или отдельных сотрудников. Проверьте список и нажмите «Выдать доступ и пригласить». В письме только ссылка на страницу Skillaz и инструкция. Токенов и паролей в нём нет.</p>
  <h3>4. Сотрудник подключит приложение</h3><p>Он нажмёт «Перейти в Skillaz», войдёт под своей учётной записью LMS и увидит разрешённые действия. Затем выберет доступное приложение, например OpenCode, и подключит в нём Skillaz по инструкции.</p></div>
  <a href="./guide/" target="_blank" rel="noopener noreferrer">Открыть подробный гайд ↗</a>`,button('Запустить пилот','pilot')+primary('Выдать доступ','grant'));return
  }
@@ -447,13 +609,13 @@ function drawBox(){
 // Isolated walkthrough. No network, email, authentication or actual secrets.
 function employeeAccessRow(p,grants){
  const available=grants.filter(z=>grantTools(z).length);
- const linked=saved.settings.people.filter(z=>z.name===p.name&&z.status==='active');
- const invited=available.some(z=>z.notify&&z.newIds?.includes(p.id));
+ const linked=saved.settings.people.filter(z=>(z.personId!=null?z.personId===p.id:z.name===p.name)&&z.status==='active');
+ const invited=available.some(z=>z.notify&&z.newIds&&asSet(z.newIds).has(p.id));
  const badge=!available.length?pill('Нет действий','warm'):linked.length?pill('Подключено','green'):invited?pill('Приглашён','blue'):pill('Доступ выдан');
  const pick=available[0];
  return `<div class="accessrow personrow"><div>${pname(p)}</div><div>${uniq(grants.map(z=>byRole[z.role].name)).join(', ')}</div>
  <div>${badge}<small>${linked.length?uniq(linked.map(x=>esc(x.agent))).join(', '):invited?'Письмо на рабочую почту':'Без подключения'}</small></div>
- <div class="accessLinks">${pick&&saved.settings.connected&&saved.settings.agents.length?button('Путь сотрудника','experience',p.id+'|'+pick.id,'link'):''}${button('Источники доступа','sources',p.id,'link')}</div></div>`
+ <div class="accessLinks">${pick&&saved.settings.connected&&saved.settings.agents.length?button('Открыть профиль','experience',p.id+'|'+pick.id,'link'):''}${button('Источники доступа','sources',p.id,'link')}</div></div>`
 }
 const walk=(()=>{
  const root=$('walk');
@@ -495,7 +657,7 @@ const walk=(()=>{
   return [
    ['Выбрать приложения','Администратор выбирает приложения и срок подключения в настройках Skillaz. Сотрудник сам решит, каким из них пользоваться.','Это общая настройка компании. Её достаточно сделать один раз.'],
    ['Что сможет делать ИИ','Для роли «Руководитель» включаем сводку по обучению. Для пилота достаточно одного действия.','До выбора получателей новое правило никому не выдано.'],
-   ['Кому выдать доступ','Нажимаем «Выдать доступ», выбираем роль и группу «Пилот». У трёх из пяти человек есть нужная роль.','Остальные двое не получат ни доступа, ни письма.'],
+   ['Кому выдать доступ','Нажимаем «Выдать доступ», выбираем роль и группу «Пилот». В списке сразу видны три руководителя.','Для большой компании можно выбрать людей по подразделению, должности и городу.'],
    ['Как пригласить людей','Проверяем список и оставляем галочку «Уведомить по рабочей почте». После подтверждения у каждого будет своё приглашение.','У сотрудника появится право на подключение. Приложение он выберет сам.'],
    ['Что приходит на почту',info.name+' получает письмо. Кнопка ведёт на личную страницу Skillaz. Для входа нужен свой рабочий аккаунт.','В письме нет токена. Пересылка письма не передаёт права другому человеку.'],
    ['Как выбрать приложение','После входа в Skillaz сотрудник видит доступные действия. Можно выбрать любое разрешённое приложение, которым он уже пользуется.','Набор действий задан администратором. Подключать каждую функцию отдельно не нужно.'],
@@ -521,12 +683,12 @@ const walk=(()=>{
   return card(row('<h3>Выдать доступ</h3>'+gap+stateText('Шаг 1 из 2'))+
    '<h4>Роль в LMS</h4>'+row(ico('team')+'Руководитель'+gap+ico('chevron'),'wfield')+
    '<h4>Кому открыть доступ</h4><div class="wsegments"><span>Вся роль</span><b data-cue="a">Группы</b><span>Сотрудники</span></div>'+
-   row(mark(2)+'<span>Пилот<small>С ролью · 3 из 5</small></span>','wchoice','b')+
-   row(mark(9)+'<span>Отдел продаж<small>С ролью · 2 из 10</small></span>','wchoice')+
+   row(mark(2)+'<span>Пилот<small>3 руководителя</small></span>','wchoice','b')+
+   row(mark(9)+'<span>Отдел продаж<small>Руководителей · '+fmt(forRole('manager').filter(p=>p.groups.includes(0)).length)+'</small></span>','wchoice')+
    bottom('<span data-reveal="2">Получат доступ · <b>3</b></span>'+gap+btnNext('Проверить список','c')))
  }
  function reviewScreen(){
-  return card(row('<h3>Проверьте получателей</h3>'+gap+stateText('Шаг 2 из 2'))+
+  return card(row('<h3>Выдача доступа</h3>'+gap+stateText('Шаг 2 из 2'))+
    '<p>Руководитель · Пилот</p>'+stateText('Только сводка по обучению · 3 получателя')+
    [3,6,9].map(k=>row(avatar(people[k])+people[k].name+gap+tick(),'wlite')).join('')+
    row(mark(0)+'<div>Уведомить по рабочей почте<small>Три письма со ссылкой на Skillaz</small></div>','wchoice','a')+
@@ -557,7 +719,7 @@ const walk=(()=>{
    '<div class="wline"><b>3. Перезапустите приложение</b><small>В списке серверов MCP найдите Skillaz и проверьте соединение.</small></div>'+
    bottom(stateText('Пример без выдачи ключа')+gap+ctl('Проверить в демо','test','btn primary','id="wTest" data-cue="c" '+(hasToken?'':'disabled'))))
  }
- function sampleAnswer(){
+ function sampleAnswer(info){
   if(info.question.includes('просроченных'))return '<b>У вашей команды 7 просроченных курсов.</b><div class="wstats"><span><strong>4</strong> ещё не начали</span><span><strong>3</strong> в процессе</span></div>';
   if(info.question.includes('нужно пройти'))return 'На этой неделе у вас два курса. До среды пройдите «Работа в команде», до пятницы — «Обратная связь».';
   if(info.question.includes('черновики'))return 'В ваших черновиках два курса — «Первые дни в команде» и «Как вести переговоры».';
@@ -573,7 +735,7 @@ const walk=(()=>{
  function resultScreen(){
   return card(row(appLogo(app)+'<b>'+esc(app)+'</b>'+gap+pill('Skillaz подключён','green'),'whead')+
    '<small>Пример диалога в приложении сотрудника</small><div class="wquery"><span id="wType"></span></div>'+
-   '<div data-reveal="1" class="wanswer">'+row('<span class="wsymbol"></span><b>Skillaz</b>')+sampleAnswer()+'</div>'+
+   '<div data-reveal="1" class="wanswer">'+row('<span class="wsymbol"></span><b>Skillaz</b>')+sampleAnswer(info)+'</div>'+
    (info.pilot?'<div data-reveal="2" class="wdeny">'+ico('lock')+' Доступна общая сводка без фамилий и действий с курсами.</div>':'')+
    (!auto?bottom(ctl('Другое приложение','choose')+gap+ctl('Готово','close','btn primary')):''),'wresult')
  }
@@ -606,13 +768,13 @@ const walk=(()=>{
   cancelAnimationFrame(frameId);prev=0;elapsed=0;cueIndex=-1;done=false;
   const isEmp=step>=4&&step<=7;
   const [title,subtitle,hint]=data();
-  const pos=auto?step+1:step-3;
-  const stages=auto?steps:steps.slice(4,8);
+  const pos=auto?step+1:userStep?2:1;
+  const stages=auto?steps:steps.slice(4,6);
   const trail=stages.map((s,i)=>ctl('<span><i></i></span>', 'jump-'+(auto?i:i+4),'wdot '+(i+1<pos?'past':i+1===pos?'here':''),'aria-label="'+s+'" title="'+s+'" '+(i+1===pos?'aria-current="step"':''))).join('');
   root.className=(isEmp?'wemployee ':'')+(auto?'auto':'manual');
   root.innerHTML=`<header class="wtop">
     <div class="wtabs">${ctl('Администратор','admin','', 'aria-pressed="'+!isEmp+'"')}${ctl('Сотрудник','employee','', 'aria-pressed="'+isEmp+'"')}</div>
-    ${gap}<small>${auto?'Автодемо · без отправки писем':fromReview?'Предпросмотр приглашения':'Демонстрация подключения'}</small>
+    ${gap}<small>${auto?'Автодемо · без отправки писем':'Приглашение сотрудника'}</small>
     ${ctl(ico('close'),'close','ic','aria-label="Закрыть показ"')}
     </header>
     <div class="wbody"><section class="wcaption" aria-live="polite">
@@ -732,49 +894,19 @@ const walk=(()=>{
   rate=1;seen=hasToken=userStep=fromReview=false;toolsFor=[byTool.get_learning_summary];linkedRule=null
  }
  function start(n=0){init();auto=running=true;step=n;draw()}
- function mail(){init();auto=running=false;step=4;draw()}
- function preview(z=g,p=null){
+ function mail(){
   init();auto=running=false;
-  const prior=g;g=z;
-  info=mailInfo();g=prior;if(p)info.name=p.name;
-  toolsFor=grantTools(z);
-  apps=agentList.filter(a=>saved.settings.agents.includes(a));
-  if(!apps.length||!saved.settings.connected||!toolsFor.length){showBox('inactive');return}
-  dateMode=days=String(saved.settings.days);app=apps.includes('OpenCode')?'OpenCode':apps[0];
-  fromReview=modal?.type==='review';
-  linkedRule=fromReview?null:rule(z.id)||null;
-  step=linkedRule&&!z.notify?5:4;
-  draw()
+  const z=saved.grants.find(z=>Array.isArray(z.newIds)&&grantTools(z).length&&members(z).length);
+  if(z){info=grantInfo(z);linkedRule=z}
+  step=4;draw()
  }
- function latest(){
-  const z=saved.grants.find(z=>z.newIds?.length&&grantTools(z).length&&members(z).length);
-  if(z&&inviteReady())preview(z);else mail()
- }
- function person(id){
-  const [pid,rid]=id.split('|'),z=rule(rid),p=people[Number(pid)];
-  if(p&&z&&member(p,z))preview(z,p)
- }
- function connect(){
-  if(auto||!hasToken)return;
-  if(linkedRule){
-   const p=members(linkedRule).find(v=>v.name===info.name);
-   if(!p||!inviteReady(saved.settings)||!saved.settings.agents.includes(app)||!grantTools(linkedRule).length)return;
-   const today=new Date(),date=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})};
-   const existing=saved.settings.people.find(z=>z.name===info.name&&z.agent===app&&z.status==='active'&&z.ruleId===linkedRule.id);
-   if(!existing){
-    const row={id:'try'+Date.now(),ruleId:linkedRule.id,name:info.name,agent:app,title:'Личное подключение · '+info.role,created:date(0),expires:days==='forever'?'без ограничения':date(Number(days)),last:date(0),status:'active'};
-    saved.settings.people.unshift(row);state.settings.people.unshift(clone(row));record('Подключено в демо · '+app,info.name+' · '+info.role);accessrows();
-   }
-   seen=true
-  }
-  move(7)
- }
+ function setup(agent){const i=agentList.indexOf(agent);return {config:configs[i],doc:docs[i],file:files[i],how:how[i]}}
  function manualPilot(){close();closeBox();beginGrant(true)}
- function employee(){if(auto){move(4)}else if(fromReview||linkedRule){move(4)}else mail()}
+ function employee(){if(auto)move(4);else openEmployee()}
  function next(){
   if(auto){if(step<8)move(step+1);return}
   if(step===4&&!userStep){userStep=true;draw();$w('#walkTitle').textContent='Вход под своим именем';$w('.wcaption p').textContent='Skillaz сверяет рабочую учётную запись с получателем приглашения.';return}
-  if(step===4||step===5)move(step+1);
+  if(step===4&&userStep)openEmployee();
  }
  function back(){
   if(userStep){userStep=false;draw();return}
@@ -803,7 +935,7 @@ const walk=(()=>{
    case 'manual':manualPilot();return;
    case 'choose':move(5);return;
    case 'token':hasToken=true;revealToken();return;
-   case 'test':if(auto)next();else connect();return;
+   case 'test':if(auto)next();return;
    case 'statuses':close();closeBox();accessMode='people';accessRole=queryAccess='';gotoTab('access');return;
   }
  });
@@ -813,9 +945,193 @@ const walk=(()=>{
   if(e.key==='ArrowRight'){e.preventDefault();next()}
   if(e.key==='ArrowLeft'){e.preventDefault();back()}
  });
- return {start,close,preview,person,mail,latest}
+ return {start,close,mail,setup,appLogo,answer:sampleAnswer}
 })();
 
+
+// The employee workspace deliberately never accepts or stores real credentials.
+const employee=(()=>{
+ const root=document.createElement('div');
+ root.id='mySkillaz';
+ root.hidden=true;
+ document.body.append(root);
+ const allowed=['Codex','Claude Code','OpenCode','Другой клиент MCP'];
+ const pilot={id:'sample-pilot',role:'manager',type:'users',ids:['3'],pilot:true};
+ const btn=(title,act,cls='btn',attr='')=>'<button type="button" class="'+cls+'" data-self="'+esc(act)+'" '+attr+'>'+title+'</button>';
+ const date=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('ru-RU',{year:'numeric',month:'2-digit',day:'2-digit'})};
+ const config=()=>walk.setup(app);
+ let person,grant,available,description,apps,app,section,days,token,confirmId,synthetic,answer,priorTitle,query;
+ let examples=[];
+ const identity=p=>p.personId!=null?String(p.personId)===person.id:p.name===person.name;
+ const activeRows=()=>(synthetic?examples:saved.settings.people).filter(x=>x.status==='active'&&identity(x)&&x.ruleId===grant.id);
+ const connected=()=>activeRows().find(x=>x.agent===app);
+ const canOpen=()=>person&&grant&&member(person,grant)&&(synthetic||rule(grant.id))&&grantTools(grant).length;
+ const focusBack=()=>{root.querySelector('main').scrollTop=0};
+ function show(pid,ruleId){
+  if(root.hidden)priorTitle=document.title;
+  document.title='Подключение ИИ · Мой профиль · Skillaz';
+  synthetic=false;
+  grant=ruleId?rule(ruleId):null;
+  person=pid!=null?people[+pid]:null;
+  if(!ruleId&&pid==null){
+   const issued=saved.grants.filter(z=>Array.isArray(z.newIds));
+   grant=issued.find(z=>grantTools(z).length&&members(z).length);
+   if(grant){
+    const matching=members(grant),onlyNew=new Set(grant.newIds);
+    person=matching.find(p=>onlyNew.has(p.id))||matching[0];
+   }else if(!issued.length&&!saved.history.some(h=>/Отозвано правило|Доступ выдан/.test(h.title))){
+    grant=pilot;person=people[3];synthetic=true
+   }
+  }else if(!person&&pid==null&&grant)person=members(grant)[0];
+  else if(!ruleId&&person)grant=saved.grants.find(z=>member(person,z)&&grantTools(z).length);
+  available=canOpen()?grantTools(grant):[];
+  if(available.length)description=grantInfo(grant,person);
+  apps=allowed.filter(a=>saved.settings.agents.includes(a));
+  app=apps.find(a=>available.length&&activeRows().some(x=>x.agent===a))||apps[0];
+  section='setup';query='';days=String(saved.settings.days);token=answer=confirmId=null;
+  document.body.classList.remove('menuopen');
+  document.body.classList.add('selfmode');root.hidden=false;
+  render()
+ }
+ function exit(){
+  if(!root.hidden&&priorTitle)document.title=priorTitle;
+  root.hidden=true;root.replaceChildren();document.body.classList.remove('selfmode');
+  token=answer=confirmId=null;
+ }
+ function render(){
+  const tabs=[['setup','Подключение'],['scope','Доступные действия'],['active','Мои подключения']];
+  root.innerHTML=`
+   <header class="mybar"><span class="mybrand" aria-label="Skillaz"></span><span class="grow"></span>
+    <span class="mydemo">Демоданные</span><a class="help" href="./guide/" target="_blank" rel="noopener noreferrer">${ico('question')} Инструкция</a>
+    ${person?'<div class="myname">'+avatar(person)+'<span>'+esc(person.name)+'</span></div>':''}
+   </header>
+   <main><div class="mybox">
+    <div class="mytop"><span>Мой профиль <span class="myslash">/</span> Интеграции</span><div class="viewmodes">
+     ${button('Я администратор','back-admin','','')}<button class="currentmode" aria-pressed="true" disabled>Я сотрудник</button>
+    </div></div>
+    <h1>Подключение ИИ</h1>
+    ${available.length?`
+     <p class="mysub">${esc(description.scope)} ${synthetic?'<span class="pill blue">Пример доступа</span>':''}</p>
+     <nav class="mynav" aria-label="Подключение приложений">${tabs.map(([k,label])=>btn(label+(k==='setup'?'':' <span>'+(k==='scope'?available.length:activeRows().length)+'</span>'),'tab:'+k,'','aria-pressed="'+(k===section)+'"')).join('')}</nav>
+     ${section==='scope'?scope():section==='active'?connections():setup()}`
+     :empty('Нет доступных действий','Обратитесь к администратору Skillaz, чтобы получить доступ к подключению.')}
+   </div></main>`;
+  focusBack()
+ }
+ function setup(){
+  if(!inviteReady()||!apps.length)return '<div class="myoff">'+ico('lock')+'<div><h3>Новые подключения отключены</h3><p>Обратитесь к администратору. Существующими подключениями можно управлять во вкладке «Мои подключения».</p></div></div>';
+  return `<div class="mygrid">
+   <aside>
+    <h3>Выберите приложение</h3>
+    <div class="myapps">${apps.map((a,i)=>btn(walk.appLogo(a)+'<span>'+esc(a)+'</span>'+(activeRows().some(x=>x.agent===a)?'<span class="myonline" title="Подключено">'+ico('ok')+'</span>':'<i class="myradio"></i>'),'app:'+i,'myapp','aria-pressed="'+(a===app)+'"')).join('')}</div>
+    <p class="myquiet">Здесь только приложения, разрешённые вашей компанией.</p>
+    <div class="myrole">${ico('lock')}<div><b>${esc(byRole[grant.role].name)}</b><small>${grant.pilot?'Только сводка по своей команде. Имена сотрудников скрыты.':esc(scopeHint(grant.role))}</small>${btn('Что доступно','tab:scope','link')}</div></div>
+   </aside>
+   <section class="mywork">${connected()?success():form()}</section>
+  </div>`
+ }
+ function form(){
+  const {config:sample,doc,file,how}=config();
+  const max=String(saved.settings.days);
+  const title=app==='Другой клиент MCP'?'Подключение по MCP':'Подключение к '+esc(app);
+  const opts=['7','30','90','forever'].filter(d=>max==='forever'||Number(d)<=Number(max));
+  return `<div class="myformhead"><h2>${title}</h2>${doc?'<a target="_blank" rel="noopener noreferrer" href="'+esc(doc)+'">Справка '+esc(app)+' ↗</a>':''}</div>
+   <section class="mystep ${token?'done':''}"><span>${token?ico('ok'):'1'}</span><div><h3>Создайте личный токен</h3>
+    ${token?`<div class="mycopy"><code>SKILLAZ_DEMO_ONLY</code>${btn(ico('copy')+'Скопировать','token-copy','link')}</div>
+    <small>Это пример на ${days==='forever'?'неограниченный срок':days+' дней'}. В рабочей версии сохраните токен в переменной окружения <code>SKILLAZ_TOKEN</code> на устройстве с приложением. Не вставляйте его в чат.</small>`:
+    `<p>Приложение будет обращаться к Skillaz от вашего имени. Не передавайте токен другим людям.</p>
+    <div class="mycreate"><label>Срок действия<select aria-label="Срок действия токена" id="myDays">${opts.map(d=>'<option value="'+d+'" '+(days===d?'selected':'')+'>'+(d==='forever'?'Бессрочно':d+' дней')+'</option>').join('')}</select></label>${btn('Создать токен','generate','btn primary')}</div>`}</div></section>
+   <section class="mystep ${token?'':'waiting'}"><span>2</span><div><h3>Добавьте Skillaz в настройки приложения</h3>
+    <p>${esc(how)}</p>
+    ${token?`<div class="mycode"><div class="mycopy"><code>${esc(file)}</code>${btn(ico('copy')+'Скопировать настройки','config-copy','link')}</div><pre>${esc(sample)}</pre></div>
+    <small>Адрес сервера и токен в примере вымышленные. Для настоящего подключения нужны данные из вашей LMS.</small>`:''}</div></section>
+   <section class="mystep ${token?'':'waiting'}"><span>3</span><div><h3>Проверьте подключение</h3>
+    <p>Перезапустите приложение, откройте список серверов MCP и убедитесь, что Skillaz подключён.</p>
+    ${token?'<div class="mycheck">'+btn('Проверить в демо','check','btn primary')+'<small>Покажем первый запрос без обращения к LMS.</small></div>':''}</div></section>
+    ${token?'':'<div class="myfoot">'+ico('info')+' В демоверсии токен и настройки работают только для примера.</div>'}`
+ }
+ function success(){
+  const x=connected();
+  return `<div class="myformhead"><h2>${esc(app)}</h2>${pill(ico('ok')+'Подключено','green')}</div>
+   <p class="myquiet">${expiry(x)} · ${esc(byRole[grant.role].name)}</p>
+   <section class="myquestion"><h3>Первый вопрос</h3><p>Скопируйте вопрос и задайте его в своём приложении.</p>
+   <blockquote>${esc(description.question)}</blockquote><div class="mybuttons">${btn(ico('copy')+'Скопировать вопрос','question-copy','btn')}${answer?'':btn('Показать ответ','answer','btn primary')}</div>
+   ${answer?'<div class="myreply"><small>Пример ответа · '+esc(app)+'</small>'+walk.answer(description)+'</div>':''}
+   </section>
+   ${disconnectUI(x)}`
+ }
+ function expiry(x){return x.expires==='без ограничения'?'Бессрочно':'До '+esc(x.expires)}
+ function disconnectUI(x){
+  if(confirmId===x.id)return `<section class="myconfirm"><h3>Отключить ${esc(x.agent)}?</h3><p>Приложение потеряет доступ к Skillaz по этому токену. Остальные подключения сохранятся.</p><div class="mybuttons">${btn('Отмена','cancel')}${btn('Отключить приложение','disconnect:'+x.id,'btn red')}</div></section>`;
+  return btn('Отключить','ask:'+x.id,'dangerlink')
+ }
+ function connections(){
+  const items=activeRows();
+  return '<p class="myquiet">Личные подключения по роли «'+esc(byRole[grant.role].name)+'» для текущего набора действий.</p>'+
+  (items.length?items.map(x=>`<section class="myconnection">${walk.appLogo(x.agent)}<div><h3>${esc(x.agent)}</h3><small>Создано ${esc(x.created)} · ${expiry(x)}</small></div>${pill('Подключено','green')}<span class="grow"></span>${disconnectUI(x)}</section>`).join(''):
+  '<div class="mynone"><h3>Нет активных подключений</h3>'+btn('К подключению','tab:setup','btn')+'</div>')
+ }
+ function scope(){
+  return `<div class="myformhead"><div><h3>Роль «${esc(byRole[grant.role].name)}»</h3><p class="myquiet">${esc(scopeHint(grant.role))} Разрешения определяет администратор.</p></div>
+   <label class="search">${ico('search')}<input type="search" aria-label="Поиск действий" id="myQuery" placeholder="Поиск действий" value="${esc(query)}"></label></div>
+   <div id="myTools">${list()}</div>`
+ }
+ function list(){
+  return modules.map(m=>{
+   const rows=available.filter(t=>t.module===m.id&&matches(query,m.name+' '+t.name+' '+t.desc+' '+t.id));
+   return rows.length?'<h3 class="mymodule">'+ico(m.icon)+esc(m.name)+'</h3>'+rows.map(t=>'<div class="mytool"><div><b>'+esc(t.name)+(t.idea?pill('Пример','idea'):'')+'</b><small>'+esc(t.desc)+'</small></div>'+pill(t.write?'Изменение':'Чтение',t.write?'warm':'')+'</div>').join(''):''
+  }).join('')||empty('Нет подходящих действий')
+ }
+ function connect(){
+  if(!token||!canOpen()||!inviteReady()||!saved.settings.agents.includes(app)||connected())return;
+  const x={id:'my'+Date.now(),personId:person.id,ruleId:grant.id,name:person.name,agent:app,title:'Личное подключение · '+byRole[grant.role].name,created:date(0),expires:days==='forever'?'без ограничения':date(Number(days)),last:date(0),status:'active'};
+  if(synthetic)examples.unshift(x);
+  else{
+   saved.settings.people.unshift(x);state.settings.people.unshift(clone(x));
+   record('Подключено в демо · '+app,person.name+' · '+byRole[grant.role].name)
+  }
+  token=false;answer=true
+ }
+ function disconnect(id){
+  const found=activeRows().find(x=>x.id===id);
+  if(!found||confirmId!==id)return;
+  found.status='revoked';
+  if(!synthetic){
+   const item=state.settings.people.find(x=>x.id===id);if(item)item.status='revoked';
+   record('Личное подключение отключено · '+found.agent,person.name+' · '+byRole[grant.role].name)
+  }
+  token=answer=confirmId=null;toast('Приложение отключено')
+ }
+ root.addEventListener('change',e=>{if(e.target.id==='myDays')days=e.target.value});
+ root.addEventListener('input',e=>{if(e.target.id==='myQuery'){query=e.target.value;$('myTools').innerHTML=list()}});
+ root.addEventListener('click',async e=>{
+  const target=e.target.closest('button[data-self]');if(!target)return;
+  const [action,id]=target.dataset.self.split(':');
+  switch(action){
+   case 'tab':section=id;confirmId=null;break;
+   case 'app':if(app===apps[+id])return;app=apps[+id];token=answer=confirmId=null;break;
+   case 'generate':if(!canOpen()||!inviteReady())return;token=true;break;
+   case 'check':connect();break;
+   case 'answer':answer=true;break;
+   case 'ask':confirmId=id;break;
+   case 'cancel':confirmId=null;break;
+   case 'disconnect':disconnect(id);break;
+   case 'config-copy':case 'question-copy':case 'token-copy':{
+    const value=action==='config-copy'?config().config:action==='question-copy'?description.question:'SKILLAZ_DEMO_ONLY';
+    try{await navigator.clipboard.writeText(value);toast('Скопировано')}catch{
+     const node=root.querySelector(action==='config-copy'?'pre':action==='question-copy'?'blockquote':'.mycopy code');
+     if(node)window.getSelection().selectAllChildren(node);toast('Скопируйте выделенный текст с клавиатуры')
+    }
+    return
+   }
+   default:return
+  }
+  render();
+  if(action==='ask')root.querySelector('.myconfirm')?.scrollIntoView({block:'nearest'});
+  if(action==='generate')root.querySelector('.mystep.done')?.scrollIntoView({block:'nearest'})
+ });
+ return {show,exit}
+})();
 
 function resetList(){selected=[];filters=blankFilter();q='';open=new Set(['learning']);folded.clear()}
 function filterList(){selected=[];open=new Set(modules.map(m=>m.id));folded.clear()}
@@ -828,8 +1144,8 @@ function selectRole(id){
 function selectId(id){
  const type=modal?.type;
  closeBox();
- if(type==='pickgrant'){g.role=id;g.ids=[];showBox('grant')}
- else if(type==='access-filter'){accessRole=id;repaint()}
+ if(type==='pickgrant'){audienceUI.reset('picker');g.role=id;g.ids=[];showBox('grant')}
+ else if(type==='access-filter'){audienceUI.reset('granted');accessRole=id;repaint()}
  else if(type==='copyrole')showBox('copy-check',id);
  else selectRole(id)
 }
@@ -875,10 +1191,15 @@ document.addEventListener('click',async ev=>{
  case 'module':resetList();current=false;filters.modules=[id];open=new Set([id]);gotoTab('tools');return;
  case 'home':gotoTab('home');return;
  case 'watch':walk.start();return;
- case 'as-employee':walk.latest();return;
+ case 'as-employee':openEmployee();return;
+ case 'back-admin':returnAdmin();return;
+ case 'open-grant':{
+   const z=rule(id);if(!z)return;
+   const p=newRecipients(z)[0]||members(z)[0];if(p)openEmployee(p.id,z.id);return
+ }
  case 'as-admin':showBox('how');return;
- case 'preview-mail':walk.preview();return;
- case 'experience':walk.person(id);return;
+ 
+ case 'experience':openEmployee(...id.split('|'));return;
  case 'nav':gotoTab(id);return;
  case 'clear-search':{const input=$(id);input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));$(id).focus();return}
  case 'instructions':case 'reset-demo':case 'filters':case 'roles':case 'access-filter':case 'copyrole':case 'pickgrant':case 'help':case 'how':case 'sources':case 'members':case 'revoke':showBox(a,id);return;
@@ -908,10 +1229,10 @@ document.addEventListener('click',async ev=>{
  else if(!afterSave)toast('Настройки сохранены в демо');
  if(afterSave){const next=afterSave;afterSave='';beginGrant(next==='pilot')}return}
  case 'role-access':accessRole=role==='company'?'':role;queryAccess='';accessMode='rules';gotoTab('access');return;
- case 'mode':accessMode=id;queryAccess='';break;
+ case 'mode':audienceUI.reset('granted');accessMode=id;queryAccess='';break;
  case 'open-settings':closeBox();gotoTab('settings');return;
  case 'pilot':case 'grant':closeBox();beginGrant(a==='pilot');return;
- case 'audtype':if(g.type!==id){g.type=id;g.ids=[];layerSearch='';drawBox()}return;
+ case 'audtype':if(g.type!==id){audienceUI.reset('picker');g.type=id;g.ids=[];layerSearch='';drawBox()}return;
  case 'review':showBox('review');return;
  case 'back-grant':showBox('grant');return;
  case 'edit-grant':closeBox();selectRole(g.role);filters=blankFilter();if(g.pilot)q='Сводка по обучению';filterList();repaint();return;
@@ -927,8 +1248,20 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal)document.body.classList.remove('menuopen')});
 document.addEventListener('click',e=>{if(document.body.classList.contains('menuopen')&&!e.target.closest('#rail,[data-act="menu"]')){e.stopImmediatePropagation();e.preventDefault();document.body.classList.remove('menuopen')}},true);
+function openEmployee(pid,ruleId){
+ walk.close(false);closeBox();
+ if(location.hash!=='#connect')history.pushState(null,'','#connect');
+ employee.show(pid,ruleId)
+}
+function returnAdmin(){
+ employee.exit();closeBox();walk.close(false);
+ history.replaceState(null,'',location.pathname+location.search+(tab==='tools'?'':'#'+tab));
+ repaint();
+}
 function start(){
  const id=location.hash.slice(1);
+ if(id==='connect'){if(!$('page').children.length)gotoTab('tools');employee.show();return}
+ employee.exit();
  if(['employee','admin','editor','manager'].includes(id))selectRole(id);
  else gotoTab(['access','personal','settings','log'].includes(id)?id:'tools');
  if(id==='demo')walk.start();else if(id==='mail')walk.mail();
@@ -938,4 +1271,4 @@ function start(){
  }
 }
 start();
-window.addEventListener('hashchange',()=>{if(!location.hash)return;walk.close(false);closeBox();start()});
+window.addEventListener('hashchange',()=>{walk.close(false);closeBox();start()});

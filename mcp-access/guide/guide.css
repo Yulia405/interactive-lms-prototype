@@ -19,8 +19,9 @@ header,footer{justify-content:space-between;padding:18px 4px}
 nav{margin-left:auto;gap:28px;padding-right:20px}nav a{color:var(--body)}
 .open,.mainlink{border-radius:11px;padding:10px 16px;font-weight:500}
 .open{border:1px solid var(--line);background:white}
-.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
-.actions a{justify-content:center;min-height:44px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px;max-width:470px}
+.actions a{justify-content:center;min-height:44px;text-align:center;padding:11px 6px}
+.actions .mainlink{grid-column:1/-1}
 .mainlink{background:var(--blue);color:white;padding:12px 17px}
 .open span,.mainlink span,article a span{font-size:18px;line-height:1}
 .open:hover,.mainlink:hover{text-decoration:none;box-shadow:0 3px 12px #1642a817}
@@ -75,7 +76,7 @@ footer{color:#5c6e86;font-size:13px;padding:6px 5px 26px}
  nav{display:none}.actions{margin-top:16px}
 }
 @media(max-width:530px){
- .actions a{flex:auto}
+ .actions{gap:7px}.actions .open{padding:10px 3px}
  body{padding:0 9px;font-size:15px}
  header{gap:8px;padding:13px 6px}.brand{width:98px;height:20px}
  .open{padding:8px 10px;font-size:12px}h1{font-size:32px}
