@@ -2,7 +2,10 @@
 const $=q=>document.querySelector(q);
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const assets={help:'443c26c7a72eef86',new:'72ba1c5979634849',close:'b17462a8f05fff3a',compass:'b906f8a0500e9c2a',down:'4138f416e33f78b1',find:'b02eeb9ee649fdc3',up:'869cba3fff30ef12',learn:'f03904b699de3f28',send:'51d1134232fd3b74',audit:'d6f833954c53eb30',text:'7ad32de28576f257',right:'e6fa53c45bd380d1',copy:'432b5b9e6361918c',like:'6e11b78cc4bac454',dislike:'1862a26720ab9fde',bell:'0ac0a79b88981a62',ai:'c0ee132904bd635e',smallDown:'1f8bac659257aaee',search:'ccdecf5339794bcb',slim:'762f1972a128ec87',people:'bdd39aec7d7e17f0',company:'46a5e52466954512',chart:'a153bbead0cae5f7',career:'6f2400f9987e69b9',mentor:'33583604ebfd30ee',trophy:'c6c35de37be4b3a2',folder:'58117891420f0ded',external:'d2a97d7fa12a6c2b',support:'443c26c7a72eef86',star:'b701c9a4993bedd3'};
-const icon=(name,size='')=>`<i aria-hidden="true" class="ico ${size}" style="--mask:url('assets/${assets[name]||name}.svg')"></i>`;
+// При открытии HTML с диска Chrome блокирует внешние SVG-маски.
+const icon=(name,size='')=>location.protocol==='file:'
+ ?`<img alt="" class="ico ${size}" src="assets/${assets[name]||name}.svg">`
+ :`<i aria-hidden="true" class="ico ${size}" style="--mask:url('assets/${assets[name]||name}.svg')"></i>`;
 const button=(act,txt,cls='btn',attrs='')=>`<button type="button" class="${cls}" data-act="${act}" ${attrs}>${txt}</button>`;
 const tool=(act,label,img,cls='')=>button(act,icon(img,'s'),'square '+cls,`title="${label}" aria-label="${label}"`);
 const chip=(act,txt,sel=false)=>button(act,txt,'chip',sel?'aria-pressed="true"':'');
@@ -17,19 +20,21 @@ const visual=i=>`<span class="visual">${icon(i)}</span>`;
 const docLink=(id,name)=>button('source:'+id,esc(name),'source');
 const shellMenus=[['people','Моя команда'],['company','Моя компания'],['audit','Заявки и запросы'],['chart','Эффективность'],['learn','Обучение'],['career','Карьера'],['mentor','Наставничество'],['trophy','Оценка'],['folder','Другое'],['external','Внешние ссылки']];
 function shell(){
+ const target=context?.target&&helpTopics[context.target];
  const menus=context?.target&&['plan','planIssue','stages','deadline','template'].includes(context.target)?[['people','Пользователи'],['company','Организация'],['learn','Обучение'],['compass','Адаптация'],['folder','Курсы'],['trophy','Тесты'],['chart','Отчёты']]:home?shellMenus:[['people','Пользователи'],['company','Организация'],['learn','Обучение'],['folder','Курсы'],['audit','Статьи'],['trophy','Тесты'],['chart','Отчёты'],['external','Внешние ссылки']];
+ if(target?.area&&!home)menus[3]=['folder',target.area];
  $('#shell').innerHTML=`<div class="sidebar">
  <div class="logo"><img alt="" src="assets/af6348a1deb73e0f.svg"><img alt="Skillaz" src="assets/a3e17deef60b0375.svg"></div>
  <div class="navsearch row between"><span>${icon('search','s')}Поиск по меню</span>${icon('slim')}</div>
  ${menus.map(([i,t],j)=>`<div class="navitem ${(!home||context?.target)&&j===(context?.target==='quiz'?5:3)?'nested active':!home&&[3,4,5].includes(j)?'nested':''}">${icon(i)}${t}${!home&&j>=3&&j<=5||home&&!j?'':icon(!home&&j===2?'up':'smallDown','s')}</div>`).join('')}
  <div class="support"><div class="navitem">${icon('support')}Поддержка</div></div></div>
  <header class="apphead">${off?'':button('toggle',icon('ai','s')+'Skillaz AI','tap special','aria-controls="panel"')}<span class="square bell sub">${icon('bell','s')}</span>
- <div class="row profile"><img src="assets/avatar-female.png" alt="" class="person">Анна Орлова ${icon('smallDown','s soft')}</div></header>
+ <div class="row profile">${icon('people')}${employee?'Сотрудник':'Администратор'} ${icon('smallDown','s soft')}</div></header>
  <div class="canvas">${context?.target?systemHelp.destination():home?employeeHome():courseEditor()}</div>`;
 }
 function employeeHome(){
  const tiles=[['compass','План адаптации','Пройти тест на знание регламента информационной безопасности'],['learn','Курс','Корпоративная культура. Как её не испортить и построить'],['star','Оценка','Пульс команды. Квартальная оценка']];
- return `<div class="col home"><h1>Добрый день, Анна</h1><div class="today col"><div class="compact"><h2 class="row">Собрали важное для вас ${icon('ai','special')}</h2><p class="sub">Сначала показываем то, что требует вашего действия раньше</p></div>
+ return `<div class="col home"><h1>Добрый день!</h1><div class="today col"><div class="compact"><h2 class="row">Собрали важное для вас ${icon('ai','special')}</h2><p class="sub">Сначала показываем то, что требует вашего действия раньше</p></div>
  <div class="chips">${['Что мне сделать сегодня 3','Какие курсы мне назначены 11','Что у меня по ИПР 1','Что важного по адаптации 2','Что мне нужно пройти по оценке 3','Какие ещё задания у меня есть 7'].map(t=>`<span class="chip">${t}</span>`).join('')}</div>
  <div class="tiles">${tiles.map(([i,t,n],j)=>`<div class="tile col"><span class="row soft">${icon(i)}${t}</span><h3>${n}</h3>${tag(j===2?'Не начата':'В процессе',j===2?'':'blue')}<span class="error">до 18 дек</span></div>`).join('')}</div></div>
  <div class="col" style="gap:16px"><h2>Продолжите обучение</h2><div class="tiles">${['671a1e97224f2939','42fad4f71fcfb98b','37164c96f8c56579'].map((f,i)=>`<div class="group"><div class="content-cover"><img class="cover" src="assets/${f}.png" alt="">${tag(i?'Рекомендовано':'Обязательное',i?'blue':'special')}<span class="progress">${i?'1 из 10':'3 из 5'}</span><div class="track" style="width:${i?10:75}%"></div></div><h3 class="pad">${tiles[i][2]}</h3></div>`).join('')}</div></div></div>`
@@ -50,9 +55,9 @@ const groups={
 };
 function welcome(){
  const names=['compass','find','learn'];if(canAudit)editor?names.unshift('audit','help'):names.push('audit','help');
- return `<div class="col welcome-wrap"><div class="block intro"><img src="assets/60f27b7434d831b3.svg" alt=""><h2>Чем помочь?</h2><p class="sub">Напишите свой вопрос или выберите<br>действие ниже</p></div><div class="stack">${names.map(k=>{
+ return `<div class="col welcome-wrap"><div class="block intro"><img src="assets/60f27b7434d831b3.svg" alt=""><h2>Чем помочь?</h2><p class="sub">Напишите свой вопрос или выберите <br>действие ниже</p></div><div class="stack">${names.map(k=>{
  const [title,list]=groups[k],open=group===k;
- return `<div class="group prompt">${button('toggleGroup:'+k,`${icon(k)}<span class="grow">${title}</span>${icon(open?'up':'down')}`,'fold row',`aria-expanded="${open}"`)}${open?`<div class="chips">${list.map((v,i)=>chip('command:'+k+':'+i,v)).join('')}</div>`:''}</div>`
+ return `<div class="group prompt">${button('toggleGroup:'+k,`${icon(k)}<span class="grow">${title}</span>${icon(open?'up':'down')}`,'fold row',`aria-expanded="${open}"`)}${open?`<div class="chips">${k==='help'?'<span class="sub full">Примеры по 6 темам</span>':''}${list.map((v,i)=>chip('command:'+k+':'+i,v)).join('')}</div>`:''}</div>`
  }).join('')}</div></div>`
 }
 function composer(){
@@ -137,7 +142,7 @@ function report(){
  if(job.mode==='read')parts.unshift(parts.splice(2,1)[0]);
  const extra=job.mode==='partial'?`<section class="stack"><h3>Только просмотр</h3><div class="box stack"><p>Автозамена недоступна. Сверьте эти материалы вручную.</p>${docLink('tilda','Памятка о выдаче · Tilda')}${docLink('test','Итоговый тест · Вопрос № 4')}</div></section>`:'';
  let info=`<div class="block"><div class="compact"><span class="sub">${scopeText(job)}</span><p>${job.mode==='long'?'30 предложений. Изменено вручную — '+Object.keys(job.edits).length+', исключено — '+job.excluded.length+'.':'Проверено статей — '+unique(job.items.map(x=>x.article)).length+'. '+(job.mode==='partial'?'Пропущены Tilda и тест.':'Пропусков нет.')}</p></div>
- ${all.length?pick('all','Выбрать все доступные',allOn):''}</div>`;
+ ${link('help:fromReport','Помощь по системе')}${all.length?pick('all','Выбрать все доступные',allOn):''}</div>`;
  let body=`<div class="sections">${info}${parts.map(([t,rows])=>rows.length?`<section class="stack"><div class="between"><h3>${t}</h3><span class="sub">${rows.length}</span></div>${rows.map(fragment).join('')}</section>`:'').join('')}${extra}</div>`;
  return [heading(job.mode==='long'?'Предложения по замене':'Срок хранения заказа'),body,foot(`<div class="row"><b aria-live="polite">Выбрано ${count} из ${job.items.length}</b>${button('confirm','К подтверждению','btn',count&&editId===null?'':'disabled')}</div>`)]
 }

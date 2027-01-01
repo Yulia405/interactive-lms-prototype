@@ -15,7 +15,7 @@ const findings=[
  {level:'Рекомендация',tone:'',title:'Абзац повторяется в двух уроках',quote:'Сверьте номер заказа и дату покупки в электронном чеке.',why:'Один и тот же шаг описан в обоих уроках. При обновлении инструкции тексты могут разойтись.',fix:'Оставьте инструкцию в первом уроке, во втором дайте ссылку на неё.',links:['Проверка покупки','Оформление возврата']}
 ];
 const scenarios={
- entry:'Методолог в редакторе',help:'Быстрые вопросы',helpAnswer:'Ответ о настройке теста',helpSteps:'Пошаговая инструкция',helpClarify:'Уточнение вопроса',helpEmpty:'Нет инструкции',helpLimited:'Ограниченный доступ',scope:'Область поиска',ready:'Вопрос об акциях',report:'Отчёт по фрагментам',confirm:'Подтверждение двух правок',done:'Итог применения',history:'История операций',undo:'Проверка перед отменой',partialUndo:'Частичная отмена',course:'Проверка курса',issues:'Три замечания',test:'Сверка теста с уроками',home:'Методолог на главной',employee:'Сотрудник без права аудита',noKey:'Нет доступа к ключам теста',off:'Модуль отключён',read:'Скрытые связи и архив',changed:'Версия статьи изменилась',links:'Изменились связи статьи',denied:'Пропало право изменения',lost:'Пропало право чтения',empty:'Совпадений нет',partial:'Частичная проверка',error:'Ошибка запуска',long:'30 предложений',allUndo:'Полная отмена'
+ entry:'Методолог в редакторе',help:'Примеры вопросов по 6 темам',helpReview:'Оценка 360° · Назначение и запуск',helpSurvey:'Опросы · Анонимность до и после назначения',helpIdp:'ИПР · Несколько планов и выбор основы',helpCompass:'Компас развития · Вкладка и доступ',helpError:'Сбой поиска · Повторить запрос',helpReturn:'Из отчёта в помощь и обратно',helpAnswer:'Ответ о настройке теста',helpSteps:'Пошаговая инструкция',helpClarify:'Уточнение вопроса',helpEmpty:'Нет инструкции',helpLimited:'Ограниченный доступ',scope:'Область поиска',ready:'Вопрос об акциях',report:'Отчёт по фрагментам',confirm:'Подтверждение двух правок',done:'Итог применения',history:'История операций',undo:'Проверка перед отменой',partialUndo:'Частичная отмена',course:'Проверка курса',issues:'Три замечания',test:'Сверка теста с уроками',home:'Методолог на главной',employee:'Сотрудник без права аудита',noKey:'Нет доступа к ключам теста',off:'Модуль отключён',read:'Скрытые связи и архив',changed:'Версия статьи изменилась',links:'Изменились связи статьи',denied:'Пропало право изменения',lost:'Пропало право чтения',empty:'Совпадений нет',partial:'Частичная проверка',error:'Ошибка запуска',long:'30 предложений',allUndo:'Полная отмена'
 };
 const demo=new URLSearchParams(location.search).get('demo')||'entry';
 const employee=demo==='employee', home=employee||demo==='home', keyAllowed=demo!=='noKey'&&!employee, off=demo==='off';
@@ -29,7 +29,7 @@ function fresh(kind='audit',q=QUERY){
  return {kind,q,scope:blankScope(),course:COURSE,started:0,items:[],answer:'',selected:[],excluded:[],edits:{},expanded:[],applied:[],skipped:[],undone:[],feedback:'',state:'draft',mode:'',when:0}
 }
 let job=fresh(),historyList=[],screen='welcome',panelOpen=!off,group=employee?'find':'audit',draft='',editId=null,editValue='',source=null,scopeForm,scopeQuery='',scrollPos=0,previous='chat',returnFromHistory=false,locked=false,context=null;
-const storageKey='sg-material-review-v1-'+demo;
+const storageKey='sg-material-review-v3-'+demo;
 function save(){
  try{sessionStorage.setItem(storageKey,JSON.stringify({job,historyList,screen,panelOpen,group,draft,editId,editValue,source,scopeForm,scopeQuery,scrollPos,previous,returnFromHistory,context}))}catch{}
 }
@@ -105,9 +105,14 @@ function rollback(){
 }
 function preset(){
  if(['entry','employee','home','off'].includes(demo))return;
- if(demo.startsWith('help')){
+ if(demo.startsWith('help')&&demo!=='helpReturn'){
   group='help';
   const examples={
+   helpReview:{q:'Как назначить оценку 360°?',id:'review'},
+   helpSurvey:{q:'Как сделать опрос анонимным?',id:'survey'},
+   helpIdp:{q:'Как разрешить несколько ИПР?',id:'idp'},
+   helpCompass:{q:'Где редактировать Компас развития?',id:'compass'},
+   helpError:{q:'Как сделать опрос анонимным?',error:true},
    helpAnswer:{q:'Где настроить количество попыток теста?',id:'quiz'},
    helpSteps:{q:'Как назначить план адаптации?',id:'plan',open:true},
    helpClarify:{q:'Как назначить?',prompt:'Что вы хотите назначить?',ids:['assign','plan']},
@@ -124,6 +129,7 @@ function preset(){
  if(['report','read','long','issues','test','noKey'].includes(demo)){screen='report';job.expanded=[0];return}
  if(['ready','empty','partial'].includes(demo))return;
  job.answer='no';job.selected=[0,1];job.edits[1]=rev;screen='confirm';
+ if(demo==='helpReturn'){screen='report';return}
  if(demo==='confirm'||conflicts[demo])return;
  applyChanges();screen='result';
  if(demo==='history')screen='history';

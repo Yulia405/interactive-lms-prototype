@@ -69,7 +69,7 @@ function action(raw){
  if(a==='new')return conversation();
  if(a==='help')return systemHelp.actions(k,arg);
  if(a==='toggleGroup'){if(['audit','help'].includes(k)&&!canAudit)return;group=group===k?'':k;render();$('.prompt [aria-expanded="true"]')?.parentNode.scrollIntoView({block:'nearest'});return}
- if(a==='command'&&k==='help'&&!canAudit)return;
+ if(a==='command'&&k==='help')return canAudit&&input(groups.help[1][+arg]);
  if(a==='command'&&k!=='audit')return input(k==='find'&&arg==='0'?'Найди материал по ':groups[k][1][+arg]+' ');
  if(a==='send')return send();
  if(a==='lesson'){if(off)return;if(systemHelp.isHelp())systemHelp.actions('exit');panelOpen=true;source={id:'lesson'+k,from:screen==='source'?'welcome':screen,pos:position};return to('source')}

@@ -2,7 +2,7 @@
    редактор сохраняются в собственном состоянии аудита. */
 'use strict';
 const systemHelp = (() => {
-  const suggested = editor ? ['assign','quiz','weights','plan'] : ['plan','deadline','create','assign'];
+  const suggested = ['assign','plan','review','survey','idp','compass'];
   const topic = id => Object.hasOwn(helpTopics,id) ? helpTopics[id] : null;
   const titles = ids => ids.map(id=>helpTopics[id].title);
   const normalize = s => s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
@@ -10,7 +10,8 @@ const systemHelp = (() => {
   const choices = (prompt, ids) => ({prompt, ids});
   const direct = id => ({id});
   const planIds = ['plan','planIssue','stages','deadline','template'];
-  const unavailable = id => demo==='helpLimited' && (planIds.includes(id)||id==='quiz');
+  const area = id => topic(id)?.area || (planIds.includes(id)?'Адаптация':'Обучение');
+  const unavailable = id => !canAudit || demo==='helpLimited' || topic(id)?.restricted;
   const stepRequest = t => /^(а )?(покажи |давай |распиши |объясни )?(подробнее|по шагам|шаги|пошагово|инструкцию|детальнее)$/.test(t);
   const quickAction = t => /^(проверь|сверь|найди устаревшие|покажи историю проверок|проверить материалы|запусти проверку|открой историю проверок)/.test(t) || /хранени\S* заказа|устаревш|срок\S* хранен/.test(t);
   function resolve(q,last){
@@ -25,6 +26,27 @@ const systemHelp = (() => {
     const terms=/срок|продл|дедлайн|дата|дату|перенес|перенос/.test(t);
     const contextPlan=!course&&!test&&planIds.includes(last?.id);
     if(last?.id && stepRequest(t))return {...direct(last.id),open:true};
+    if(/^(?:пожалуйста |а )?(?:назначь|назначьте|запусти оценку|опубликуй|сделай (?:сам|за меня))/.test(t)){
+      const id=/360|оценк/.test(t)?'review':plan?'plan':course?'assign':last?.id==='reviewLaunch'?'review':last?.id||'review';
+      return {refusal:true,ids:[id]};
+    }
+    if(course&&/провери(ть|м)|проверку|аудит/.test(t)&&!test&&!assign)return direct('auditGuide');
+
+    // Явная тема приоритетнее контекста предыдущего ответа.
+    const launch=/запус|запущ|старт|начать/.test(t);
+    const assigned=/уже|назначен|назначили|после назнач|отключ|выключ|убрать аноним|отменить аноним/.test(t);
+    const previous=/предыдущ|прошл|заверш|старого|готового|скопир|на основе/.test(t);
+    const missing=issue||/нет вклад|не вижу|не наш|не могу найти|не отображ|где вкладка|вкладк\S* нет|не появ/.test(t);
+    if(/360|триста шестьдесят|оценк[уиаойе]* (сотрудник|коллег|персонал)|(?:назнач|запус)\S* оценк/.test(t))return direct(launch?'reviewLaunch':'review');
+    if(/(?:^| )опрос|аноним|приватност/.test(t))return direct(assigned?'surveyAssigned':'survey');
+    if(/ипр|индивидуальн\S* план|план\S* развития|план\S* индивидуального развития/.test(t))return direct(previous?'idpPrevious':'idp');
+    if(/компас|компетенц|тул ?кит/.test(t))return direct(missing?'compassMissing':'compass');
+    if(!course&&!test&&!/адапт|онборд|нович/.test(t)){
+      if(area(last?.id)==='Оценка 360°'&&(launch||assign||/опубликов|самостоят/.test(t)))return direct(launch?'reviewLaunch':'review');
+      if(area(last?.id)==='Опросы'&&(assigned||/пол[яе]|сохраня/.test(t)))return direct(assigned?'surveyAssigned':'survey');
+      if(area(last?.id)==='ИПР'&&(previous||/несколько|второй|еще один/.test(t)))return direct(previous?'idpPrevious':'idp');
+      if(area(last?.id)==='Карьера'&&(missing||/вкладк|доступ|модул/.test(t)))return direct('compassMissing');
+    }
     if(last?.ids && /^(перв|втор|трет|[123]$)/.test(t)){
       const option=last.ids[/^(перв|1)/.test(t)?0:/^(втор|2)/.test(t)?1:2];
       if(option)return direct(option);
@@ -91,13 +113,14 @@ const systemHelp = (() => {
     if(context.target){context.target=null;shell()}
     if(q){
       const turn={q,...(id?direct(id):resolve(q,context.turns.at(-1)))};
+      context.examples=false;
       context.turns.push(turn);
       if(context.turns.length>15)context.turns.shift();
     }
     draft='';
     render(0,q?'':'#message');
     const box=$('.scroll');
-    const msg=box.querySelector('.help-turn:last-child');
+    const msg=document.getElementById('turn-'+(context.turns.length-1));
     if(msg)box.scrollTop+=msg.getBoundingClientRect().top-box.getBoundingClientRect().top;
     save();
   }
@@ -109,12 +132,19 @@ const systemHelp = (() => {
   }
   function actions(k,arg){
     if(!canAudit)return;
-    if(k==='open')return open();
+    if(k==='open'||k==='fromReport')return open();
     if(!isHelp())return;
     if(k==='exit')return close();
-    if(k==='ask'&&topic(arg))return open(topic(arg).title,arg);
-    if(k==='return'){context.target=null;panelOpen=true;shell();keep();return}
+    if(k==='fill'&&topic(arg)){context.examples=false;return input(topic(arg).title)}
+    if(k==='examples'){context.examples=!context.examples;keep();$('#examples')?.scrollIntoView({block:'nearest'});return}
+    if(k==='delegate')return open('Назначь сам');
+    if(k==='ask'&&topic(arg))return open(topic(arg).follow||topic(arg).title,arg);
+    if(k==='return'){const position=panelOpen?pos():scrollPos;context.target=null;panelOpen=true;shell();render(position);return}
     const turn=context.turns[Number(arg)];
+    if(k==='retry'&&turn?.error){
+      context.turns[arg]={q:turn.q,...resolve(turn.q,context.turns[Number(arg)-1])};
+      keep();document.getElementById('turn-'+arg).scrollIntoView({block:'start'});return
+    }
     if(!turn||!topic(turn.id))return;
     if(k==='steps'){
       turn.open=!turn.open;
@@ -144,17 +174,19 @@ const systemHelp = (() => {
     }
     if(k==='like'||k==='dislike'){turn.feedback=turn.feedback===k?'':k;keep()}
   }
-  function related(ids){
-    return '<div class="chips">'+ids.map(id=>chip('help:ask:'+id,esc(topic(id).title))).join('')+'</div>';
+  function related(ids,fill=false,extra=''){
+    return '<div class="chips">'+ids.map(id=>chip((fill?'help:fill:':'help:ask:')+id,esc(topic(id).follow||topic(id).title))).join('')+extra+'</div>';
   }
   function response(turn,n){
     const d=topic(turn.id);
+    if(turn.error)return '<div class="stack" role="alert"><h3>Не удалось выполнить поиск</h3><p>Произошёл сбой при поиске инструкции. Попробуйте ещё раз.</p>'+button('help:retry:'+n,'Повторить','btn secondary small top')+'</div>';
+    if(turn.refusal)return '<div class="stack"><p>Я не могу выполнить назначение или подтвердить действие за вас. Могу показать инструкцию. Получателя и сроки вы проверяете сами.</p>'+related(turn.ids)+'</div>';
     if(!d)return '<div class="stack"><h3>'+(turn.prompt||'Подходящей инструкции пока нет')+'</h3>'+
       (turn.prompt?'':'<p class="sub">Уточните действие и раздел LMS или выберите один из примеров.</p>')+
-      related(turn.ids||suggested.slice(0,3))+'</div>';
-    const path=planIds.includes(turn.id)?'Адаптация':'Обучение';
+      related(turn.ids||suggested.slice(0,3),!turn.prompt)+'</div>';
+    const path=area(turn.id);
     const visit=unavailable(turn.id)
-      ?'<p class="sub note">У вашей роли нет доступа к разделу «'+d.section+'». Обратитесь к администратору LMS.</p>'
+      ?d.restricted?'<p class="sub note">Переход недоступен. Проверьте модуль и права роли.</p>':'<p class="sub note">У вашей роли нет доступа к разделу «'+d.section+'». Обратитесь к администратору LMS.</p>'
       :context.target===turn.id?link('help:return','Вернуться к исходной странице'):button('help:target:'+n,'Открыть раздел '+icon('right','s'),'btn secondary small');
     return '<div class="stack"><p>'+d.answer+'</p><div class="box stack">'+
       '<div class="row">'+visual('text')+'<div class="compact grow"><span class="sub">Инструкция · '+path+'</span><b>'+d.title+'</b></div></div>'+
@@ -166,16 +198,17 @@ const systemHelp = (() => {
   function view(){
     const label=({welcome:'К командам',report:'В отчёт',history:'К истории',confirm:'К подтверждению',source:'К материалу'})[context.from]||'К проверке';
     const header='<div class="within between help-bar">'+back('help:exit',label)+'<span class="row sub">'+icon('support','s')+'Помощь по системе</span></div>';
-    const turns=context.turns;
+    const turns=context.turns,last=topic(turns.at(-1)?.id);
     const body=turns.length?turns.map((t,i)=>'<div id="turn-'+i+'" class="help-turn sections">'+bubble(t.q)+response(t,i)+'</div>').join('')+
-      (topic(turns.at(-1).id)?'<div class="stack"><b>По этой теме</b>'+related(topic(turns.at(-1).id).related.slice(0,2))+'</div>':'')
-      :'<div class="stack"><h2>Какой у вас вопрос по LMS?</h2><p class="sub">Опишите, что хотите настроить, или выберите вопрос.</p>'+related(suggested)+'</div>';
-    return [header,body,''];
+      (last?'<div class="stack follow"><b>По этой теме</b>'+related(last.related.slice(0,2),false,last===helpTopics.review?chip('help:delegate','Назначь сам'):'')+'</div>':'')
+      :'<div class="stack"><h2>Какой у вас вопрос по LMS?</h2><p class="sub">Напишите свой вопрос или выберите пример. Перед отправкой его можно изменить.</p><b>Примеры по 6 темам</b>'+related(suggested,true)+'</div>';
+    const more=turns.length?'<div class="stack">'+button('help:examples','Примеры по 6 темам '+icon(context.examples?'up':'down','s'),'link top','aria-expanded="'+!!context.examples+'"')+(context.examples?'<div id="examples">'+related(suggested,true)+'</div>':'')+'</div>':'';
+    return [header,body+more,''];
   }
   function destination(){
     const id=context.target,d=topic(id);
     if(!d ||unavailable(id))return home?employeeHome():courseEditor();
-    const path=planIds.includes(id)?'Адаптация':'Обучение';
+    const path=area(id);
     const rows={
       assign:[['Курс',COURSE],['Статус','Опубликован'],['Доступ','Сразу после назначения'],['Получатели','Сотрудникам']],
       assignIssue:[['Курс',COURSE],['Публикация','Активна'],['Состояние','Опубликован']],
@@ -194,10 +227,10 @@ const systemHelp = (() => {
       stages:[['Первый этап','Знакомство с командой'],['Условие перехода','Завершить все элементы'],['Следующий этап','Работа с клиентами']],
       deadline:[['Назначенный план','Первая неделя'],['Дата окончания','15 января'],['Новая дата','17 января']]
     };
-    const preview=rows[id].map(([label,value])=>'<div class="between wrap"><span class="sub">'+label+'</span><b>'+value+'</b></div>').join('<div class="line"></div>');
-    return '<div class="course-content col">'+back('help:return','К исходной странице')+
+    const preview=(d.rows||rows[id]).map(([label,value])=>'<div class="between wrap"><span class="sub">'+label+'</span><b>'+value+'</b></div>').join('<div class="line"></div>');
+    return '<div class="course-content col">'+back('help:return',panelOpen?'К исходной странице':'Вернуться в чат')+
       '<div class="block"><span class="row sub">'+path+icon('right','s')+d.section+'</span><div class="row wrap"><h1>'+d.section+'</h1>'+tag('Предпросмотр')+'</div></div>'+
-      '<div class="box stack"><div class="row">'+visual(planIds.includes(id)?'compass':'learn')+'<div class="compact"><span class="sub">'+(path==='Обучение'&&editor&&['assign','publish','assignIssue','schedule','weights','sequence','quizAdd','check'].includes(id)?COURSE:path)+'</span><h2>'+d.field+'</h2></div></div>'+
+      '<div class="box stack"><div class="row">'+visual(d.area?'text':planIds.includes(id)?'compass':'learn')+'<div class="compact"><span class="sub">'+(path==='Обучение'&&editor&&['assign','publish','assignIssue','schedule','weights','sequence','quizAdd','check'].includes(id)?COURSE:path)+'</span><h2>'+d.field+'</h2></div></div>'+
       '<div class="line"></div>'+preview+'</div><p class="sub">Демонстрационный переход. Данные LMS не изменяются.</p></div>';
   }
   return {suggested,titles,handle,open,actions,view,destination,isHelp};
