@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Skillaz · Доступ к LMS из корпоративного чата</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+<div class="brand" role="img" aria-label="Skillaz"></div>
+<div class="crumb">Настройки системы <span>›</span> MCP</div>
+<div class="spacer"></div><a class="doclink" href="guide/" target="_blank" rel="noopener noreferrer">Гайд <span>↗</span></a><span class="demo"><i></i>Прототип</span>
+<div class="profile"><span class="avatar pic-victoria"></span>Анна Орлова</div>
+</header>
+<main>
+<div class="top">
+<div>
+<div class="line"><h1>Подключение агентов</h1><span id="status"></span></div>
+<p class="subtitle">Настройте, что сотрудники смогут узнавать и менять в LMS через корпоративный ИИ-чат.</p>
+</div>
+<div id="actions" class="line"></div>
+</div>
+<nav id="tabs" aria-label="Разделы настроек"></nav>
+<div id="view"></div>
+</main>
+<footer><span>Демо на вымышленных данных. Изменения сохраняются только в этом браузере.</span><button class="link" data-do="reset">Вернуть пример</button></footer>
+<dialog id="ask"><h2>Вернуть исходные настройки примера?</h2><p>Локальные настройки и события демонстрации будут удалены.</p><div class="line"><button class="btn" data-do="cancel">Отмена</button><button class="btn primary" data-do="restore">Вернуть пример</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<template id="memo"><h1>Как устроен доступ к LMS из чата</h1><p>В прототипе администратор задаёт ограничения для компании, затем выбирает действия для каждой роли. В реальной интеграции LMS должна проверять личность и права при каждом обращении. Все ответы здесь подготовлены заранее.</p><h2>Что уже есть</h2><p>Личные подключения, настройки на уровне компании и 20 инструментов. Из них 12 читают данные, а 8 меняют черновики или назначения. Публикацию и удаление материалов выполняет человек.</p><h2>Что меняется в предлагаемой схеме</h2><ol><li><strong>Одно подключение компании.</strong> Чат получает разрешение от имени конкретного пользователя. Если не удалось связать его с активной учётной записью LMS в этой компании, запрос отклоняется.</li><li><strong>Наборы инструментов по ролям.</strong> Настройки чата только сужают доступ в LMS. При совмещении ролей у каждого действия остаётся своя область. Руководитель с правами редактора может смотреть прогресс команды и менять собственные черновики. Права менять черновики подчинённых у него не появляется.</li><li><strong>Проверка каждого запроса.</strong> Показываем доступные человеку команды. Сервер отдельно проверяет действия, объекты и поля до расчёта итогов. При отзыве прав перестаём выдавать и ранее сохранённые результаты.</li><li><strong>Изменения с подтверждением.</strong> Показываем конкретных получателей и последствия. Перед выполнением сервер ещё раз проверяет права и состав изменений. В журнале фиксируем решение и причину без паролей, ключей и содержимого переписки.</li></ol><p><strong>«Моё обучение»</strong> — отдельное предложение сверх 20 инструментов. Оно даст сотруднику доступ только к его собственным назначениям, срокам и прогрессу. Для этого не придётся предоставлять права руководителя или редактора.</p><h2>Каталог инструментов</h2><p>Имена команд можно включить на экране настроек флажком «Коды MCP». Первые 12 строк относятся к чтению, остальные 8 — к изменениям.</p><table><thead><tr><th>Инструмент</th><th>Что делает</th><th>Ограничение</th></tr></thead><tbody><tr><td><code>get_context</code></td><td>Показывает контекст подключения</td><td>Обязательный, отключить нельзя</td></tr><tr><td><code>find_departments</code></td><td>Находит отделы</td><td>Только доступная пользователю часть структуры в примере</td></tr><tr><td><code>find_employees</code></td><td>Находит сотрудников</td><td>Только видимые пользователю в LMS</td></tr><tr><td><code>find_courses</code></td><td>Ищет опубликованные курсы</td><td>Нужно право чтения в редакторе</td></tr><tr><td><code>find_programs</code></td><td>Ищет действующие программы</td><td>Нужно право чтения программ</td></tr><tr><td><code>find_learnings</code></td><td>Показывает прохождения курсов</td><td>По правам на назначения или в пределах команды</td></tr><tr><td><code>get_learning_summary</code></td><td>Считает статусы и просрочки</td><td>Итоги по курсам или отделам. Поимённый список требует <code>find_learnings</code></td></tr><tr><td><code>find_program_results</code></td><td>Показывает прохождения программ</td><td>Только администраторы LMS</td></tr><tr><td><code>check_assignment</code></td><td>Проверяет возможность назначения</td><td>Требует права назначения, ничего не меняет</td></tr><tr><td><code>find_drafts</code></td><td>Ищет черновики</td><td>Свои курсы и программы</td></tr><tr><td><code>get_draft</code></td><td>Показывает структуру черновика</td><td>Собственный черновик с правом чтения</td></tr><tr><td><code>get_draft_lesson</code></td><td>Читает статью или вопросы теста</td><td>Нужны права на курс и материал</td></tr><tr><td><code>assign_course</code></td><td>Назначает курс</td><td>Опубликованный курс, сотрудники получат уведомления</td></tr><tr><td><code>assign_program</code></td><td>Назначает программу</td><td>Действующая программа, результат проверяется после обработки очереди</td></tr><tr><td><code>change_learning_deadline</code></td><td>Переносит срок прохождения</td><td>С завтрашнего дня, завершённые и архивные пропускает</td></tr><tr><td><code>save_course_draft</code></td><td>Создаёт или меняет курс</td><td>Только свой черновик</td></tr><tr><td><code>save_course_article</code></td><td>Добавляет или заменяет статью</td><td>Свой черновик, проверка версии при замене</td></tr><tr><td><code>save_course_test</code></td><td>Добавляет или заменяет тест</td><td>Вопросы заменяются целиком после проверки версии</td></tr><tr><td><code>save_program_draft</code></td><td>Создаёт или меняет программу</td><td>Только свой черновик</td></tr><tr><td><code>save_program_section</code></td><td>Меняет раздел программы</td><td>Только опубликованные курсы, для исключения курса нужно отдельное право</td></tr></tbody></table><p><a href="guide/" target="_blank" rel="noopener noreferrer">Гайд по настройке и сценарии пилота ↗</a></p></template>
+
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+</body></html>
