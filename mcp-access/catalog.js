@@ -93,10 +93,10 @@ const tools = (() => {
     ['assign_onboarding_plan','Назначение плана','Назначить сотруднику адаптацию по шаблону',true,['find_employees','find_onboarding_templates']],
     ['save_onboarding_template','Черновик плана','Сохранить этапы и наполнение нового плана',true]
   ]);
-  group('onboarding','Задачи и встречи',true,[
+  group('onboarding','Задачи адаптации',true,[
     ['find_onboarding_tasks','Задачи новичков','Найти открытые и просроченные задачи новичков'],
     ['add_onboarding_task','Новая задача','Добавить задачу в план адаптации сотрудника',true,['find_onboarding_plans']],
-    ['schedule_onboarding_meeting','Контрольная встреча','Запланировать встречу с новичком в рамках плана',true,['find_onboarding_plans']]
+    ['schedule_onboarding_checkin','Беседа с новичком','Запланировать беседу с новичком в рамках плана',true,['find_onboarding_plans']]
   ]);
   group('onboarding','Результаты адаптации',true,[
     ['get_onboarding_summary','Сводка по адаптации','Сопоставить сроки и статусы планов по отделам'],
@@ -143,7 +143,7 @@ const tools = (() => {
   group('mentoring','Работа с подопечными',true,[
     ['find_mentees','Мои подопечные','Посмотреть список своих активных подопечных'],
     ['get_mentoring_summary','Сводка по наставничеству','Сравнить нагрузку и результаты наставников'],
-    ['get_mentoring_schedule','Встречи с наставником','Найти даты запланированных консультаций'],
+    ['get_mentoring_schedule','Консультации наставника','Найти даты запланированных консультаций'],
     ['save_mentor_feedback','Обратная связь подопечному','Подготовить комментарий по результатам практики',true,['find_mentees']],
     ['assign_mentor','Назначение наставника','Связать наставника с выбранным подопечным',true,['find_mentors','find_employees','get_mentor_capacity']]
   ]);
@@ -225,7 +225,7 @@ const roles=(()=>{
   add('events','Организатор мероприятий',events,['find_sessions','find_employee_groups']);
   add('budget','Куратор бюджета обучения',['find_training_requests','get_training_budget','return_training_request','get_learning_summary','find_departments'],['find_training_requests','get_training_budget']);
   add('onboarding-admin','Администратор адаптации',[...onboarding,...directory,...base,'find_mentors'],[...read(onboarding),'find_employees','get_learning_summary']);
-  add('buddy','Помощник по адаптации',['find_onboarding_plans','find_onboarding_tasks','add_onboarding_task','schedule_onboarding_meeting','find_mentees','search_help'],['find_onboarding_tasks','search_help']);
+  add('buddy','Помощник по адаптации',['find_onboarding_plans','find_onboarding_tasks','add_onboarding_task','schedule_onboarding_checkin','find_mentees','search_help'],['find_onboarding_tasks','search_help']);
   add('mentor','Наставник',['find_mentees','save_mentor_feedback','get_mentoring_schedule','find_onboarding_tasks','find_development_actions'],['find_mentees','get_mentoring_schedule']);
   add('mentor-coordinator','Куратор наставничества',[...mentoring,...directory],['find_mentors','get_mentor_capacity','get_mentoring_summary']);
   add('assessor','Оценщик',checks,['find_checklists','get_checklist','find_observations']);

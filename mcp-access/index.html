@@ -7,24 +7,24 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Настройки платформы · MCP · Skillaz</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets.css?v=d1bf52980">
-<link rel="stylesheet" href="app.css?v=8d6022fac">
+<link rel="stylesheet" href="assets.css?v=96204d4c8">
+<link rel="stylesheet" href="app.css?v=b1fa9be47">
 </head>
 <body>
-<aside id="rail"></aside>
+<aside id="rail" aria-label="Меню платформы"></aside>
 <div id="space">
-<header id="head"><button class="ic mobile" data-act="menu" aria-label="Меню"><i class="i i-list"></i></button><button class="workspace" data-act="home">Настройка обучения и развития<i class="i i-chevron"></i></button>
+<header id="head"><button class="ic mobile" data-act="menu" aria-label="Меню" aria-controls="rail" aria-expanded="false"><i class="i i-list"></i></button><button class="workspace" data-act="home">Настройки платформы</button>
 <span class="grow"></span><span class="demo">Демоданные</span><a class="help" href="./guide/" target="_blank" rel="noopener noreferrer"><i class="i i-question"></i>Гайд</a>
-<span class="me"><span class="avatar pic-victoria"></span>Анна Орлова</span></header>
+<span class="me"><span class="initials tint1" aria-hidden="true">АО</span>Анна Орлова</span></header>
 <main id="panel">
-<div id="page"></div>
-<div id="bottom"></div>
+<div id="page" tabindex="-1"><p role="status">Загружаем настройки и список сотрудников…</p></div>
+<div id="bottom" hidden></div>
 </main>
 </div>
 <dialog id="dialog" aria-labelledby="modalHead"></dialog>
 <dialog id="walk" aria-labelledby="walkTitle"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="catalog.js?v=c6090f774"></script>
-<script src="settings.js?v=170e4788b"></script>
-<script src="app.js?v=991c4384b"></script>
+<script src="catalog.js?v=99a33c9e2"></script>
+<script src="settings.js?v=67bc8cb18"></script>
+<script src="app.js?v=a5926812a"></script>
 </body></html>
