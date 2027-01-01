@@ -28,7 +28,7 @@ window.settingsUI = (() => {
     }))
   });
   const selected=new Set();
-  let query='',inactive=false,checked=false,pending=null;
+  let query='',inactive=false,pending=null;
   const css=`<style>
   .sx{--sx-line:#dce3eb;--sx-muted:#768694;--sx-blue:#0070ff;container-type:inline-size;min-width:0;font:inherit;font-size:14px;color:#101419}
   .sx h2,.sxDialog h2{margin:0;font-size:18px;font-weight:600;line-height:26px;letter-spacing:-.25px}
@@ -56,7 +56,11 @@ window.settingsUI = (() => {
   .sxendpoint:focus-within,.sxsearch:focus-within{box-shadow:inset 0 0 0 1px var(--sx-blue);border-color:var(--sx-blue)}
   .sxicon{width:30px;height:30px;flex:none;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--sx-muted);border-radius:8px;cursor:pointer;padding:0}
   .sxicon:hover{color:var(--sx-blue);background:#e8eef6}
-  .sx .sxresult{font-size:13px;color:#167047;margin-top:8px}
+  .sxtech{max-width:760px;margin-top:16px}
+  .sxtech summary{width:fit-content;cursor:pointer;color:#52677b;font-size:14px;line-height:20px}
+  .sxtech summary:hover{color:var(--sx-blue)}
+  .sxtech .sxendpoint{margin-top:10px}
+  .sxtech p{font-size:13px;line-height:19px}
   .sx .sxwarning{font-size:13px;color:#975506;line-height:19px}
   .sxlink{font:inherit;font-weight:500;cursor:pointer;padding:0;border:0;background:none;color:var(--sx-blue)}
   .sxlink:hover{text-decoration:underline}
@@ -110,18 +114,17 @@ window.settingsUI = (() => {
     `<label class="sxcheck"><input type="checkbox" data-act="s-${action}" data-id="${esc(id)}"${flag(on)}${asSwitch?' class="sxswitch" role="switch"':''}>${esc(label)}</label>`;
   function options(s){
     return `<section class="sxsection">
-     <div class="sxhead"><h2>Корпоративный чат</h2><span class="sxstatus ${s.connected?'':'sxoff'}">${s.connected?'Подключён':'Отключён'}</span></div>
-     <p>Добавьте адрес сервера MCP в настройках корпоративного ИИ-чата. Настройте вход через учётную запись компании. Если LMS не определит сотрудника, чат не получит его данные.</p>
-     <div class="sxfields">
-       <div class="sxendpoint"><input readonly id="sxAddress" aria-label="Демонстрационный адрес MCP" value="${endpoint}"><button type="button" class="sxicon" data-act="s-copy" aria-label="Скопировать адрес" title="Скопировать адрес">${ico('copy')}</button></div>
-       <button class="btn" data-act="s-test" ${s.connected?'':'disabled'}>Проверить подключение</button>
-     </div>
-     <div aria-live="polite">${s.connected&&checked?'<p class="sxresult">Проверка в демо прошла. Учётная запись связана с LMS. Запросы на сервер не отправлялись.</p>':''}</div>
-     <div class="sxfields">${box('connection','','Разрешить доступ через корпоративный чат',s.connected,true)}</div>
-     ${!s.connected?'<p>После сохранения чат потеряет доступ к LMS для всех ролей. Личные подключения останутся действующими.</p>':''}
+     <h2>Подключение по приглашению</h2>
+     <div class="sxfields">${box('connection','','Разрешить личные подключения по приглашению из LMS',s.connected,true)}</div>
+     <p>Во вкладке «Доступы» выдайте сотруднику право на подключение и отправьте приглашение. По ссылке из письма сотрудник войдёт в свой профиль Skillaz, выберет приложение и откроет инструкцию по подключению.</p>
+     ${!s.connected?'<p class="sxwarning">После сохранения сотрудники не смогут создавать новые подключения. Действующие подключения сохранятся.</p>':''}
+     <details class="sxtech"><summary>Адрес сервера MCP для ИТ</summary>
+       <p>Технический адрес для настройки приложения. В приглашении сотрудник получит ссылку на личную страницу Skillaz.</p>
+       <div class="sxendpoint"><input readonly id="sxAddress" aria-label="Демонстрационный адрес сервера MCP" value="${endpoint}"><button type="button" class="sxicon" data-act="s-copy" aria-label="Скопировать адрес сервера MCP" title="Скопировать адрес сервера MCP">${ico('copy')}</button></div>
+     </details>
     </section>
-    <section class="sxsection"><h2>Разрешённые агенты</h2>
-      <p>Выберите, каких агентов сотрудники смогут подключить самостоятельно.</p>
+    <section class="sxsection"><h2>Разрешённые приложения</h2>
+      <p>Выберите приложения, которые сотрудники смогут подключить к Skillaz в своём профиле.</p>
       <div class="sxchecklist">${agents.map(a=>box('agent',a,a,s.agents.includes(a))).join('')}</div>
       ${!s.agents.length?'<p class="sxwarning">Новые личные подключения будут недоступны. Уже выданные подключения можно отозвать отдельно.</p>':''}
     </section>
@@ -143,7 +146,7 @@ window.settingsUI = (() => {
     const rows=visible(s), n=picked(s).length, total=activeRows(s).length;
     return `<section class="sxsection">
       <div class="sxhead"><h2>Подключения сотрудников</h2><span class="sxsmall" aria-live="polite">${rows.length}</span></div>
-      <p>Здесь собраны личные подключения агентов. Отзыв подключения не повлияет на доступ через корпоративный чат.</p>
+      <p>Если отозвать подключение, у сотрудника останется право создать новое. Управлять правами можно во вкладке <button type="button" class="sxlink" data-act="nav" data-id="access">«Доступы»</button>.</p>
       <div class="sxfields">
         <div class="sxsearch">${ico('search')}<input type="search" id="sxQuery" data-act="s-query" autocomplete="off" placeholder="Сотрудник или название" aria-label="Сотрудник или название" value="${esc(query)}">${query?'<button class="sxicon" data-act="s-clear" aria-label="Очистить поиск">'+ico('close')+'</button>':''}</div>
         ${box('inactive','','Показать истёкшие и отозванные',inactive)}
@@ -166,7 +169,7 @@ window.settingsUI = (() => {
     pending={kind,ids:rows.map(p=>p.id)};
     const revoke=kind==='revoke';
     d.innerHTML=`<h2 id="sxQuestion">${revoke?(rows.length===1?'Отозвать подключение?':'Отозвать выбранные подключения?'):'Разрешить передачу имён и контактов?'}</h2>
-    <p>${revoke?'После отзыва агент потеряет доступ. Для повторного подключения сотруднику нужно будет выпустить новый токен. Изменение в демо сохранится сразу.':'После сохранения агенты смогут получать имена и контакты сотрудников из LMS. Проверьте, что политика компании это разрешает.'}</p>
+    <p>${revoke?(rows.length===1?'Подключение сразу перестанет работать. Права сотрудника и другие подключения сохранятся.':'Выбранные подключения сразу перестанут работать. Права сотрудников и другие подключения сохранятся.'):'После сохранения приложения смогут получать имена и контакты сотрудников из LMS. Проверьте, что политика компании это разрешает.'}</p>
     ${revoke?'<ul>'+rows.map(p=>'<li>'+esc(p.name)+'<small>'+esc(p.agent)+' · '+esc(p.title)+'</small></li>').join('')+'</ul>':''}
     <div class="sxactions"><button type="button" class="btn" data-act="s-cancel" autofocus>Отмена</button><button type="button" class="btn primary ${revoke?'sxred':''}" data-act="s-confirm">${revoke?'Отозвать'+(rows.length>1?' · '+rows.length:''):'Разрешить'}</button></div>`;
     d.showModal();
@@ -182,7 +185,6 @@ window.settingsUI = (() => {
         else manual();
         return;
       }
-      case 's-test': checked=s.connected;break;
       case 's-clear': query='';selected.clear();repaint();document.getElementById('sxQuery')?.focus();return;
       case 's-none':selected.clear();break;
       case 's-show':inactive=true;break;
@@ -212,7 +214,7 @@ window.settingsUI = (() => {
     switch(action){
       case 's-agent': s.agents=agents.filter(a=>a===id?on:s.agents.includes(a));break;
       case 's-mask': if(!on){el.checked=true;dialog('mask');return} s.mask=true;break;
-      case 's-connection':s.connected=on;checked=false;break;
+      case 's-connection':s.connected=on;break;
       case 's-days':if(on)s.days=id;break;
       case 's-inactive':inactive=on;selected.clear();break;
       case 's-all':selected.clear();if(on)activeRows(s).forEach(p=>selected.add(p.id));break;
