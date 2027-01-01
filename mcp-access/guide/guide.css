@@ -32,23 +32,14 @@ nav{margin-left:auto;gap:28px;padding-right:20px}nav a{color:var(--body)}
 .example-head{font-size:15px;font-weight:600;gap:8px}
 .spark,.label i{width:23px;height:23px;background:#8b4efb;display:inline-block;-webkit-mask:var(--ico) no-repeat center/contain;mask:var(--ico) no-repeat center/contain}
 .example-head small{margin-left:auto;font-size:12px;font-weight:400;color:#64748b}
-.question{margin:20px 0 22px auto;background:#e6eeff;padding:11px 15px;border-radius:14px 14px 3px 14px;width:fit-content;font-size:14px;line-height:1.5}
-fieldset{min-width:0}
+fieldset{min-width:0;margin-top:18px}
 legend{font-size:13px;font-weight:500;margin-bottom:9px}
 .options{background:#e8eef6;display:flex;padding:4px;border-radius:12px;gap:2px}
 button{color:#425369;cursor:pointer;background:none;font:500 13px/1.3 Inter,Arial,sans-serif;border:none;flex:auto;padding:9px 5px;border-radius:9px;}
 button[aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 2px 6px #1a407015}
 button:hover{color:var(--blue)}
-.answer{margin-top:14px;background:white;border-radius:14px;padding:18px;min-height:218px;border:1px solid var(--line);font-size:15px;line-height:1.5}
-.answer p{font-size:13px;margin-top:14px}
-.bars{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 14px;margin:14px 0;font-size:13px}
-.bars i{height:7px;background:#3584ff;border-radius:6px}
-.bars i:nth-of-type(2){width:66.66%}
-.bars i:nth-of-type(3){width:33.33%}
-.why{display:grid;grid-template-columns:1fr 2fr;gap:5%}
-.prose p+p{margin-top:14px}
-aside{padding:18px 22px;background:#f4f0ff;border-radius:14px;color:#37266d;font-size:15px;margin-top:20px}
-aside b{display:block;color:inherit;margin-bottom:4px}
+.answer{margin-top:14px;background:white;border-radius:14px;padding:18px;min-height:226px;border:1px solid var(--line);font-size:15px;line-height:1.5}
+.answer p{font-size:14px;margin-top:10px}.answer strong{font-size:17px;line-height:1.3}.caption{display:block;color:#546782;margin-top:11px;font-size:12px;line-height:1.5}.people{display:flex;align-items:center;margin-top:12px;gap:7px}.people i{color:var(--blue);position:relative;width:18px;height:20px;flex-shrink:1}.people i:before,.people i:after{content:'';position:absolute;display:block;background:currentColor;left:50%;transform:translateX(-50%)}.people i:before{top:0;width:8px;height:8px;border-radius:50%}.people i:after{bottom:0;width:16px;height:10px;border-radius:8px 8px 3px 3px}.people .out{color:#bbcadc}.checks{margin-bottom:20px}.tip{margin-top:20px}.readiness ol{margin:10px 0 0;padding-left:21px}.readiness li+li{margin-top:8px}
 .section-top{max-width:810px;margin-bottom:28px}
 .section-top p{margin-top:12px}
 .kicker{margin-bottom:9px}
@@ -58,19 +49,18 @@ article{border:1px solid var(--line);border-radius:17px;padding:24px;display:fle
 .label i{background:var(--blue);width:22px;height:22px}
 .label span{padding:2px 7px;background:#f1eaff;color:#6644c0;border-radius:6px;font-size:12px}
 blockquote{font-size:17px;margin:20px 0 9px;font-weight:500;letter-spacing:-.02em;line-height:1.4}
-article p,.steps p,.readiness p,li,.tip,.pilot p{font-size:15px}
+article p,.steps p,.readiness p,li,.tip{font-size:15px}
 article p{margin-bottom:12px}article a{margin-top:auto;padding-top:6px}
 .steps{padding:0;list-style:none;counter-reset:step}
 .steps li{display:grid;grid-template-columns:38px 1fr 198px;align-items:start;gap:16px;padding:24px 0;border-top:1px solid var(--line);counter-increment:step}
 .steps li:before{content:counter(step);display:grid;place-items:center;width:34px;height:34px;font-weight:600;border-radius:50%;background:#e9f2ff;color:var(--blue)}
-.steps a{justify-self:end;padding-top:3px}
+.steps a{justify-self:end;padding-top:3px}.steps li>div:last-child{grid-column:2/-1}
 .steps h3{color:var(--ink)}
-.steps p,.readiness p,.pilot p{margin-top:9px}
+.steps p,.readiness p{margin-top:9px}
 .tip{padding:16px 21px;border-radius:12px;background:#f1f6fc}
 .readiness>div{background:var(--pale);padding:24px;border-radius:16px}
 .readiness>div+div{background:#f4f1ff}
 .readiness a{margin-top:16px}
-.pilot{margin:28px 0 25px;max-width:865px}
 ul{padding-left:22px;margin:14px 0 0}
 ul li{padding-left:4px;margin:8px 0}
 details{border-top:1px solid var(--line);padding-top:20px}
@@ -82,7 +72,7 @@ footer{color:#5c6e86;font-size:13px;padding:6px 5px 26px}
  .example{padding:16px}.answer{padding:14px}.steps li{grid-template-columns:34px 1fr}.steps a{grid-column:2;justify-self:start}
 }
 @media(max-width:815px){
- .hero,.why,.roles,.readiness{grid-template-columns:1fr;gap:16px}
+ .hero,.roles,.readiness{grid-template-columns:1fr;gap:16px}
  .example{padding:20px}.hero,.paper{padding:26px}
  .answer{min-height:210px}
  nav{display:none}.mainlink{margin:16px 0 7px}
@@ -93,17 +83,18 @@ footer{color:#5c6e86;font-size:13px;padding:6px 5px 26px}
  .open{padding:8px 10px;font-size:12px}h1{font-size:32px}
  .hero,.paper{padding:22px 17px;border-radius:16px;margin-bottom:12px}
  .example{margin:0 -6px;padding:14px;border-radius:15px}.example-head{font-size:14px}.example-head small{font-size:10px}
- .question{margin:16px 0;font-size:13px}.answer{font-size:14px;min-height:248px}
- .bars{gap:8px 10px;font-size:12px}
- button{font-size:12px;min-height:44px}
+ .answer{font-size:14px;min-height:248px}
+ .answer p{font-size:13px}.answer strong{font-size:15px}.answer{padding:14px}.options{gap:0}.steps a{padding:7px 0}.example-head{flex-wrap:wrap}
+ button{font-size:12px;min-height:44px;padding:8px 4px}
  article,.readiness>div{padding:17px}.steps li{gap:8px 10px;grid-template-columns:26px 1fr}.steps li:before{width:26px;height:26px;font-size:13px}
  .steps p{font-size:14px}h3{font-size:17px}blockquote{font-size:16px}
- .tip,aside{padding:14px;font-size:14px}footer{font-size:11px;gap:10px}footer a{flex-shrink:0}
+ .tip{padding:14px;font-size:14px}footer{font-size:11px;gap:10px}footer a{flex-shrink:0}
 }
+@media(max-width:365px){button{font-size:11px;padding:5px 2px}.example-head{font-size:13px}.label{flex-wrap:wrap}.open{font-size:11px;padding:7px}.brand{width:88px}.people{gap:5px}}
 @media print{
  body{background:white;padding:0}
  header a.open,nav,.mainlink,.options,legend,footer,.roles a,.steps a{display:none}
  .hero,.paper{padding:12px 0;margin:0}
- article,.steps li,.pilot,.example,.readiness>div{break-inside:avoid}
+ article,.steps li,.example,.readiness>div{break-inside:avoid}.answer [hidden]{display:block}.answer>div+div{margin-top:24px}
  details>ul{display:block}
 }
