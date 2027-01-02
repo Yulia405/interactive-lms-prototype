@@ -6,8 +6,14 @@ const storageKey='skillaz.mcp.simple.v3.'+tenant.id;
 const defaultRole='employee';
 const roleMap=new Map(roles.map(r=>[r.id,r]));
 const toolMap=new Map(tools.map(t=>[t.id,t]));
+function dayLabel(timestamp){return new Date(timestamp).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function connection(agent,days=30,name='',used=true){
+ const now=Date.now(),end=new Date(now);end.setDate(end.getDate()+days);
+ return {agent,name:name||agent+' · '+dayLabel(now),expires:end.getTime(),used:used?now:0,revoked:false}
+}
+const active=entry=>!entry.revoked&&entry.expires>Date.now();
 const defaults=()=>Object.fromEntries(roles.map(r=>[r.id,{
- profile:!['intern','contractor'].includes(r.id),manage:r.id==='admin',removed:[],off:[],apps:[]
+ profile:!['intern','contractor'].includes(r.id),manage:r.id==='admin',removed:[],off:[],apps:r.id==='employee'?[connection('OpenCode')]:[],connectionsVersion:1
 }]));
 function effective(ids,excluded){
  const set=new Set(ids.filter(id=>toolMap.has(id)&&!excluded.includes(id)));
@@ -33,7 +39,10 @@ function loadSettings(raw){
   row.manage=id==='admin'&&value.manage===true;
   row.removed=rights.filter(key=>Array.isArray(value.removed)&&value.removed.includes(key));
   row.off=catalog(id,data).map(t=>t.id).filter(k=>Array.isArray(value.off)&&value.off.includes(k));
-  row.apps=row.profile?agentList.filter(app=>Array.isArray(value.apps)&&value.apps.includes(app)):[];
+  const previous=Array.isArray(value.apps)?value.apps:[];
+  if(!row.profile)row.apps=[];
+  else if(value.connectionsVersion===1)row.apps=previous.filter(x=>x&&agentList.includes(x.agent)&&typeof x.name==='string'&&Number.isFinite(x.expires)&&x.expires>0&&x.expires<8640000000000000&&typeof x.revoked==='boolean');
+  else if(previous.length)row.apps=agentList.filter(app=>previous.includes(app)).map(app=>connection(app));
  }
  return data;
 }
@@ -41,7 +50,7 @@ function profileTools(id,settings){
  return settings[id]?.profile?effective(catalog(id,settings).map(t=>t.id),settings[id].off):[]
 }
 function connectionTools(id,app,settings){
- return settings[id]?.apps.includes(app)?profileTools(id,settings):[];
+ return settings[id]?.apps.some(x=>x.agent===app&&active(x))?profileTools(id,settings):[];
 }
 function saveRights(id,draft,settings){
  const row=settings[id];
@@ -71,7 +80,13 @@ function changeTool(scope,key,enable,off){
  return scope.filter(k=>!on.has(k))
 }
 function readStored(){
- try{return loadSettings(JSON.parse(localStorage.getItem(storageKey)))}catch{return defaults()}
+ try{
+  const raw=JSON.parse(localStorage.getItem(storageKey));
+  const state=loadSettings(raw);
+  // Fix the sample connection date once so it can expire across reloads.
+  if(!raw?.employee?.connectionsVersion&&state.employee)try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{}
+  return state
+ }catch{return defaults()}
 }
 
 const $=id=>document.getElementById(id);
@@ -85,10 +100,10 @@ const norm=s=>s.toLowerCase().trim().replaceAll('ё','е');
 const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
 const search=(id,placeholder,value='')=>'<label class="search">'+ico('search')+'<input autocomplete="off" type="search" id="'+id+'" aria-label="'+placeholder+'" placeholder="'+placeholder+'" value="'+esc(value)+'"></label>';
 const empty=(title,text)=>'<div class="empty"><h3>'+title+'</h3><p>'+text+'</p></div>';
-const freshFilter=()=>({q:'',op:'',status:'',module:''});
+const freshFilter=()=>({q:'',op:[],status:[],module:[],keys:[]});
 let saved=readStored(),role=defaultRole,route='tools',draft,filter=freshFilter(),folded=new Set(),showCodes=false;
-let rightsTab='pages',compactFilters=false,missingRole=false;
-let appIndex=0,showActions=false,question=false,profileQuery='',tour=null;
+let rightsTab='pages',filtersExpanded=false,missingRole=false;
+let tour=null;
 try{const last=sessionStorage.getItem(storageKey+'.role')||localStorage.getItem(storageKey+'.role');
  if(roleMap.has(last))role=last;else if(last)missingRole=true}catch{}
 const currentRole=()=>roleMap.get(role);
@@ -98,9 +113,8 @@ function changed(){
  return route==='tools'&&saved.admin?.manage&&JSON.stringify(draft.off)!==JSON.stringify(data().off)
 }
 function resetDraft(){
- draft=structuredClone(data());compactFilters=false;filter=freshFilter();folded.clear();
- profileQuery='';showActions=false;question=false;
- appIndex=Math.max(0,agentList.indexOf(data().apps[0]))
+ draft=structuredClone(data());filtersExpanded=false;filter=freshFilter();folded.clear();
+ resetWizard();showHistory=false;
 }
 const demoModes=()=>'<div class="viewmodes" role="group" aria-label="Режим просмотра демо">'+
  ['Я администратор','Я сотрудник'].map((t,i)=>{
@@ -108,7 +122,7 @@ const demoModes=()=>'<div class="viewmodes" role="group" aria-label="Режим 
   return btn(t,'go:'+(i?'connect':'tools'),selected?'currentmode':'','aria-pressed="'+selected+'" '+(selected?'disabled':''))
  }).join('')+'</div>';
 function topBar(self){
- return '<header id="head">'+(self?'<div class="mybrand" aria-label="Skillaz"></div>':btn(ico('list'),'menu','ic mobile','aria-label="Меню"')+'<span class="workspace">Настройки платформы</span>')+
+ return '<header id="head">'+btn(ico('list'),'menu','ic mobile','aria-label="Меню"')+'<span class="workspace">'+(self?'Портал':'Настройки платформы')+'</span>'+
  '<span class="grow"></span>'+jump('Смотреть демо','demo','plain demo-start')+
  '<a class="help" href="./guide/" target="_blank" rel="noopener">'+ico('question')+'Гайд</a><span class="demo">Режим просмотра</span>'+demoModes()+'</header>'
 }
@@ -144,25 +158,14 @@ function rightsView(){
 }
 function backTools(){return (saved.admin?.manage?jump(ico('back')+'К инструментам MCP','tools','plain back'):'') 
 }
-function selectFilter(key,title,options){
- return '<select aria-label="'+title+'" id="'+key+'">'+[['',title],...options].map(([value,label])=>'<option value="'+value+'" '+(filter[key]===value?'selected':'')+'>'+label+'</option>').join('')+'</select>'
-}
-function filtersButton(){
- const n=[filter.module,filter.status,filter.op].filter(Boolean).length;
- return btn(ico('filter')+'Фильтры'+(n?' · '+n:''),'filters','btn small-filters','aria-expanded="'+compactFilters+'"')
-}
 function toolsView(){
  if(!saved.admin?.manage)return '<h1>Настройки платформы</h1>'+empty('Управление MCP недоступно','В разделе «Ролевая модель» выберите «Администратор», откройте «Права на действия» и включите «Управлять инструментами MCP».')+'<div class="center">'+btn('Открыть права администратора','admin-rights','btn primary')+'</div>';
- const mods=modules.filter(m=>catalog(role,saved).some(t=>t.module===m.id));
+
  return '<div class="path">Настройки</div><h1>Инструменты MCP</h1>'+
  '<p class="intro">Отключите инструменты, которыми ИИ не должен пользоваться от имени этой роли.</p>'+
  rolePicker()+
  (!data().profile?'<div class="note warm">'+ico('lock')+'<div>Подключение ИИ скрыто в профиле этой роли. '+jump('Открыть ролевую модель','roles')+'</div></div>':'')+
- '<div class="toolbar '+(compactFilters?'opened':'')+'">'+search('q',innerWidth<=750?'Название или код':'Название или код инструмента',filter.q)+filtersButton()+
- selectFilter('module','Все разделы',mods.map(m=>[m.id,m.name]))+
- selectFilter('op','Все операции',[['read','Чтение'],['write','Запись']])+
- selectFilter('status','Все состояния',[['on','Включены'],['off','Отключены']])+
- '<label class="inline"><input id="codes" type="checkbox" '+(showCodes?'checked':'')+'>Коды MCP</label></div><div id="results"></div>'
+ filterToolbar()+'<div id="results"></div>'
 }
 function renderResults(){
  if(!$('results'))return;
@@ -173,12 +176,12 @@ function renderResults(){
   return
  }
  const on=t=>!draft.off.includes(t.id);
- const list=full.filter(t=>(!filter.module||filter.module===t.module)&&(!filter.op||filter.op===(t.write?'write':'read'))&&(!filter.status||filter.status===(on(t)?'on':'off'))&&matches(filter.q,[t.id,t.name,t.group,t.desc].join(' ')));
+ const list=full.filter(t=>accepts('module',t.module)&&accepts('op',t.write?'write':'read')&&accepts('status',on(t)?'on':'off')&&matches(filter.q,[t.id,t.name,t.group,t.desc].join(' ')));
  const mods=modules.filter(m=>list.some(t=>t.module===m.id));
  const expanded=mods.every(m=>!folded.has(m.id));
  $('roleCount').textContent='Включено '+full.filter(on).length+' из '+full.length;
  $('results').innerHTML='<div class="summary"><span role="status">Найдено · '+list.length+'</span>'+
- (Object.values(filter).some(Boolean)?btn('Сбросить фильтры','reset','link'):'')+'<span class="grow"></span>'+
+ (filter.q||appliedCount(filter)?btn(filter.q?(appliedCount(filter)?'Сбросить всё':'Очистить поиск'):'Сбросить фильтры','reset','link'):'')+'<span class="grow"></span>'+
  (draft.off.length?btn('Включить все для роли','restore','link'):'')+
  (mods.length>1?btn(expanded?'Свернуть все':'Развернуть все',expanded?'fold':'expand','link'):'')+'</div>'+
  (mods.map(m=>{
@@ -202,7 +205,7 @@ function render(keep=false){
  const pos=keep?$('page')?.scrollTop||0:0;
  const prior=keep?document.activeElement?.dataset.act:null;
  const self=route==='connect';
- document.title=(self?(data().profile?'Подключение ИИ':'Мой профиль'):route==='roles'?'Управление ролями':'Инструменты MCP')+' · Skillaz LMS';
+ document.title=(self?(data().profile?(wizard.step?'Новое подключение':'Подключение агентов'):'Мой профиль'):route==='roles'?'Управление ролями':'Инструменты MCP')+' · Skillaz LMS';
  $('screen').innerHTML=self?profileView():adminRail()+'<div id="space">'+topBar(false)+'<main id="panel"><div id="page" tabindex="-1">'+(route==='roles'?rightsView():toolsView())+'</div><div id="bottom"></div></main></div>';
  if(detailsOpen&&document.querySelector('.actionList'))document.querySelector('.actionList').open=true;
  renderResults();renderBottom();
@@ -211,53 +214,235 @@ function render(keep=false){
  (target||$('page')).focus({preventScroll:true})
 }
 
-function profileView(){
- const row=data(),list=profileTools(role,saved);
- const app=agentList[appIndex],connected=row.apps.includes(app);
- const header='<div class="path">Мой профиль · Роль «'+esc(currentRole().name)+'»</div>';
- let content;
- if(missingRole)return '<div id="mySkillaz">'+topBar(true)+'<main id="page" tabindex="-1">'+empty('Роль недоступна','Выбранной роли больше нет на стенде. Обратитесь к администратору LMS.')+'</main></div>';
- if(!row.profile){
-  content='<h1>Мой профиль</h1>'+empty('Раздел недоступен','Для этой роли отключено подключение приложений. Администратор может вернуть его в разделе «Ролевая модель» → «Управление ролями» → «Доступ к страницам» → «Подключать ИИ в профиле».')
- }else{
-  const actions='<div class="myrole">'+ico('lock')+'<div><b>Доступные действия · '+list.length+'</b><small>ИИ видит только данные, доступные вам в LMS.</small>'+btn(showActions?'Скрыть действия':'Показать действия','actions','link','aria-expanded="'+showActions+'"')+'</div></div>';
-  const apps=agentList.map((name,i)=>btn(esc(name)+(row.apps.includes(name)?pill('Подключено','green'):'<span class="myradio"></span>'),'app:'+i,'myapp','aria-pressed="'+(i===appIndex)+'"')).join('');
-  const panel=showActions?'<div class="myformhead"><h2>Доступные действия</h2>'+btn('К подключению','actions','link')+'</div>'+search('actionQuery','Найти действие',profileQuery)+'<div id="actionList">'+actionsList()+'</div>':
-    connected?connectedView(app):list.length?setupView(app):empty('Нет доступных действий','Обратитесь к администратору LMS. Подключение станет доступно, когда у роли появятся инструменты.');
-  content='<h1>Подключение ИИ</h1><div class="mygrid"><aside><h3>Выберите приложение</h3><div class="myapps">'+apps+'</div>'+actions+'</aside><section class="mywork">'+panel+'</section></div>'
+// Skillgrid multiple filters. Keep the tool draft independent from UI conditions.
+const dimensions={module:'Раздел',op:'Операция',status:'Состояние'};
+const appliedCount=f=>Object.keys(dimensions).filter(k=>f[k].length).length;
+const accepts=(k,v)=>!filter[k].length||filter[k].includes(v);
+function valuesFor(k){
+ if(k==='op')return [['read','Чтение'],['write','Запись']];
+ if(k==='status')return [['on','Включены'],['off','Отключены']];
+ const scope=new Set(catalog(role,saved).map(t=>t.module));
+ return modules.filter(m=>scope.has(m.id)).map(m=>[m.id,m.name])
+}
+function selectedLabel(f,k){
+ const first=valuesFor(k).find(([v])=>v===f[k][0]);
+ return first?'<span class="f-first">'+esc(first[1])+'</span>'+(f[k].length>1?'<span>ещё '+(f[k].length-1)+'</span>':''):''
+}
+function filterToolbar(){
+ return '<div class="toolbar">'+search('q','Название или код',filter.q)+'<div id="filters">'+triggerMarkup()+'</div>'+
+ '<label class="inline"><input id="codes" type="checkbox" '+(showCodes?'checked':'')+'>Коды MCP</label>'+
+ '<div id="conditions" '+(filtersExpanded?'':'hidden')+'>'+conditionsMarkup()+'</div><div id="f-drop" hidden></div></div>'
+}
+function triggerMarkup(){
+ const n=appliedCount(filter);
+ return '<div class="f-trigger">'+btn(ico('filter')+'<span class="f-caption">Фильтры</span>'+(n?'<span class="f-count">'+n+'</span>':''),'filters','','aria-label="Фильтры'+(n?' · '+n:'')+'" aria-expanded="'+filtersExpanded+'" aria-controls="conditions"')+
+ (n?btn(ico('close'),'clear-filters','f-clear','aria-label="Сбросить все фильтры"'):'')+'</div>'
+}
+function conditionsMarkup(){
+ return filter.keys.map(k=>'<div class="f-trigger">'+btn(dimensions[k]+selectedLabel(filter,k)+ico('chevron'),'edit-filter:'+k,'','aria-expanded="false"')+
+ btn(ico('close'),'remove-filter:'+k,'f-clear','aria-label="Удалить фильтр «'+dimensions[k]+'»"')+'</div>').join('')+
+ btn(ico('plus')+'Фильтр','add-filter','link','aria-expanded="false"')
+}
+function refreshFilters(){
+ $('filters').innerHTML=triggerMarkup();
+ $('conditions').hidden=!filtersExpanded;
+ $('conditions').innerHTML=conditionsMarkup();
+ folded.clear();renderResults()
+}
+function toggleFilters(){
+ closeDrop();filtersExpanded=!filtersExpanded;refreshFilters();
+ if(filtersExpanded&&!filter.keys.length)dropFilters('keys');
+ else filterButton('filters').focus()
+}
+const filterButton=act=>document.querySelector('.toolbar [data-act="'+act+'"]');
+const anchorFor=k=>filterButton(k==='keys'?'add-filter':'edit-filter:'+k);
+function closeDrop(focus=false){
+ const el=$('f-drop');if(!el||el.hidden)return;
+ const anchor=anchorFor(el.dataset.key);
+ el.hidden=true;el.replaceChildren();anchor?.setAttribute('aria-expanded','false');
+ if(focus)anchor?.focus({preventScroll:true})
+}
+function dimensionRows(f){
+ const keys=Object.keys(dimensions).sort((a,b)=>Number(f.keys.includes(b))-Number(f.keys.includes(a)));
+ return keys.map(k=>btn(dimensions[k]+'<span class="grow"></span>'+(f.keys.includes(k)?ico('ok'):''),'dimension:'+k,'f-row','aria-pressed="'+f.keys.includes(k)+'"')).join('')
+}
+function valueRows(f,k){
+ const options=valuesFor(k).sort(([a],[b])=>Number(f[k].includes(b))-Number(f[k].includes(a)));
+ return (options.length>5?search('filterSearch','Поиск по разделам'):'')+'<div class="f-options">'+options.map(([id,text])=>'<label class="f-row"><input type="checkbox" data-field="'+k+'" value="'+esc(id)+'" '+(f[k].includes(id)?'checked':'')+'>'+esc(text)+'</label>').join('')+'</div><p class="hint" '+(options.length?'hidden':'')+'>Ничего не найдено</p>'
+}
+function placeDrop(){
+ const el=$('f-drop');if(!el||el.hidden)return;
+ const anchor=anchorFor(el.dataset.key),rect=anchor.getBoundingClientRect(),bar=el.parentElement.getBoundingClientRect();
+ const page=$('page').getBoundingClientRect();
+ const below=page.bottom-rect.bottom-8,above=rect.top-page.top-8;
+ const up=below<Math.min(360,el.scrollHeight+2)&&above>below;
+ el.style.maxHeight=Math.max(80,Math.min(360,up?above:below))+'px';
+ el.style.left=Math.min(rect.left-bar.left,bar.width-el.offsetWidth)+'px';
+ el.style.top=(up?rect.top-4-el.offsetHeight:rect.bottom+4)-bar.top+'px'
+}
+function dropFilters(k){
+ const el=$('f-drop'),same=!el.hidden&&el.dataset.key===k;
+ closeDrop();if(same)return;
+ const anchor=anchorFor(k);
+ anchor.setAttribute('aria-expanded','true');
+ el.dataset.key=k;el.innerHTML=k==='keys'?dimensionRows(filter):valueRows(filter,k);
+ el.hidden=false;el.scrollTop=0;placeDrop();el.querySelector('input,button')?.focus({preventScroll:true})
+}
+function chooseDimension(k){
+ if(filter.keys.includes(k)){removeFilter(k);return}
+ closeDrop();filter.keys.push(k);refreshFilters();dropFilters(k)
+}
+function removeFilter(k){
+ closeDrop();filter.keys=filter.keys.filter(x=>x!==k);filter[k]=[];
+ refreshFilters();anchorFor('keys').focus()
+}
+function clearFilters(){
+ closeDrop();filter={...freshFilter(),q:filter.q};refreshFilters();filterButton('filters').focus()
+}
+document.addEventListener('change',e=>{
+ const k=e.target.dataset.field;if(!k||tour)return;
+ const f=filter,v=e.target.value;
+ f[k]=e.target.checked?[...f[k],v]:f[k].filter(id=>id!==v);
+ refreshFilters();anchorFor(k).setAttribute('aria-expanded','true');placeDrop()
+});
+document.addEventListener('input',e=>{
+ if(e.target.id!=='filterSearch')return;
+ const parent=e.target.closest('#f-drop');
+ for(const row of parent.querySelectorAll('.f-row'))row.hidden=!matches(e.target.value,row.textContent);
+ parent.querySelector('p').hidden=!!parent.querySelector('.f-row:not([hidden])');placeDrop()
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#f-drop,#conditions'))closeDrop()});
+document.addEventListener('focusin',e=>{if(!e.target.closest('#f-drop,#conditions'))closeDrop()});
+document.addEventListener('keydown',e=>{
+ const el=$('f-drop');if(!el||el.hidden)return;
+ if(e.key==='Escape'){closeDrop(true);return}
+ if(!el.contains(e.target))return;
+ const items=[...el.querySelectorAll('button,input')].filter(item=>item.offsetWidth);
+ const i=items.indexOf(e.target);
+ if(e.key==='Tab'&&(e.shiftKey?i===0:i===items.length-1)){closeDrop(true);return}
+ if(e.key==='Enter'&&e.target.type==='checkbox'){e.preventDefault();e.target.click();return}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus()
  }
- return '<div id="mySkillaz">'+topBar(true)+'<main id="page" tabindex="-1"><div class="mybox">'+header+content+'</div></main></div>'
+});
+window.addEventListener('resize',placeDrop);
+document.addEventListener('scroll',e=>{if(e.target.id==='page')placeDrop()},true);
+
+let wizard,watchTimer,showHistory=false;
+const promptText='Покажи мой контекст в Skillaz LMS';
+const demoCommand=agent=>'# DEMO · '+({'Claude Code':'claude mcp add --transport http','Codex':'codex mcp add','OpenCode':'opencode mcp add'})[agent]+' skillaz https://lms.example.invalid/mcp · ••••DEMO';
+function resetWizard(){
+ clearTimeout(watchTimer);
+ wizard={step:0,agent:'',days:30,name:'',copied:false,phrase:false,entry:null}
 }
-function actionsList(){
- const available=profileTools(role,saved);
- return modules.map(m=>{
-  const part=available.filter(t=>t.module===m.id&&matches(profileQuery,t.name+' '+t.desc+' '+m.name+' '+t.id));
-  return part.length?'<h3 class="mymodule">'+ico(m.icon)+m.name+'</h3>'+part.map(t=>'<div class="mytool"><div><b>'+t.name+'</b><small>'+t.desc+'</small></div>'+pill(t.write?'Запись':'Чтение',t.write?'warm':'')+'</div>').join(''):''
- }).join('')||empty(available.length?'Ничего не найдено':'Нет доступных действий',available.length?'Измените запрос.':'Обратитесь к администратору LMS.')
+function syncWizard(){
+ if(!data().profile||!profileTools(role,saved).length){resetWizard();return}
+ if(!wizard.entry)return;
+ const x=data().apps.find(a=>a.expires===wizard.entry.expires&&a.agent===wizard.agent);
+ if(!x||!active(x))resetWizard();else wizard.entry=x
 }
-function setupView(app){
- return '<div class="myformhead"><h2>Как подключить '+app+'</h2><a href="'+docs[appIndex]+'" target="_blank" rel="noopener">Справка '+app+' ↗</a></div>'+
- '<section class="mystep"><span>1</span><div><h3>Добавьте Skillaz в настройки приложения</h3><p>'+how[appIndex]+'</p>'+
- '<details class="config"><summary>Пример настроек · '+files[appIndex]+'</summary><div class="mycode"><pre>'+esc(configs[appIndex])+'</pre></div><small>Адрес вымышленный. SKILLAZ_TOKEN обозначает переменную окружения. В демо ничего вводить или устанавливать не нужно.</small></details></div></section>'+
- '<section class="mystep"><span>2</span><div><h3>Проверьте подключение</h3><p>В приложении выберите сервер Skillaz. Здесь можно попробовать подключение без обращения к LMS.</p><div class="mycheck">'+btn('Подключить в демо','connect','btn primary')+'</div></div></section>'
+function wizardStep(step){
+ clearTimeout(watchTimer);
+ if(!step)resetWizard();
+ else if(!profileTools(role,saved).length||step>1&&!wizard.agent||step>2&&!wizard.entry)return;
+ else wizard.step=step;
+ render();
+ if(step===4)watchTimer=setTimeout(verified,14000)
 }
-function example(list){
- const examples=[
- ['get_my_learnings','Какие курсы мне нужно пройти?','До пятницы завершите курс «Обратная связь». На следующей неделе начнётся курс «Работа в команде».'],
- ['get_learning_summary','Сколько просроченных курсов у моей команды?','Семь просроченных курсов. Четыре ещё не начаты, три в процессе.'],
- ['get_my_certificates','Есть ли у меня действующие сертификаты?','У вас есть действующий сертификат по курсу «Основы коммуникации».'],
- ['find_drafts','Какие у меня есть черновики?','У вас есть черновик курса «Первые дни в команде».'],
- ['find_courses','Какие курсы есть в каталоге?','Вам доступны «Обратная связь» и «Основы управления командой».']
- ];
- return examples.find(([id])=>list.some(t=>t.id===id))||['','Какие действия мне доступны?',list.slice(0,3).map(t=>t.name).join(' · ')]
+function selectAgent(agent){
+ const prev=wizard.agent;
+ if(!agentList.includes(agent))return;
+ wizard.agent=agent;
+ if(prev!==agent)wizard.name=agent+' · '+dayLabel(Date.now());
+ document.querySelector('[data-act="step:2"]').disabled=false
 }
-function connectedView(app){
- const list=connectionTools(role,app,saved);
- const [,ask,answer]=example(list);
- return '<div class="myformhead"><h2>'+app+'</h2>'+pill(ico('ok')+'Подключено','green')+'</div>'+
- (list.length?'<div class="myquestion"><h3>Первый вопрос</h3><blockquote>'+ask+'</blockquote>'+
- (question?'<div role="status" class="myreply"><small>Пример ответа · '+app+'</small>'+esc(answer)+'</div>':btn('Задать вопрос в демо','ask','btn primary'))+'</div>':
- empty('Нет доступных действий','Приложение не может получать данные LMS.'))+btn('Отключить '+app,'disconnect','dangerlink')
+function createEntry(){
+ if(wizard.step!==2||!wizard.name.trim()||!profileTools(role,saved).length)return;
+ wizard.entry=connection(wizard.agent,wizard.days,wizard.name.trim(),false);
+ data().apps.unshift(wizard.entry);persist();wizardStep(3)
+}
+async function copyDemo(action){
+ const cmd=action==='copy-command',value=cmd?demoCommand(wizard.agent):promptText;
+ const current=wizard;
+ try{await navigator.clipboard.writeText(value)}
+ catch{
+  const area=document.createElement('textarea');area.value=value;
+  document.body.append(area);area.select();
+  let ok=false;
+  try{ok=document.execCommand('copy')}catch{}finally{area.remove()}
+  if(!ok){
+   if(current===wizard&&route==='connect'&&!tour){
+    const block=document.querySelector('.copy-panel code');
+    if(!block)return;
+    getSelection().selectAllChildren(block);
+    toast('Буфер обмена недоступен. Скопируйте выделенный текст вручную.');
+    if(cmd){wizard.copied=true;document.querySelector('[data-act="step:4"]').disabled=false}
+   }
+   return
+  }
+ }
+ if(current!==wizard||tour||wizard.step!==(cmd?3:4))return;
+ if(cmd)wizard.copied=true;
+ else{wizard.phrase=true;clearTimeout(watchTimer);watchTimer=setTimeout(verified,2500)}
+ render(true)
+}
+function verified(){
+ if(tour||route!=='connect'||wizard.step!==4)return;
+ syncWizard();
+ if(!wizard.entry||!connectionTools(role,wizard.agent,saved).length){resetWizard();render();return}
+ wizard.entry.used=Date.now();persist();wizardStep(5)
+}
+function confirmRevoke(index){
+ const x=data().apps[index];if(!x||!active(x))return;
+ box('Отозвать подключение?','<p>Агент «'+esc(x.name)+'» потеряет доступ к LMS через это подключение.</p>',btn('Отмена','close')+btn('Отозвать','confirm:'+index,'btn red'))
+}
+function revokeEntry(index){
+ $('dialog').close();
+ const x=data().apps[index];if(!x||!active(x))return;
+ x.revoked=true;persist('Подключение отозвано');render()
+}
+function profileView(){
+ const available=!missingRole&&data().profile;
+ const rail='<aside id="rail" aria-label="Навигация портала"><div class="brand"></div><div class="navlist"><div class="rail-section">Мой профиль</div>'+
+ (available?jump(ico('spark')+'Подключение ИИ','connect','navrow active'):'')+'</div><div class="railend">'+(missingRole?'':'<div class="rail-section">Роль в демо · '+esc(currentRole().name)+'</div>')+
+ '<a class="navrow" target="_blank" rel="noopener" href="./guide/">'+ico('question')+'Как подключить ИИ</a></div></aside>';
+ const body=missingRole?empty('Роль недоступна','Выбранной роли больше нет на стенде. Обратитесь к администратору LMS.'):
+ !available?'<h1>Мой профиль</h1>'+empty('Раздел недоступен','Для этой роли отключено подключение приложений. Администратор может вернуть его в разделе «Ролевая модель» → «Управление ролями» → «Доступ к страницам» → «Подключать ИИ в профиле».'):
+ wizard.step?newAgent():connections();
+ return rail+'<div id="space" class="portal">'+topBar(true)+'<main id="panel"><div id="page" tabindex="-1">'+body+'</div></main></div>'
+}
+function connections(){
+ const canConnect=profileTools(role,saved).length>0;
+ const rows=data().apps.map((x,i)=>{
+  if(!active(x)&&!showHistory)return '';
+  const used=x.used?'был '+(dayLabel(x.used)===dayLabel(Date.now())?'сегодня':dayLabel(x.used)):'Нет запросов';
+  return '<tr><td><b>'+esc(x.name)+'</b><small>'+x.agent+', …DEMO</small></td><td data-label="Срок">до '+dayLabel(x.expires)+'</td><td data-label="Использование">'+used+'</td><td>'+(active(x)?btn('Отозвать','disconnect:'+i,'btn neutral'):pill(x.revoked?'Отозвано':'Срок истёк'))+'</td></tr>'
+ }).join('');
+ return '<div class="connection-head"><h1>Подключение агентов</h1><p>Подключите ИИ-агента, чтобы он работал с LMS от вашего имени и с вашими правами</p>'+
+ btn('Подключить агента','new-agent','btn primary',canConnect?'':'disabled')+'</div>'+
+ (canConnect?'':'<p class="note">Подключение недоступно. Обратитесь к администратору LMS.</p>')+
+ (rows?'<div class="connection-list"><table><thead><tr><th>Подключение</th><th>Срок</th><th>Использование</th><th>Действия</th></tr></thead><tbody>'+rows+'</tbody></table></div>':empty('Пока нет подключений','Подключите первого агента, и он появится здесь'))+
+ '<label class="inline history"><input id="history" type="checkbox" '+(showHistory?'checked':'')+'>Показать истёкшие и отозванные</label>'
+}
+function newAgent(){
+ const {step,agent,days,copied,phrase,name}=wizard;
+ const back=btn('К подключениям','step:0','btn neutral');
+ const progress=['Агент','Токен','Команда','Проверка'].map((title,i)=>'<li class="'+(step>i?'done':'')+'" '+(step===i+1?'aria-current="step"':'')+'>'+(i+1)+'. '+title+'</li>').join('');
+ const radio=(field,value,label,checked)=>'<label><input type="radio" name="'+field+'" value="'+value+'" '+(checked?'checked':'')+'>'+label+'</label>';
+ const next=(n,enabled=true)=>btn('Далее','step:'+n,'btn primary',enabled?'':'disabled');
+ const footer=buttons=>'<div class="wizard-buttons">'+buttons+'</div>';
+ const copy=(text,label,act,done)=>'<div class="copy-panel"><code>'+esc(text)+'</code><div class="copy-actions">'+btn(ico('copy')+label,act,'btn')+(done?'<span role="status">Скопировано</span>':'')+'</div></div>';
+ let content='';
+ if(step===1)content='<h2>Какого агента вы подключаете?</h2><div class="agents" role="radiogroup" aria-label="Агент">'+agentList.map(a=>radio('agent',a,a,a===agent)).join('')+'</div>'+footer(next(2,!!agent));
+ if(step===2)content='<h2>Создайте токен</h2><label class="entry-name">Название подключения<input id="connectionName" autocomplete="off" maxlength="80" required value="'+esc(name)+'"></label>'+
+ '<fieldset><legend>Срок действия</legend>'+[7,30,90].map(d=>radio('term',d,d+' дней',days===d)).join('')+'</fieldset>'+
+ footer(btn('Назад','step:1','btn neutral')+btn('Создать токен','create','btn primary',name.trim()?'':'disabled'));
+ if(step===3)content='<h2>Подключите '+agent+'</h2><p>Скопируйте команду для '+agent+'. В демо запускать её в терминале не нужно.</p>'+
+ copy(demoCommand(agent),'Скопировать команду','copy-command',copied)+'<p class="token-note">'+ico('lock')+'Храните токен в секрете. Не передавайте его другим людям.</p>'+footer(next(4,copied));
+ if(step===4)content='<h2><span class="waiting"></span>Ждём первый запрос агента</h2><p>Запустите агента и отправьте ему эту фразу</p>'+
+ copy(promptText,'Скопировать фразу','copy-phrase',phrase)+'<p class="hint">В демо запрос появится автоматически.</p>'+footer(btn('Показать команду ещё раз','step:3','btn neutral')+btn('Пропустить','step:0','link'));
+ if(step===5)content='<h2>'+ico('ok')+'Агент подключён</h2><p>'+agent+' отправил первый запрос в Skillaz LMS.</p>'+footer(btn('Готово','step:0','btn primary'));
+ return '<section class="wizard">'+back+'<h1>Новое подключение</h1><ol class="progress">'+progress+'</ol>'+content+'<small>Демо · Токен не создаётся, обращения к LMS не выполняются.</small></section>'
 }
 
 // The walkthrough runs the same renderers against an isolated, temporary snapshot.
@@ -265,9 +450,13 @@ const scenes=[
  ['Подключение в профиле','В «Управлении ролями» выберите роль «Сотрудник». На вкладке «Доступ к страницам» включите «Подключать ИИ в профиле».'],
  ['Управление MCP','Для роли «Администратор» отдельно включите «Управлять инструментами MCP» на вкладке «Права на действия».'],
  ['Ограничение для роли','В MCP автоматически появятся инструменты роли из LMS. Отключите «Мои сертификаты» для роли «Сотрудник» и сохраните.'],
- ['Профиль сотрудника','В профиле откройте «Подключение ИИ», выберите Codex и нажмите «Подключить в демо».'],
- ['Доступные действия','После сохранения «Мои сертификаты» исчезли из списка. Остались только разрешённые действия.'],
- ['Первый вопрос','Сотрудник может задать вопрос о своём обучении и отключить приложение в любой момент.']
+ ['Подключение агентов','В портале нажмите «Подключить агента». У сотрудника уже есть подключение OpenCode.'],
+ ['Агент','Выберите Codex и нажмите «Далее». Права роли применяются автоматически.'],
+ ['Токен','Проверьте название и срок действия. Нажмите «Создать токен». В демо токен не создаётся.'],
+ ['Команда','Скопируйте демонстрационную команду и нажмите «Далее». Запускать её не нужно.'],
+ ['Проверка','Скопируйте фразу для первого запроса. В демо запрос появится автоматически.'],
+ ['Агент подключён','Нажмите «Готово», чтобы вернуться к списку.'],
+ ['Мои подключения','Оба агента подключены. Чтобы отключить одного из них, нажмите «Отозвать» и подтвердите.']
 ];
 function startTour(){
  tour={step:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,origin:route,role,saved};
@@ -280,13 +469,16 @@ function scene(index){
  route=index<=1?'roles':index===2?'tools':'connect';
  rightsTab=index===1?'actions':'pages';
  if(index>=3)saved.employee.off=['get_my_certificates'];
- if(index>=4)saved.employee.apps=['Codex'];
  resetDraft();
  if(index===2)draft.off=['get_my_certificates'];
- if(index===4)showActions=true;
- if(index===5)question=true;
+ if(index>=4){
+  wizard.agent='Codex';wizard.name='Codex · '+dayLabel(Date.now());
+  wizard.step=index===9?0:index-3;
+  if(index>=6){wizard.entry=connection('Codex',30,'',index>=8);saved.employee.apps.unshift(wizard.entry)}
+  wizard.copied=index>=6;wizard.phrase=index>=7
+ }
  render();
- const focus=['[data-act=profile]','[data-act=manage]','[data-act="toggle:get_my_certificates"]','[data-act=connect]','.mywork','[data-act=disconnect]'][index];
+ const focus=['[data-act=profile]','[data-act=manage]','[data-act="toggle:get_my_certificates"]','[data-act=new-agent]','.agents','[data-act=create]','[data-act=copy-command]','[data-act=copy-phrase]','.wizard h2','.connection-list'][index];
  const target=document.querySelector(focus);
  if(target&&innerWidth<=850)requestAnimationFrame(()=>{
   if(!target.isConnected)return;
@@ -384,13 +576,14 @@ document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='roleSearch')$('choices').innerHTML=roleChoices(el.value);
  if(el.id==='q'){filter.q=el.value;folded.clear();renderResults()}
- if(el.id==='actionQuery'){profileQuery=el.value;$('actionList').innerHTML=actionsList()}
+ if(el.id==='connectionName'){wizard.name=el.value;document.querySelector('[data-act=create]').disabled=!wizard.name.trim()}
 });
 document.addEventListener('change',e=>{
  const el=e.target;
+ if(el.name==='agent')selectAgent(el.value);
+ if(el.name==='term')wizard.days=Number(el.value);
+ if(el.id==='history'){showHistory=el.checked;render(true);$('history').focus({preventScroll:true})}
  if(el.id==='codes'){showCodes=el.checked;renderResults()}
- if(['status','op','module'].includes(el.id)){filter[el.id]=el.value;folded.clear();renderResults();
- const control=document.querySelector('.small-filters');if(control)control.outerHTML=filtersButton()}
 });
 document.addEventListener('click',e=>{
  $('toast').hidden=true;
@@ -424,21 +617,22 @@ document.addEventListener('click',e=>{
    if(action==='continue')commit();else draft=structuredClone(data());
    fn?.();break
   }
-  case 'filters':compactFilters=!compactFilters;render(true);break;
-  case 'reset':filter=freshFilter();folded.clear();render();$('q').focus();break;
+  case 'filters':toggleFilters();break;
+  case 'add-filter':dropFilters('keys');break;
+  case 'dimension':chooseDimension(id);break;
+  case 'edit-filter':dropFilters(id);break;
+  case 'remove-filter':removeFilter(id);break;
+  case 'clear-filters':clearFilters();break;
+  case 'reset':filter=freshFilter();filtersExpanded=false;folded.clear();render();$('q').focus();break;
   case 'fold':folded=new Set(modules.map(m=>m.id));render(true);break;
   case 'expand':folded.clear();render(true);break;
   case 'module':folded.has(id)?folded.delete(id):folded.add(id);render(true);break;
-  case 'actions':showActions=!showActions;profileQuery='';render();if(innerWidth<=850&&showActions)document.querySelector('.mywork').scrollIntoView({block:'start'});break;
-  case 'app':appIndex=Number(id);showActions=question=false;render(true);break;
-  case 'connect':{
-   const app=agentList[appIndex];
-   if(route!=='connect'||!profileTools(role,saved).length||data().apps.includes(app))return;
-   data().apps.push(app);persist();render();break
-  }
-  case 'ask':if(connectionTools(role,agentList[appIndex],saved).length){question=true;render(true)}break;
-  case 'disconnect':box('Отключить '+agentList[appIndex]+'?', '<p>Приложение потеряет доступ к Skillaz. При необходимости его можно подключить снова.</p>',btn('Отмена','close')+btn('Отключить','confirm','btn red'));break;
-  case 'confirm':$('dialog').close();data().apps=data().apps.filter(a=>a!==agentList[appIndex]);question=false;persist('Приложение отключено');render();break;
+  case 'new-agent':resetWizard();wizardStep(1);break;
+  case 'step':wizardStep(Number(id));break;
+  case 'create':createEntry();break;
+  case 'copy-command':case 'copy-phrase':copyDemo(action);break;
+  case 'disconnect':confirmRevoke(Number(id));break;
+  case 'confirm':revokeEntry(Number(id));break;
   case 'close':$('dialog').close();break
  }
 });
@@ -469,7 +663,7 @@ window.addEventListener('storage',e=>{
  const conflict=editing&&['profile','manage','removed','off'].some(k=>String(before[k])!==String(fresh[role][k]));
  saved=fresh;
  if(conflict||!editing||!saved.admin?.manage&&route==='tools')draft=structuredClone(data());
- $('dialog').close();question=false;render(true);
+ $('dialog').close();syncWizard();render(true);
  if(conflict)toast('Настройки роли изменены в другой вкладке. Загружена актуальная версия.')
 });
 resetDraft();navigate(readRoute(),true);

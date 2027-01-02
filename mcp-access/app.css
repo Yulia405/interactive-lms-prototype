@@ -253,187 +253,85 @@ code{font:12px/1.6 ui-monospace,monospace;color:#596e86}
 @media(max-width:750px){
  .summary .sysnote{display:none}
 }
-body.selfmode #space,body.selfmode #rail{display:none!important}
-#mySkillaz{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 16px 16px;font-size:14px}
-#mySkillaz .mybar,#mySkillaz .mytop,#mySkillaz .mynav,#mySkillaz .myformhead,#mySkillaz .mycopy,#mySkillaz .mycreate,#mySkillaz .mybuttons,#mySkillaz .myconnection,#mySkillaz .mytool{display:flex;align-items:center;gap:14px}
-#mySkillaz .mybar{min-height:64px;padding:0 10px;gap:24px}
-.mybrand{width:120px;height:24px;background:var(--brand) no-repeat center/contain}
-.myname{display:flex;align-items:center;gap:8px}
-.mydemo,.mytop,.myquiet,.mysub,.mywork p,.myfoot{color:#60748a}
-.mydemo,.mytop,.myquiet,.myfoot{font-size:13px}
-#mySkillaz main{background:white;border-radius:16px;flex:1;overflow:auto;scrollbar-width:thin}
-#mySkillaz .mybox{max-width:1136px;margin:0 auto;padding:18px 30px 36px}
-#mySkillaz .mytop{justify-content:space-between;margin-bottom:12px}
-.myslash{padding:0 8px;color:#a6b4c5}
-.mysub{margin:4px 0 0;line-height:22px}
-.mysub .pill{margin-left:6px;vertical-align:1px}
-#mySkillaz .mynav{margin:12px 0 25px;gap:28px;overflow:auto;scrollbar-width:none;box-shadow:inset 0 -1px var(--line)}
-.mynav button{min-height:45px;padding-bottom:5px;flex:none;color:var(--gray);position:relative;outline-offset:-3px}
-.mynav button span{color:#8296ac}
-.mynav button[aria-pressed=true],.mynav button:hover{color:#111}
-.mynav button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;background:#111;width:100%;height:4px;border-radius:6px 6px 0 0}
-.mygrid{display:grid;grid-template-columns:clamp(240px,25vw,296px) minmax(0,1fr);gap:clamp(24px,3.8vw,52px)}
-.myapps{display:grid;gap:8px;margin:14px 0 10px}
-.myapp{border-radius:12px;border:1px solid var(--line);padding:11px 14px;display:flex;gap:12px;justify-content:flex-start;font-weight:500;min-width:0}
-.myapp:hover{background:#f7faff}
-.myapp[aria-pressed=true]{border-color:#0776ff;box-shadow:inset 0 0 0 .5px #0776ff;background:#f2f8ff}
-.myapp .myradio,.myapp .myonline{margin-left:auto;border-radius:50%;width:17px;height:17px;flex:none}
-.myapp .myonline{display:grid;place-items:center;background:#138b51;color:white}
-.myonline .i{height:12px;width:12px}
-.myradio{border:1.5px solid #becbda}
-.myapp[aria-pressed=true] .myradio{border:5px solid var(--blue)}
-.myrole,.myoff{display:flex;gap:11px;margin-top:20px;padding:16px;border-radius:12px;background:#f4f7fb}
-.myrole .i,.myoff .i{color:#657c93;margin-top:2px}
-.myrole small{margin:5px 0 10px}
-.myrole .link{font-size:13px}
-.myoff p{margin-top:5px;color:var(--gray)}
-#mySkillaz .myformhead{justify-content:space-between;flex-wrap:wrap}
-.myformhead a{font-size:13px}
-.mywork{min-width:0}
-.mystep{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:18px 0}
-.mystep+.mystep{border-top:1px solid #e6ecf3}
-.mystep>span{display:grid;place-items:center;border-radius:50%;height:30px;background:#e8f3ff;color:#0066e2;font-weight:600}
-.mystep.waiting>span{background:#eff3f8;color:#55718a}
-.mystep.done>span{background:#e8f9ec;color:#10703d}
-.mywork h3{margin:3px 0 5px}
-.mywork p{line-height:21px}
-.mywork p.myquiet{margin-top:5px}
-#mySkillaz .mycreate,#mySkillaz .mycheck{display:flex;gap:14px;margin-top:14px;align-items:center;flex-wrap:wrap}
-.mycreate label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--gray)}
-.mycreate select{border:1px solid var(--line);border-radius:11px;padding:0 12px;background:#fff;color:var(--ink);font:500 14px Inter,Arial,sans-serif;min-height:40px}
-.myfoot{display:flex;align-items:flex-start;gap:8px;margin-top:6px}
-#mySkillaz .mycopy{background:#f4f7fb;padding:11px 14px;border-radius:10px;margin:10px 0;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.mycopy code{color:#283b4e;overflow-wrap:anywhere}
-.mycopy .link{font-size:13px}
-.mycode{margin:12px 0 8px;background:#f4f7fb;border-radius:12px}
-#mySkillaz .mycode .mycopy{border-radius:12px 12px 0 0;border-bottom:1px solid #dde4ee;margin:0}
-.mycode pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:14px;color:#26476a}
-.mycheck small{flex:1;min-width:155px}
-.myquestion{margin:20px 0;padding:20px 22px;background:#f5f8fc;border-radius:14px}
-.myquestion h3{margin-top:0}
-.myquestion blockquote{margin:12px 0 16px;font-size:16px;line-height:1.55}
-.mybuttons{flex-wrap:wrap}
-.myreply{padding:14px 18px;border-radius:11px;margin-top:16px;background:#fff}
-.myreply small{margin-bottom:8px}
-.myreply .wstats strong{font-size:18px}
-.myconfirm{padding:16px;background:#fff4f3;border-radius:12px;flex-basis:100%}
-.myconfirm p{margin-bottom:12px}
-#mySkillaz .myconnection{flex-wrap:wrap;border-bottom:1px solid var(--line);padding:18px 0}
-#mySkillaz .myformhead .search{max-width:300px;flex:1;min-width:210px}
-.myformhead .myquiet{margin-top:4px}
-.mymodule{display:flex;align-items:center;gap:8px;margin-top:20px;padding:13px 15px;background:#f4f7fb;border-radius:10px}
-.mymodule .i{color:var(--gray)}
-#mySkillaz .mytool{padding:14px 16px;border-bottom:1px solid var(--line);justify-content:space-between}
-.mytool>.pill{flex-shrink:0}
-.mynone{display:grid;justify-items:center;gap:16px;padding:56px 10px}
-@media(max-width:850px){
- #mySkillaz .mybox{padding:16px 22px 30px}
- .mygrid{grid-template-columns:minmax(0,1fr);gap:24px}
- .myapps{grid-template-columns:repeat(auto-fit,minmax(146px,1fr))}
- .myapp{gap:7px;padding:10px}
- .myapp .wappicon{width:24px;height:24px;font-size:17px;border-radius:7px}
- .myrole{display:none}
-}
-@media(max-width:630px){
- #mySkillaz{padding:0}
- #mySkillaz .mybar{padding:0 16px;min-height:54px;gap:13px}
- .mybrand{width:92px}
- .myname span:not(.initials),.mybar .help{display:none}
- #mySkillaz .mybox{padding:15px 16px 30px}
- #mySkillaz main{border-radius:16px 16px 0 0}
- #mySkillaz .mytop{flex-direction:column-reverse;align-items:flex-start;gap:12px}
- #mySkillaz .mytop .viewmodes{align-self:flex-end}
- .mysub .pill{margin-left:0}
- #mySkillaz .mynav{gap:18px;white-space:nowrap;margin:9px -16px 16px;padding:0 16px;font-size:13px}
- .myapps{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
- .myapp{font-size:13px;gap:7px;padding:8px 10px}
- .myapp .myradio{display:none}
- .myapp .wappicon{width:19px;height:19px;font-size:15px;border-radius:5px}
- .myapp[aria-pressed=true]{color:#005dca}
- #mySkillaz .myformhead{gap:7px}
- .myformhead h2{font-size:18px}
- .mystep{gap:9px;grid-template-columns:25px minmax(0,1fr);padding:14px 0}
- .mystep>span{height:25px;font-size:13px}
- .mywork h3{margin-top:1px}
- .myquestion{padding:15px}
- #mySkillaz .mybuttons{gap:9px}
- .mybuttons .btn{font-size:13px}
- .myreply{padding:12px}
- .mycode pre{font-size:12px;padding:10px}
- #mySkillaz .myformhead .search{flex-basis:100%;max-width:none;margin-top:9px}
- #mySkillaz .mytool{padding:10px;align-items:flex-start}
-}
-/* Skillgrid shell, controls and interaction states */
-#page{padding-top:20px;scroll-padding-top:80px}
-.crumb{min-height:36px;margin-bottom:12px}
-.toolbar{top:-20px}
-#tabs{gap:24px;margin:12px 0 20px}
-#tabs button,.mynav button{min-height:44px}
-#tabs button span,.mynav button span,.sysnote,.search input::placeholder,.sx .sxsearch input::placeholder{color:var(--gray)}
-h1{font-size:24px;line-height:32px;letter-spacing:normal}
-h2,.dhead h2{font-size:20px;line-height:28px;letter-spacing:normal}
-h3,.modhead button{font-size:16px;line-height:24px;letter-spacing:normal}
-.btn{padding:8px 16px}
-.module,.homecard{border-radius:12px}
-.toggle,.sx input[type=checkbox].sxswitch{width:40px;height:24px;background:var(--line)}
-.toggle:after,.sx input[type=checkbox].sxswitch:after{width:16px;height:16px;top:4px;left:4px}
-.toggle[aria-checked=true]:after{transform:translateX(16px)}
-.sx input[type=checkbox].sxswitch:checked:after{left:20px}
-.sx input[type=checkbox].sxswitch:checked{background:var(--blue)}
-.sx input[type=checkbox]:not(.sxswitch),input[type=checkbox]:not(.sxswitch),.sx input[type=radio]{width:20px;height:20px}
-.sx input[type=checkbox]:not(.sxswitch):checked:after,input[type=checkbox]:not(.sxswitch):checked:after{top:2px;left:6px;width:5px;height:10px}
-input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{top:7px}
-.sx input[type=radio]:checked{border-width:6px}
-#mySkillaz .mybox{padding:20px 24px 32px}
-.mygrid{column-gap:40px}
-#page:focus,h1:focus{outline:none}
-#dialog .choice:focus-visible,#rail button:focus-visible,.mynav button:focus-visible,.module button:focus-visible{outline-offset:-2px}
-#page .toolbar:has(+.toolfilters){position:static}
-#myQuery::-webkit-search-cancel-button{appearance:auto}
+.portal #page{padding:24px}
+.portal .btn.neutral{background:var(--bg);border-color:transparent}
+.portal .btn.neutral:hover{background:var(--line)}
+.connection-head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px}
+.connection-head p,.wizard p,.wizard small,.connection-list small{color:var(--gray)}
+.connection-head button{grid-area:1/2}
+.connection-head p{grid-column:1/-1}
+.connection-list{margin-top:24px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.connection-list table{width:100%;border-collapse:collapse;text-align:left}
+.connection-list th{font-weight:500;color:var(--gray);background:var(--bg);padding:12px 16px}
+.connection-list td{padding:16px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.connection-list td:first-child{width:40%}
+.connection-list td:not(:first-child){white-space:nowrap}
+.connection-list small,.wizard small{display:block;font-size:13px;line-height:20px;margin-top:4px}
+.connection-list td:last-child,.connection-list th:last-child{text-align:right}
+.connection-list .btn{display:inline-flex}
+.history{margin-top:16px;width:fit-content}
+.wizard{max-width:720px;margin:auto}
+.wizard h1,.wizard small,.wizard-buttons,.wizard fieldset,.entry-name{margin-top:24px}
+.wizard h2,.wizard label,.wizard-buttons,.copy-actions,.token-note{display:flex;align-items:center;gap:12px}
+.wizard h2{font-size:20px;line-height:28px}
+.wizard h2 .i-ok{width:24px;height:24px;color:var(--blue)}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin:24px 0 32px}
+.progress li{padding-top:8px;color:var(--gray);font-weight:500;position:relative}
+.progress li:before{content:'';position:absolute;inset:0 0 auto;height:4px;border-radius:4px;background:var(--line)}
+.progress .done:before{background:var(--blue)}
+.progress .done{color:var(--blue)}
+.agents{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.wizard input[type=radio]{appearance:none;width:20px;height:20px;margin:0;border:1.5px solid var(--line);border-radius:50%;cursor:pointer}
+.wizard input[type=radio]:checked{border:6px solid var(--blue)}
+.wizard label{cursor:pointer;gap:8px}
+.agents label,.entry-name input{border:1px solid var(--line);padding:16px;border-radius:12px;background:var(--surface)}
+.agents label:has(:checked),.entry-name input:focus{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);outline:none}
+.agents label:hover{border-color:var(--blue)}
+.wizard .entry-name{display:grid;font-weight:500}
+.entry-name input{width:100%;min-width:0;padding:0 12px;height:40px;font-weight:400}
+.wizard fieldset,.wizard legend{padding:0;border:none;margin-inline:0}
+.wizard legend{font-weight:500}
+.wizard fieldset label{margin-top:12px}
+.wizard p{margin-top:12px}
+.wizard-buttons,.copy-actions{flex-wrap:wrap}
+.copy-panel{padding:16px;border-radius:12px;background:var(--bg);margin-top:16px}
+.copy-panel code{font:14px/20px monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.copy-actions{margin-top:16px;color:var(--blue)}
+.copy-actions button{color:var(--ink)}
+.waiting{flex:none;width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:waiting 1s linear infinite}
+@keyframes waiting{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.waiting{animation:none}}
 @media(max-width:750px){
- #mySkillaz .mybox,#page{padding:20px 16px}
- #page{scroll-padding-top:12px}
- .toolbar{position:static}
- #tabs{gap:16px;margin:12px -16px 16px}
- .leadbuttons .btn{white-space:normal;font-size:14px;min-width:0;padding:8px}
- .tool{grid-template-columns:20px 1fr auto}
- #bottom.mass{flex-wrap:wrap}
- .workspace{font-size:13px}
- .crumb{gap:4px;flex-wrap:wrap;height:auto}
- .crumb .plain{margin-left:0;padding-left:0}
- .crumb .viewmodes{margin-left:auto}
- #mySkillaz .mytop{gap:8px}
- .myapp{flex:1 1 auto}
- .myapp .myradio{display:inline-block}
- .myapp .wappicon{display:none}
- #mySkillaz .myformhead .search{min-width:0}
- .mycreate label{flex-wrap:wrap}
- .myconfirm,.myquestion{padding:12px}
- .mybuttons button{white-space:normal}
- #bottom{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .portal #page{padding:20px 16px}
+ .connection-head{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .connection-head .btn{margin-top:8px}
+ .connection-list{border:none;margin-top:16px}
+ .connection-list thead{display:none}
+ .connection-list table,.connection-list tbody{display:block}
+ .connection-list tr{display:grid;gap:12px;border:1px solid var(--line);padding:16px;border-radius:16px}
+ .connection-list tr+tr{margin-top:12px}
+ .connection-list td,.connection-list td:first-child{display:block;width:100%;padding:0;border:none}
+ .connection-list td[data-label]{display:flex;justify-content:space-between}
+ .connection-list td[data-label]:before{content:attr(data-label);color:var(--gray)}
+ .connection-list .btn{width:100%}
+ .wizard h1,.wizard-buttons,.wizard small{margin-top:16px}
+ .progress{margin:16px 0 24px;gap:4px;font-size:12px}
+ .progress li{text-wrap:balance}
+ .wizard .btn{white-space:normal;text-align:center}
 }
-@media(max-height:520px){#dialog .dhead,#dialog .dfoot{padding-block:8px}#head{height:44px}.toolbar{position:static}}
-@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
-#toast{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--ink);border-radius:64px;color:white;min-height:56px;padding:10px 16px 10px 24px;font:14px/20px Inter,Arial,sans-serif;letter-spacing:.07px;width:min(600px,calc(100vw - 32px));bottom:24px}
-#toast .ic{width:36px;height:36px;color:white}
-#toast .ic .i{width:20px;height:20px}
-#toast .ic:hover{background:var(--gray)}
-#toast:has(button:focus-visible){outline:2px solid var(--blue)}
-@media(max-width:750px){
- #mySkillaz .mynav{gap:16px}
- #mySkillaz .mynav button{gap:4px}
- #toast{bottom:16px}
+@media(max-width:480px){
+ .agents{grid-template-columns:1fr}
+ .wizard h2{font-size:18px;line-height:24px}
+ .wizard-buttons>*{flex-grow:1;justify-content:center}
 }
-.mobileRole{display:none}
-@media(max-width:850px){.mobileRole{display:inline}}
+
 :root{--accent:#006af7}
 .viewmodes,.wtabs{display:flex;padding:3px;gap:3px;background:#eef2f8;border-radius:11px}
 .viewmodes button,.wtabs button{min-height:29px;font-size:13px;font-weight:500;line-height:18px;padding:4px 11px;color:#516780;border-radius:8px;white-space:nowrap}
 .viewmodes .currentmode,.wtabs button[aria-pressed=true]{color:#111827;background:white;box-shadow:0 1px 3px #1c426c20}
 #screen{height:100dvh}
-#space,#mySkillaz{height:100%}
+#space{height:100%}
 #head{gap:16px;flex-shrink:0}
-#mySkillaz #head{padding-left:12px}
 #head .demo-start{color:var(--blue)}
 .rail-section,.path,.tenant,.sync,.demo{font-size:13px;color:var(--gray);line-height:20px}
 .rail-section{padding:16px 8px 4px}
@@ -448,10 +346,7 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
 .rolepick{min-width:288px}
 .sync{margin:8px 0 16px}
 .toolbar{margin-top:0;border-top:1px solid var(--line);padding:16px 0 8px;gap:8px}
-.toolbar .search{flex:1}
 .search input[type=search]::-webkit-search-cancel-button{appearance:auto;cursor:pointer}
-.toolbar select{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;color:inherit;font:inherit;min-height:40px;max-width:100%;min-width:0}
-.toolbar .inline{font-size:13px}
 .summary{padding:8px 0 12px;flex-wrap:wrap}
 .modhead,.subgroup,.tool{padding-left:16px;padding-right:16px}
 .subgroup{min-height:36px;font-weight:500;font-size:13px;color:var(--gray);background:var(--bg)}
@@ -463,26 +358,10 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
 .rightrow h3{font-size:15px;font-weight:500}
 .rightrow .hint{font-size:14px;line-height:20px;margin-top:4px}
 .actionList{margin-top:20px}
-.actionList summary,.config summary{color:var(--blue);font-weight:500;cursor:pointer}
 .back{margin:20px 0 0 -7px}
 .center{display:flex;justify-content:center}
 #dialog .dbody{max-height:70dvh}
 #choices .choice[aria-pressed=true]{background:var(--light)}
-.mygrid{margin-top:24px}
-#mySkillaz .myrole{display:flex;margin-top:16px}
-#mySkillaz .myrole small,#mySkillaz .mywork p,.mywork small{color:var(--gray)}
-#mySkillaz .myrole .link{margin:0}
-.myapp .pill{margin-left:auto}
-.myapp[aria-pressed=true]{border-color:var(--blue);background:var(--light)}
-.mywork .search{margin-top:16px}
-.config{margin-top:12px}
-.config summary,.mywork p{overflow-wrap:anywhere}
-#mySkillaz .mywork{scroll-margin:20px}
-#mySkillaz .mywork .btn{white-space:normal}
-#mySkillaz #page{padding:0}
-#mySkillaz .mybox{padding-top:24px}
-#mySkillaz .myformhead a{white-space:nowrap}
-#mySkillaz .mytool{padding:12px 0;gap:8px;overflow-wrap:anywhere}
 .watching{display:flex;flex-direction:column;height:100dvh}
 .watching #screen{height:auto;flex:1;min-height:0}
 .watching #rail{position:absolute;height:100%}
@@ -499,26 +378,20 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
  #space{padding-left:12px}
 }
 @media(max-width:900px){
- .toolbar .search{flex:1 1 100%}
  #tour{flex-wrap:wrap;gap:8px;padding:12px 16px}
  .controls{margin-left:auto}
  #head .workspace{display:none}
 }
 @media(max-width:750px){
  #space{padding:0}
- #head,#mySkillaz #head{height:auto;min-height:54px;padding:8px 16px;flex-wrap:wrap;gap:8px}
+ #head{height:auto;min-height:54px;padding:8px 16px;flex-wrap:wrap;gap:8px}
  #head .grow{display:none}
  #head .help{margin-left:auto}
  #head .viewmodes{margin-left:auto}
  .viewmodes button{font-size:12px;padding:6px 8px}
- .mybrand{width:88px;height:20px}
  .roleline,.rightrow{gap:12px}
  .tenant{margin-top:16px}
  .rolepick{min-width:0}
- .toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .toolbar .search,.toolbar #module{grid-column:1/-1}
- .toolbar .search input,.toolbar select{font-size:14px}
- .toolbar .inline{margin:4px 0}
  .tool{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
  .tool .pill{grid-column:1;grid-row:2}
  .tool .toggle{grid-column:2;grid-row:1/3;align-self:center}
@@ -534,16 +407,6 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
  #bottom .footnote{overflow-wrap:anywhere}
  .rightrow .hint{font-size:13px}
  #tabs{gap:16px}
- #mySkillaz .mybox{padding:20px 16px}
- #mySkillaz .mygrid{gap:20px;margin-top:16px}
- #mySkillaz .myrole{padding:12px;gap:8px}
- .myapps{gap:6px}
- .myapp{gap:6px;min-height:40px;justify-content:center}
- .myapp .pill{font-size:11px}
- .myapp .myradio{margin:0;width:16px;height:16px}
- .mywork .mytool .pill{padding:2px 6px}
- #mySkillaz .myformhead{gap:8px}
- .config summary{font-size:13px}
  #tour{font-size:13px}
  .controls{width:100%;justify-content:space-between;gap:4px}
  .controls .btn{font-size:13px;padding:8px 10px}
@@ -557,21 +420,11 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
  #head .demo{display:none}
  #head .mobile{margin-right:auto}
  #head .plain{font-size:13px}
- .watching .myrole{display:none}
- .watching .myapps{margin-bottom:0}
 }
-.small-filters{display:none}
 #toast{pointer-events:none}
 #screen:has(#bottom:not([hidden]))~#toast{bottom:88px}
 @media(max-width:750px){
- .toolbar{grid-template-columns:minmax(0,1fr) auto}
- .toolbar .search{grid-column:1;min-width:0}
- .small-filters{display:flex;min-height:40px!important}
- .toolbar:not(.opened) :is(select,.inline){display:none}
- .toolbar select{grid-column:1/-1}
- .toolbar.opened .inline{grid-column:1/-1}
  .watching .toolbar,.watching .sync,.watching .intro{display:none}
- .watching #mySkillaz .myrole{display:none}
  .watching #page{scroll-padding:0}
 }
 @media(max-width:1024px){#head .demo{display:none}}
@@ -580,5 +433,35 @@ input[type=checkbox]:indeterminate:after,.sx input[type=checkbox].sxmixed:after{
  .controls .plain{font-size:12px;padding:4px}
  .controls .ic{width:28px}
  #tour{padding:8px 12px}
- .watching .mygrid{margin-top:12px!important;gap:12px!important}
+}
+
+.toolbar{display:flex;gap:12px;flex-wrap:wrap}
+.toolbar .search{max-width:260px;min-width:0;flex:1}
+.toolbar .inline{margin:0 0 0 auto;font-size:14px}
+.toolbar .i,.f-row .i{height:16px;width:16px}
+#conditions,.f-trigger{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#conditions{flex:1 0 100%;gap:12px}
+#conditions .link{gap:4px;height:40px;padding:10px 0;color:var(--gray)}
+.f-trigger{flex-wrap:nowrap;gap:0;max-width:100%;height:40px;position:relative;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px}
+.f-trigger:hover{background:var(--bg)}
+.f-trigger:has([aria-expanded=true]),.f-trigger:focus-within{box-shadow:inset 0 0 0 2px var(--blue)}
+.f-trigger button{min-width:0;white-space:nowrap;height:40px;padding:0 12px;border-radius:12px}
+.f-trigger button:not(:last-child){padding-right:0}
+.f-trigger .f-clear{width:32px;flex:none;color:var(--gray);padding:0}
+.f-trigger .f-clear:hover,#conditions .link:hover,.f-row .i-ok{color:var(--blue)}
+.f-first,.f-count,.f-first+span{color:var(--gray)}
+.f-first{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+#f-drop{position:absolute;background:var(--surface);border-radius:12px;box-shadow:0 8px 32px #132a4b2b;border:1px solid var(--line);padding:4px;overflow:auto;overscroll-behavior:contain;width:256px;z-index:3;scrollbar-width:thin}
+#f-drop .search{margin:4px 4px 8px;max-width:none;width:calc(100% - 8px)}
+#f-drop p{padding:12px}
+.f-row{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:8px 12px;cursor:pointer;border-radius:8px}
+.f-row:hover,.f-row:focus-within,.f-row:focus-visible{background:var(--bg)}
+.f-row input[type=checkbox],.toolbar input[type=checkbox]{width:20px;height:20px}
+.f-row .i-chevron{transform:rotate(-90deg)}
+
+#f-drop{max-width:100%}
+@media(max-width:599px){
+ .toolbar .search{max-width:none;min-width:152px}
+ .toolbar .inline{margin:0}
+ .f-trigger button{gap:4px;padding-left:8px}
 }
