@@ -324,6 +324,8 @@ code{font:12px/1.6 ui-monospace,monospace;color:#596e86}
  .wizard h2{font-size:18px;line-height:24px}
  .wizard-buttons>*{flex-grow:1;justify-content:center}
 }
+.copy-panel code{font-family:ui-monospace,Menlo,Consolas,monospace}
+.wizard:has([data-act=copy-phrase]) .copy-panel code{font:inherit}
 
 :root{--accent:#006af7}
 .viewmodes,.wtabs{display:flex;padding:3px;gap:3px;background:#eef2f8;border-radius:11px}
@@ -465,3 +467,5 @@ code{font:12px/1.6 ui-monospace,monospace;color:#596e86}
  .toolbar .inline{margin:0}
  .f-trigger button{gap:4px;padding-left:8px}
 }
+.f-trigger>button:first-child:focus-visible{outline:none}
+.f-trigger .f-clear:focus-visible{outline-offset:-6px;color:var(--blue)}
