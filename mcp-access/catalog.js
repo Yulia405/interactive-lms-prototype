@@ -1,246 +1,170 @@
 'use strict';
-
-const modules = [
-  {id:'learning', name:'Обучение', icon:'education'},
-  {id:'people', name:'Сотрудники и структура', icon:'team'},
-  {id:'onboarding', name:'Адаптация', icon:'rocket'},
-  {id:'assessment', name:'Оценка', icon:'trophy'},
-  {id:'development', name:'ИПР', icon:'career'},
-  {id:'mentoring', name:'Наставничество', icon:'staff'},
-  {id:'goals', name:'Цели и результаты', icon:'trend'},
-  {id:'platform', name:'Платформа', icon:'settings'}
+// Tenant snapshot for the demo. These arrays are never changed by MCP settings.
+const modules=[
+  {
+    "id": "learning",
+    "name": "Обучение",
+    "icon": "education"
+  },
+  {
+    "id": "people",
+    "name": "Сотрудники и структура",
+    "icon": "team"
+  },
+  {
+    "id": "onboarding",
+    "name": "Адаптация",
+    "icon": "rocket"
+  },
+  {
+    "id": "assessment",
+    "name": "Оценка",
+    "icon": "trophy"
+  },
+  {
+    "id": "development",
+    "name": "ИПР",
+    "icon": "career"
+  },
+  {
+    "id": "mentoring",
+    "name": "Наставничество",
+    "icon": "staff"
+  },
+  {
+    "id": "goals",
+    "name": "Цели и результаты",
+    "icon": "trend"
+  },
+  {
+    "id": "platform",
+    "name": "Платформа",
+    "icon": "settings"
+  }
 ];
-
-// Only the original 20 entries have idea=false. Dependencies model example workflows.
-const tools = (() => {
-  const list=[];
-  function group(module, group, examples, rows) {
-    for(const [id,name,desc,write=false,requires=[]] of rows){
-      list.push({id,name,desc,module,group,write,idea:examples,requires});
-    }
-  }
-
-  group('learning','Курсы и программы',false,[
-    ['find_courses','Поиск курсов','Найти опубликованные курсы по названию и описанию'],
-    ['find_programs','Поиск программ','Найти действующие программы обучения']
-  ]);
-  group('learning','Прохождения и отчёты',false,[
-    ['get_learning_summary','Сводка по обучению','Посчитать просрочки и статусы по курсам или отделам'],
-    ['find_learnings','Прохождение курсов','Посмотреть сроки, статусы и прогресс каждого сотрудника'],
-    ['find_program_results','Прохождение программ','Получить результаты сотрудников по программам']
-  ]);
-  group('learning','Назначения и сроки',false,[
-    ['check_assignment','Проверка назначения','Уточнить, кому можно назначить курс или программу'],
-    ['assign_course','Назначение курса','Назначить опубликованный курс и уведомить получателей',true,['find_courses','find_employees','check_assignment']],
-    ['assign_program','Назначение программы','Поставить назначение программы в очередь',true,['find_programs','find_employees','check_assignment']],
-    ['change_learning_deadline','Перенос срока','Изменить срок активных прохождений курса',true,['find_learnings']]
-  ]);
-  group('learning','Просмотр черновиков',false,[
-    ['find_drafts','Поиск черновиков','Найти свои неопубликованные курсы и программы'],
-    ['get_draft','Просмотр черновика','Посмотреть структуру своего курса или программы'],
-    ['get_draft_lesson','Содержание урока','Прочитать статью или вопросы теста в своём черновике']
-  ]);
-  group('learning','Редактор курсов',false,[
-    ['save_course_draft','Черновик курса','Создать или изменить собственный черновик курса',true],
-    ['save_course_article','Статья в черновике курса','Добавить статью или заменить её содержимое',true,['find_drafts','get_draft']],
-    ['save_course_test','Тест в черновике курса','Создать тест или заменить все его вопросы',true,['find_drafts','get_draft','get_draft_lesson']]
-  ]);
-  group('learning','Редактор программ',false,[
-    ['save_program_draft','Черновик программы','Создать или изменить собственный черновик программы',true],
-    ['save_program_section','Раздел программы','Настроить условия раздела и список курсов',true,['find_drafts','get_draft','find_courses']]
-  ]);
-  group('people','Справочники',false,[
-    ['find_departments','Поиск отделов','Найти отделы в доступной части оргструктуры'],
-    ['find_employees','Поиск сотрудников','Найти сотрудников по имени, отделу или группе']
-  ]);
-  group('platform','Подключение',false,[
-    ['get_context','Контекст подключения','Определить компанию, владельца подключения и доступные действия']
-  ]);
-
-  group('learning','Личный кабинет',true,[
-    ['get_my_learnings','Моё обучение','Посмотреть свои курсы, прогресс и сроки'],
-    ['get_my_certificates','Мои сертификаты','Найти выданные сертификаты и даты окончания их действия'],
-    ['search_available_courses','Доступные мне курсы','Искать материалы в своём каталоге обучения'],
-    ['bookmark_course','Избранные курсы','Сохранить курс в личном списке избранного',true,['search_available_courses']]
-  ]);
-  group('learning','Мероприятия',true,[
-    ['find_sessions','Расписание занятий','Найти вебинары и тренинги с доступными местами'],
-    ['get_session_attendance','Посещаемость занятий','Узнать, кто присутствовал на мероприятии'],
-    ['register_for_session','Запись на занятие','Забронировать себе место в открытой группе',true,['find_sessions']],
-    ['cancel_registration','Отмена записи','Отменить свою запись на предстоящее занятие',true,['find_sessions']]
-  ]);
-  group('learning','Заявки и бюджет',true,[
-    ['find_training_requests','Заявки на обучение','Найти доступные заявки и этапы согласования'],
-    ['get_training_budget','Бюджет на обучение','Узнать остаток бюджета своей команды'],
-    ['create_training_request','Новая заявка','Подготовить черновик заявки на внешнее обучение',true],
-    ['return_training_request','Возврат заявки','Вернуть заявку на доработку с комментарием',true,['find_training_requests']]
-  ]);
-  group('people','Команда',true,[
-    ['get_my_team','Мои подчинённые','Получить список своих прямых подчинённых'],
-    ['find_managers','Руководители отделов','Найти ответственного руководителя подразделения'],
-    ['get_team_headcount','Численность команды','Посмотреть численность доступных подразделений']
-  ]);
-  group('people','Группы сотрудников',true,[
-    ['find_employee_groups','Список групп','Найти группы и посмотреть правила отбора'],
-    ['get_group_members','Состав группы','Получить список участников выбранной группы'],
-    ['create_employee_group','Новая группа','Создать статическую группу для назначения обучения',true],
-    ['add_group_members','Добавление в группу','Добавить сотрудников в доступную статическую группу',true,['find_employee_groups','find_employees']]
-  ]);
-  group('onboarding','Планы адаптации',true,[
-    ['get_my_onboarding','Мой план адаптации','Посмотреть свои этапы и задачи на ближайшую неделю'],
-    ['find_onboarding_templates','Шаблоны адаптации','Подобрать план для должности и отдела'],
-    ['find_onboarding_plans','Назначенные планы','Найти планы адаптации сотрудников в своей команде'],
-    ['assign_onboarding_plan','Назначение плана','Назначить сотруднику адаптацию по шаблону',true,['find_employees','find_onboarding_templates']],
-    ['save_onboarding_template','Черновик плана','Сохранить этапы и наполнение нового плана',true]
-  ]);
-  group('onboarding','Задачи адаптации',true,[
-    ['find_onboarding_tasks','Задачи новичков','Найти открытые и просроченные задачи новичков'],
-    ['add_onboarding_task','Новая задача','Добавить задачу в план адаптации сотрудника',true,['find_onboarding_plans']],
-    ['schedule_onboarding_checkin','Беседа с новичком','Запланировать беседу с новичком в рамках плана',true,['find_onboarding_plans']]
-  ]);
-  group('onboarding','Результаты адаптации',true,[
-    ['get_onboarding_summary','Сводка по адаптации','Сопоставить сроки и статусы планов по отделам'],
-    ['find_onboarding_reviews','Результаты на проверке','Найти результаты, ожидающие подтверждения'],
-    ['return_onboarding_review','Доработка результата','Вернуть результат новичку с пояснением',true,['find_onboarding_reviews']]
-  ]);
-  group('assessment','Оценочные листы',true,[
-    ['find_checklists','Шаблоны оценочных листов','Подобрать оценочный лист под рабочую задачу'],
-    ['get_checklist','Критерии оценки','Посмотреть шкалу и критерии выбранного листа'],
-    ['save_checklist_draft','Черновик оценочного листа','Подготовить критерии и шкалу для нового листа',true],
-    ['find_observations','Сессии наблюдений','Найти запланированные сессии оценки'],
-    ['schedule_observation','Наблюдение за сотрудником','Подготовить сессию с выбранным оценочным листом',true,['find_checklists','find_employees']]
-  ]);
-  group('assessment','Оценка 360°',true,[
-    ['get_my_assessment_report','Мои результаты 360°','Посмотреть доступные итоги своей оценки'],
-    ['find_assessment_cycles','Циклы оценки','Найти действующие циклы и сроки этапов'],
-    ['get_assessment_progress','Статусы заполнения','Узнать долю заполненных анкет без ответов респондентов'],
-    ['prepare_assessment_cycle','Новый цикл оценки','Подготовить черновик цикла и расписание этапов',true]
-  ]);
-  group('assessment','Компетенции',true,[
-    ['find_competencies','Поиск компетенций','Найти компетенции и поведенческие индикаторы'],
-    ['find_job_profiles','Профили должностей','Сравнить целевые уровни компетенций по должностям'],
-    ['save_competency_profile','Черновик профиля','Составить перечень компетенций для должности',true,['find_competencies']]
-  ]);
-  group('development','Планы развития',true,[
-    ['get_my_idp','Мой ИПР','Посмотреть свои цели развития и ближайшие сроки'],
-    ['find_team_idps','ИПР команды','Найти действующие планы развития подчинённых'],
-    ['get_idp_summary','Сводка по ИПР','Сравнить выполнение планов по подразделениям'],
-    ['save_idp_draft','Черновик ИПР','Подготовить собственный индивидуальный план развития',true],
-    ['submit_idp','Согласование ИПР','Отправить свой план на рассмотрение руководителю',true,['get_my_idp']]
-  ]);
-  group('development','Задачи развития',true,[
-    ['find_development_actions','Методы развития','Найти практику для выбранного навыка в справочнике'],
-    ['add_idp_action','Новое мероприятие','Добавить развивающее мероприятие в свой ИПР',true,['get_my_idp']],
-    ['record_idp_result','Результат мероприятия','Внести результат по задаче своего плана',true,['get_my_idp']],
-    ['return_idp','Комментарии к ИПР','Вернуть подчинённому план с комментариями',true,['find_team_idps']]
-  ]);
-  group('mentoring','Подбор наставника',true,[
-    ['find_mentors','Поиск наставников','Найти наставников по опыту и направлению'],
-    ['get_mentor_capacity','Загрузка наставника','Проверить количество свободных мест'],
-    ['find_mentor_candidates','Кандидаты в наставники','Посмотреть заявки, ожидающие рассмотрения'],
-    ['request_mentor','Запрос наставника','Отправить выбранному наставнику запрос от своего имени',true,['find_mentors']]
-  ]);
-  group('mentoring','Работа с подопечными',true,[
-    ['find_mentees','Мои подопечные','Посмотреть список своих активных подопечных'],
-    ['get_mentoring_summary','Сводка по наставничеству','Сравнить нагрузку и результаты наставников'],
-    ['get_mentoring_schedule','Консультации наставника','Найти даты запланированных консультаций'],
-    ['save_mentor_feedback','Обратная связь подопечному','Подготовить комментарий по результатам практики',true,['find_mentees']],
-    ['assign_mentor','Назначение наставника','Связать наставника с выбранным подопечным',true,['find_mentors','find_employees','get_mentor_capacity']]
-  ]);
-  group('goals','Постановка целей',true,[
-    ['get_my_goals','Мои цели','Посмотреть собственные цели на период'],
-    ['find_team_goals','Цели команды','Найти доступные цели подчинённых'],
-    ['get_goal_summary','Сводка по целям','Сравнить выполнение целей подразделений'],
-    ['save_goal_draft','Черновик цели','Подготовить цель и критерии её выполнения',true],
-    ['update_goal_progress','Прогресс по цели','Обновить свой результат за период',true,['get_my_goals']]
-  ]);
-  group('goals','Оценка результатов',true,[
-    ['find_review_periods','Периоды оценки','Найти открытые периоды и сроки подведения итогов'],
-    ['get_review_status','Статус самооценки','Проверить этапы своей оценки результатов'],
-    ['save_self_review','Черновик самооценки','Сохранить собственные достижения за период',true,['find_review_periods']],
-    ['request_goal_revision','Уточнение цели','Вернуть цель сотруднику с предложением доработки',true,['find_team_goals']]
-  ]);
-  group('platform','Уведомления',true,[
-    ['get_my_notifications','Мои уведомления','Найти свои непрочитанные уведомления из LMS'],
-    ['find_notification_templates','Шаблоны уведомлений','Найти шаблон по событию и каналу доставки'],
-    ['save_notification_draft','Текст уведомления','Подготовить новую редакцию шаблона без отправки',true,['find_notification_templates']]
-  ]);
-  group('platform','Помощь по системе',true,[
-    ['search_help','Поиск инструкций','Найти руководство по настройке объекта в базе знаний'],
-    ['find_reports','Доступные отчёты','Найти отчёт по модулю и типу данных'],
-    ['find_translations','Поиск переводов','Найти текст интерфейса по ключу или фразе']
-  ]);
-  return modules.flatMap(m=>list.filter(t=>t.module===m.id));
-})();
-
-// Fictional company. "rights" models the LMS ceiling, "initial" the allowed subset.
-const roles=(()=>{
-  const byId=new Map(tools.map(t=>[t.id,t]));
-  const all=tools.map(t=>t.id);
-  const scope=(...ids)=>tools.filter(t=>ids.includes(t.module)).map(t=>t.id);
-  const read=ids=>ids.filter(id=>!byId.get(id).write);
-  const learning=scope('learning'), people=scope('people'), onboarding=scope('onboarding');
-  const assessment=scope('assessment'), idp=scope('development'), mentoring=scope('mentoring'), goals=scope('goals');
-  const directory=['find_departments','find_employees'];
-  const summary=['get_learning_summary','get_onboarding_summary','get_idp_summary','get_goal_summary','get_assessment_progress','get_mentoring_summary'];
-  const team=[...directory,'get_learning_summary','find_learnings','get_my_team','get_team_headcount','find_onboarding_plans','find_onboarding_tasks','find_team_goals','find_team_idps'];
-  const learner=['get_my_learnings','get_my_certificates','search_available_courses','bookmark_course','find_sessions','register_for_session','cancel_registration','create_training_request'];
-  const own=[...learner,'get_my_onboarding','get_my_assessment_report','get_my_idp','save_idp_draft','submit_idp','add_idp_action','record_idp_result','find_development_actions','find_mentors','request_mentor','get_mentoring_schedule','get_my_goals','save_goal_draft','update_goal_progress','get_review_status','find_review_periods','save_self_review','get_my_notifications','search_help'];
-  const content=['find_courses','find_programs','find_drafts','get_draft','get_draft_lesson','save_course_draft','save_course_article','save_course_test','save_program_draft','save_program_section'];
-  const assignment=[...directory,'find_courses','find_programs','find_learnings','get_learning_summary','find_program_results','check_assignment','assign_course','assign_program','change_learning_deadline'];
-  const events=['find_sessions','get_session_attendance','find_employees','find_employee_groups','get_group_members'];
-  const base=['find_employees','find_learnings','get_learning_summary'];
-  const checks=['find_checklists','get_checklist','find_observations','schedule_observation'];
-  const mine=['get_my_learnings','search_available_courses','get_my_onboarding','get_my_idp','get_my_goals','search_help'];
-  const list=[];
-  function add(id,name,grants,enabled,kind='custom'){
-    const expand=ids=>{
-      const result=new Set(['get_context']);
-      const include=k=>{
-        if(result.has(k))return;
-        if(!byId.has(k))throw new Error('Unknown tool '+k);
-        result.add(k);
-        byId.get(k).requires.forEach(include);
-      };
-      ids.forEach(include);
-      return all.filter(k=>result.has(k));
-    };
-    const rights=expand(grants);
-    const initial=expand(enabled);
-    if(initial.some(k=>!rights.includes(k)))throw new Error('Invalid role '+id);
-    list.push({id,name,kind,rights,initial});
-  }
-  add('admin','Администратор',all,[...read(all).filter(id=>!['find_program_results','get_draft_lesson','get_team_headcount','get_my_assessment_report','get_assessment_progress','find_translations','get_my_notifications','get_my_idp','get_my_goals','get_my_onboarding'].includes(id)),'assign_course','save_course_draft','save_course_article','save_program_draft','save_idp_draft','save_goal_draft','create_training_request','save_onboarding_template','save_checklist_draft'],'system');
-  add('manager','Руководитель',[...own,...team,...summary,'return_idp','request_goal_revision','get_training_budget','find_training_requests','find_onboarding_reviews','return_onboarding_review'],[...mine,...base,'get_my_team','find_team_idps','get_onboarding_summary','find_team_goals'],'system');
-  add('employee','Сотрудник',own,mine,'system');
-  add('editor','Редактор',[...content,'search_help','find_competencies','find_notification_templates'],[...read(content),'save_course_draft','search_help'],'system');
-  add('learning-admin','Администратор обучения',[...learning,...people,'find_reports'],[...read(assignment),'assign_course','assign_program','find_reports','find_sessions','find_training_requests']);
-  add('regional-admin','Администратор филиала',[...assignment,...events,'find_onboarding_plans','get_onboarding_summary'],[...base,'find_courses','find_onboarding_plans','get_onboarding_summary']);
-  add('lnd','Менеджер по обучению',[...assignment,...events,'find_training_requests','return_training_request','get_training_budget','find_reports'],[...read(assignment),'find_sessions','get_session_attendance','find_training_requests']);
-  add('training-coordinator','Координатор обучения',[...assignment,...events],[...base,'find_courses','check_assignment','find_sessions']);
-  add('author','Автор курсов',[...content.slice(0,8),'search_help'],['find_courses','find_drafts','get_draft','save_course_draft']);
-  add('program-curator','Куратор программ',[...assignment,'get_draft','find_drafts','save_program_draft','save_program_section'],['find_programs','find_program_results','get_learning_summary']);
-  add('methodologist','Методолог',[...content,'find_competencies','find_job_profiles','find_checklists','get_checklist','save_checklist_draft'],[...read(content),'save_course_draft','find_competencies']);
-  add('trainer','Бизнес-тренер',[...events,...base,'find_courses'],['find_sessions','get_session_attendance','get_learning_summary']);
-  add('events','Организатор мероприятий',events,['find_sessions','find_employee_groups']);
-  add('budget','Куратор бюджета обучения',['find_training_requests','get_training_budget','return_training_request','get_learning_summary','find_departments'],['find_training_requests','get_training_budget']);
-  add('onboarding-admin','Администратор адаптации',[...onboarding,...directory,...base,'find_mentors'],[...read(onboarding),'find_employees','get_learning_summary']);
-  add('buddy','Помощник по адаптации',['find_onboarding_plans','find_onboarding_tasks','add_onboarding_task','schedule_onboarding_checkin','find_mentees','search_help'],['find_onboarding_tasks','search_help']);
-  add('mentor','Наставник',['find_mentees','save_mentor_feedback','get_mentoring_schedule','find_onboarding_tasks','find_development_actions'],['find_mentees','get_mentoring_schedule']);
-  add('mentor-coordinator','Куратор наставничества',[...mentoring,...directory],['find_mentors','get_mentor_capacity','get_mentoring_summary']);
-  add('assessor','Оценщик',checks,['find_checklists','get_checklist','find_observations']);
-  add('assessment-admin','Администратор оценки',[...assessment,...directory,'find_reports'],[...read(assessment).filter(k=>k!=='get_my_assessment_report'),'find_employees']);
-  add('competency-owner','Менеджер по компетенциям',['find_competencies','find_job_profiles','save_competency_profile','find_development_actions'],['find_competencies','find_job_profiles']);
-  add('development-coordinator','Куратор ИПР',[...idp,'find_competencies','find_job_profiles',...directory],['find_team_idps','get_idp_summary','find_development_actions']);
-  add('goal-admin','Администратор целеполагания',[...goals,...directory],['get_goal_summary','find_team_goals','find_review_periods']);
-  add('hrbp','HR-бизнес-партнёр',[...team,...summary,'find_program_results','find_mentors','find_job_profiles','find_reports'],[...summary,'find_departments','find_reports']);
-  add('analyst','HR-аналитик',[...summary,'find_reports','find_departments','get_team_headcount','get_training_budget'],[...summary,'find_reports']);
-  add('director','Директор подразделения',[...team,...summary,'get_training_budget'],[...summary,'get_team_headcount']);
-  add('line-manager','Начальник смены',[...team,...checks,'find_onboarding_reviews'],['get_learning_summary','get_my_team','find_onboarding_tasks','find_observations']);
-  add('intern','Стажёр',[...learner,'get_my_onboarding','search_help'],['get_my_learnings','get_my_onboarding']);
-  add('contractor','Внешний слушатель',['get_my_learnings','get_my_certificates','find_sessions'],[]);
-  add('org-admin','Администратор оргструктуры',people,[...directory,'find_employee_groups','find_managers']);
-  add('comms','Редактор уведомлений',['find_notification_templates','save_notification_draft','find_translations','search_help'],['find_notification_templates','search_help']);
-  add('support','Специалист поддержки',[...directory,'find_translations','search_help','find_notification_templates','find_reports'],['search_help','find_translations']);
-  return list;
-})();
+const tools=[
+  {"id":"find_courses","name":"Поиск курсов","desc":"Найти опубликованные курсы по названию и описанию","module":"learning","group":"Курсы и программы","write":false,"requires":[]},
+  {"id":"find_programs","name":"Поиск программ","desc":"Найти действующие программы обучения","module":"learning","group":"Курсы и программы","write":false,"requires":[]},
+  {"id":"get_learning_summary","name":"Сводка по обучению","desc":"Посчитать просрочки и статусы по курсам или отделам","module":"learning","group":"Прохождения и отчёты","write":false,"requires":[]},
+  {"id":"find_learnings","name":"Прохождение курсов","desc":"Посмотреть сроки, статусы и прогресс каждого сотрудника","module":"learning","group":"Прохождения и отчёты","write":false,"requires":[]},
+  {"id":"find_program_results","name":"Прохождение программ","desc":"Получить результаты сотрудников по программам","module":"learning","group":"Прохождения и отчёты","write":false,"requires":[]},
+  {"id":"check_assignment","name":"Проверка назначения","desc":"Уточнить, кому можно назначить курс или программу","module":"learning","group":"Назначения и сроки","write":false,"requires":[]},
+  {"id":"assign_course","name":"Назначение курса","desc":"Назначить опубликованный курс","module":"learning","group":"Назначения и сроки","write":true,"requires":["find_courses","find_employees","check_assignment"]},
+  {"id":"assign_program","name":"Назначение программы","desc":"Поставить назначение программы в очередь","module":"learning","group":"Назначения и сроки","write":true,"requires":["find_programs","find_employees","check_assignment"]},
+  {"id":"change_learning_deadline","name":"Перенос срока","desc":"Изменить срок активных прохождений курса","module":"learning","group":"Назначения и сроки","write":true,"requires":["find_learnings"]},
+  {"id":"find_drafts","name":"Поиск черновиков","desc":"Найти свои неопубликованные курсы и программы","module":"learning","group":"Просмотр черновиков","write":false,"requires":[]},
+  {"id":"get_draft","name":"Просмотр черновика","desc":"Посмотреть структуру своего курса или программы","module":"learning","group":"Просмотр черновиков","write":false,"requires":[]},
+  {"id":"get_draft_lesson","name":"Содержание урока","desc":"Прочитать статью или вопросы теста в своём черновике","module":"learning","group":"Просмотр черновиков","write":false,"requires":[]},
+  {"id":"save_course_draft","name":"Черновик курса","desc":"Создать или изменить собственный черновик курса","module":"learning","group":"Редактор курсов","write":true,"requires":[]},
+  {"id":"save_course_article","name":"Статья в черновике курса","desc":"Добавить статью или заменить её содержимое","module":"learning","group":"Редактор курсов","write":true,"requires":["find_drafts","get_draft"]},
+  {"id":"save_course_test","name":"Тест в черновике курса","desc":"Создать тест или заменить все его вопросы","module":"learning","group":"Редактор курсов","write":true,"requires":["find_drafts","get_draft","get_draft_lesson"]},
+  {"id":"save_program_draft","name":"Черновик программы","desc":"Создать или изменить собственный черновик программы","module":"learning","group":"Редактор программ","write":true,"requires":[]},
+  {"id":"save_program_section","name":"Раздел программы","desc":"Настроить условия раздела и список курсов","module":"learning","group":"Редактор программ","write":true,"requires":["find_drafts","get_draft","find_courses"]},
+  {"id":"get_my_learnings","name":"Моё обучение","desc":"Посмотреть свои курсы, прогресс и сроки","module":"learning","group":"Личный кабинет","write":false,"requires":[]},
+  {"id":"get_my_certificates","name":"Мои сертификаты","desc":"Найти выданные сертификаты и даты окончания их действия","module":"learning","group":"Личный кабинет","write":false,"requires":[]},
+  {"id":"search_available_courses","name":"Доступные мне курсы","desc":"Искать материалы в своём каталоге обучения","module":"learning","group":"Личный кабинет","write":false,"requires":[]},
+  {"id":"bookmark_course","name":"Избранные курсы","desc":"Сохранить курс в личном списке избранного","module":"learning","group":"Личный кабинет","write":true,"requires":["search_available_courses"]},
+  {"id":"find_sessions","name":"Расписание занятий","desc":"Найти вебинары и тренинги с доступными местами","module":"learning","group":"Мероприятия","write":false,"requires":[]},
+  {"id":"get_session_attendance","name":"Посещаемость занятий","desc":"Узнать, кто присутствовал на мероприятии","module":"learning","group":"Мероприятия","write":false,"requires":[]},
+  {"id":"register_for_session","name":"Запись на занятие","desc":"Забронировать себе место в открытой группе","module":"learning","group":"Мероприятия","write":true,"requires":["find_sessions"]},
+  {"id":"cancel_registration","name":"Отмена записи","desc":"Отменить свою запись на предстоящее занятие","module":"learning","group":"Мероприятия","write":true,"requires":["find_sessions"]},
+  {"id":"find_training_requests","name":"Заявки на обучение","desc":"Найти доступные заявки и этапы согласования","module":"learning","group":"Заявки и бюджет","write":false,"requires":[]},
+  {"id":"get_training_budget","name":"Бюджет на обучение","desc":"Узнать остаток бюджета своей команды","module":"learning","group":"Заявки и бюджет","write":false,"requires":[]},
+  {"id":"create_training_request","name":"Новая заявка","desc":"Подготовить черновик заявки на внешнее обучение","module":"learning","group":"Заявки и бюджет","write":true,"requires":[]},
+  {"id":"return_training_request","name":"Возврат заявки","desc":"Вернуть заявку на доработку с комментарием","module":"learning","group":"Заявки и бюджет","write":true,"requires":["find_training_requests"]},
+  {"id":"find_departments","name":"Поиск отделов","desc":"Найти отделы в доступной части оргструктуры","module":"people","group":"Справочники","write":false,"requires":[]},
+  {"id":"find_employees","name":"Поиск сотрудников","desc":"Найти сотрудников по имени, отделу или группе","module":"people","group":"Справочники","write":false,"requires":[]},
+  {"id":"get_my_team","name":"Мои подчинённые","desc":"Получить список своих прямых подчинённых","module":"people","group":"Команда","write":false,"requires":[]},
+  {"id":"find_managers","name":"Руководители отделов","desc":"Найти ответственного руководителя подразделения","module":"people","group":"Команда","write":false,"requires":[]},
+  {"id":"get_team_headcount","name":"Численность команды","desc":"Посмотреть численность доступных подразделений","module":"people","group":"Команда","write":false,"requires":[]},
+  {"id":"find_employee_groups","name":"Список групп","desc":"Найти группы и посмотреть правила отбора","module":"people","group":"Группы сотрудников","write":false,"requires":[]},
+  {"id":"get_group_members","name":"Состав группы","desc":"Получить список участников выбранной группы","module":"people","group":"Группы сотрудников","write":false,"requires":[]},
+  {"id":"create_employee_group","name":"Новая группа","desc":"Создать статическую группу для назначения обучения","module":"people","group":"Группы сотрудников","write":true,"requires":[]},
+  {"id":"add_group_members","name":"Добавление в группу","desc":"Добавить сотрудников в доступную статическую группу","module":"people","group":"Группы сотрудников","write":true,"requires":["find_employee_groups","find_employees"]},
+  {"id":"get_my_onboarding","name":"Мой план адаптации","desc":"Посмотреть свои этапы и задачи на ближайшую неделю","module":"onboarding","group":"Планы адаптации","write":false,"requires":[]},
+  {"id":"find_onboarding_templates","name":"Шаблоны адаптации","desc":"Подобрать план для должности и отдела","module":"onboarding","group":"Планы адаптации","write":false,"requires":[]},
+  {"id":"find_onboarding_plans","name":"Назначенные планы","desc":"Найти планы адаптации сотрудников в своей команде","module":"onboarding","group":"Планы адаптации","write":false,"requires":[]},
+  {"id":"assign_onboarding_plan","name":"Назначение плана","desc":"Назначить сотруднику адаптацию по шаблону","module":"onboarding","group":"Планы адаптации","write":true,"requires":["find_employees","find_onboarding_templates"]},
+  {"id":"save_onboarding_template","name":"Черновик плана","desc":"Сохранить этапы и наполнение нового плана","module":"onboarding","group":"Планы адаптации","write":true,"requires":[]},
+  {"id":"find_onboarding_tasks","name":"Задачи новичков","desc":"Найти открытые и просроченные задачи новичков","module":"onboarding","group":"Задачи адаптации","write":false,"requires":[]},
+  {"id":"add_onboarding_task","name":"Новая задача","desc":"Добавить задачу в план адаптации сотрудника","module":"onboarding","group":"Задачи адаптации","write":true,"requires":["find_onboarding_plans"]},
+  {"id":"schedule_onboarding_checkin","name":"Беседа с новичком","desc":"Запланировать беседу с новичком в рамках плана","module":"onboarding","group":"Задачи адаптации","write":true,"requires":["find_onboarding_plans"]},
+  {"id":"get_onboarding_summary","name":"Сводка по адаптации","desc":"Сопоставить сроки и статусы планов по отделам","module":"onboarding","group":"Результаты адаптации","write":false,"requires":[]},
+  {"id":"find_onboarding_reviews","name":"Результаты на проверке","desc":"Найти результаты, ожидающие подтверждения","module":"onboarding","group":"Результаты адаптации","write":false,"requires":[]},
+  {"id":"return_onboarding_review","name":"Доработка результата","desc":"Вернуть результат новичку с пояснением","module":"onboarding","group":"Результаты адаптации","write":true,"requires":["find_onboarding_reviews"]},
+  {"id":"find_checklists","name":"Шаблоны оценочных листов","desc":"Подобрать оценочный лист под рабочую задачу","module":"assessment","group":"Оценочные листы","write":false,"requires":[]},
+  {"id":"get_checklist","name":"Критерии оценки","desc":"Посмотреть шкалу и критерии выбранного листа","module":"assessment","group":"Оценочные листы","write":false,"requires":[]},
+  {"id":"save_checklist_draft","name":"Черновик оценочного листа","desc":"Подготовить критерии и шкалу для нового листа","module":"assessment","group":"Оценочные листы","write":true,"requires":[]},
+  {"id":"find_observations","name":"Сессии наблюдений","desc":"Найти запланированные сессии оценки","module":"assessment","group":"Оценочные листы","write":false,"requires":[]},
+  {"id":"schedule_observation","name":"Наблюдение за сотрудником","desc":"Подготовить сессию с выбранным оценочным листом","module":"assessment","group":"Оценочные листы","write":true,"requires":["find_checklists","find_employees"]},
+  {"id":"get_my_assessment_report","name":"Мои результаты 360°","desc":"Посмотреть доступные итоги своей оценки","module":"assessment","group":"Оценка 360°","write":false,"requires":[]},
+  {"id":"find_assessment_cycles","name":"Циклы оценки","desc":"Найти действующие циклы и сроки этапов","module":"assessment","group":"Оценка 360°","write":false,"requires":[]},
+  {"id":"get_assessment_progress","name":"Статусы заполнения","desc":"Узнать долю заполненных анкет без ответов респондентов","module":"assessment","group":"Оценка 360°","write":false,"requires":[]},
+  {"id":"prepare_assessment_cycle","name":"Новый цикл оценки","desc":"Подготовить черновик цикла и расписание этапов","module":"assessment","group":"Оценка 360°","write":true,"requires":[]},
+  {"id":"find_competencies","name":"Поиск компетенций","desc":"Найти компетенции и поведенческие индикаторы","module":"assessment","group":"Компетенции","write":false,"requires":[]},
+  {"id":"find_job_profiles","name":"Профили должностей","desc":"Сравнить целевые уровни компетенций по должностям","module":"assessment","group":"Компетенции","write":false,"requires":[]},
+  {"id":"save_competency_profile","name":"Черновик профиля","desc":"Составить перечень компетенций для должности","module":"assessment","group":"Компетенции","write":true,"requires":["find_competencies"]},
+  {"id":"get_my_idp","name":"Мой ИПР","desc":"Посмотреть свои цели развития и ближайшие сроки","module":"development","group":"Планы развития","write":false,"requires":[]},
+  {"id":"find_team_idps","name":"ИПР команды","desc":"Найти действующие планы развития подчинённых","module":"development","group":"Планы развития","write":false,"requires":[]},
+  {"id":"get_idp_summary","name":"Сводка по ИПР","desc":"Сравнить выполнение планов по подразделениям","module":"development","group":"Планы развития","write":false,"requires":[]},
+  {"id":"save_idp_draft","name":"Черновик ИПР","desc":"Подготовить собственный индивидуальный план развития","module":"development","group":"Планы развития","write":true,"requires":[]},
+  {"id":"submit_idp","name":"Согласование ИПР","desc":"Отправить свой план на рассмотрение руководителю","module":"development","group":"Планы развития","write":true,"requires":["get_my_idp"]},
+  {"id":"find_development_actions","name":"Методы развития","desc":"Найти практику для выбранного навыка в справочнике","module":"development","group":"Задачи развития","write":false,"requires":[]},
+  {"id":"add_idp_action","name":"Новое мероприятие","desc":"Добавить развивающее мероприятие в свой ИПР","module":"development","group":"Задачи развития","write":true,"requires":["get_my_idp"]},
+  {"id":"record_idp_result","name":"Результат мероприятия","desc":"Внести результат по задаче своего плана","module":"development","group":"Задачи развития","write":true,"requires":["get_my_idp"]},
+  {"id":"return_idp","name":"Комментарии к ИПР","desc":"Вернуть подчинённому план с комментариями","module":"development","group":"Задачи развития","write":true,"requires":["find_team_idps"]},
+  {"id":"find_mentors","name":"Поиск наставников","desc":"Найти наставников по опыту и направлению","module":"mentoring","group":"Подбор наставника","write":false,"requires":[]},
+  {"id":"get_mentor_capacity","name":"Загрузка наставника","desc":"Проверить количество свободных мест","module":"mentoring","group":"Подбор наставника","write":false,"requires":[]},
+  {"id":"find_mentor_candidates","name":"Кандидаты в наставники","desc":"Посмотреть заявки, ожидающие рассмотрения","module":"mentoring","group":"Подбор наставника","write":false,"requires":[]},
+  {"id":"request_mentor","name":"Запрос наставника","desc":"Отправить выбранному наставнику запрос от своего имени","module":"mentoring","group":"Подбор наставника","write":true,"requires":["find_mentors"]},
+  {"id":"find_mentees","name":"Мои подопечные","desc":"Посмотреть список своих активных подопечных","module":"mentoring","group":"Работа с подопечными","write":false,"requires":[]},
+  {"id":"get_mentoring_summary","name":"Сводка по наставничеству","desc":"Сравнить нагрузку и результаты наставников","module":"mentoring","group":"Работа с подопечными","write":false,"requires":[]},
+  {"id":"get_mentoring_schedule","name":"Консультации наставника","desc":"Найти даты запланированных консультаций","module":"mentoring","group":"Работа с подопечными","write":false,"requires":[]},
+  {"id":"save_mentor_feedback","name":"Обратная связь подопечному","desc":"Подготовить комментарий по результатам практики","module":"mentoring","group":"Работа с подопечными","write":true,"requires":["find_mentees"]},
+  {"id":"assign_mentor","name":"Назначение наставника","desc":"Связать наставника с выбранным подопечным","module":"mentoring","group":"Работа с подопечными","write":true,"requires":["find_mentors","find_employees","get_mentor_capacity"]},
+  {"id":"get_my_goals","name":"Мои цели","desc":"Посмотреть собственные цели на период","module":"goals","group":"Постановка целей","write":false,"requires":[]},
+  {"id":"find_team_goals","name":"Цели команды","desc":"Найти доступные цели подчинённых","module":"goals","group":"Постановка целей","write":false,"requires":[]},
+  {"id":"get_goal_summary","name":"Сводка по целям","desc":"Сравнить выполнение целей подразделений","module":"goals","group":"Постановка целей","write":false,"requires":[]},
+  {"id":"save_goal_draft","name":"Черновик цели","desc":"Подготовить цель и критерии её выполнения","module":"goals","group":"Постановка целей","write":true,"requires":[]},
+  {"id":"update_goal_progress","name":"Прогресс по цели","desc":"Обновить свой результат за период","module":"goals","group":"Постановка целей","write":true,"requires":["get_my_goals"]},
+  {"id":"find_review_periods","name":"Периоды оценки","desc":"Найти открытые периоды и сроки подведения итогов","module":"goals","group":"Оценка результатов","write":false,"requires":[]},
+  {"id":"get_review_status","name":"Статус самооценки","desc":"Проверить этапы своей оценки результатов","module":"goals","group":"Оценка результатов","write":false,"requires":[]},
+  {"id":"save_self_review","name":"Черновик самооценки","desc":"Сохранить собственные достижения за период","module":"goals","group":"Оценка результатов","write":true,"requires":["find_review_periods"]},
+  {"id":"request_goal_revision","name":"Уточнение цели","desc":"Вернуть цель сотруднику с предложением доработки","module":"goals","group":"Оценка результатов","write":true,"requires":["find_team_goals"]},
+  {"id":"search_help","name":"Поиск инструкций","desc":"Найти руководство по настройке объекта в базе знаний","module":"platform","group":"Помощь по системе","write":false,"requires":[]},
+  {"id":"find_reports","name":"Доступные отчёты","desc":"Найти отчёт по модулю и типу данных","module":"platform","group":"Помощь по системе","write":false,"requires":[]},
+  {"id":"find_translations","name":"Поиск переводов","desc":"Найти текст интерфейса по ключу или фразе","module":"platform","group":"Помощь по системе","write":false,"requires":[]},
+];
+const roles=[
+  {"id":"admin","name":"Администратор","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_drafts","get_draft","get_draft_lesson","save_course_draft","save_course_article","save_course_test","save_program_draft","save_program_section","get_my_learnings","get_my_certificates","search_available_courses","bookmark_course","find_sessions","get_session_attendance","register_for_session","cancel_registration","find_training_requests","get_training_budget","create_training_request","return_training_request","find_departments","find_employees","get_my_team","find_managers","get_team_headcount","find_employee_groups","get_group_members","create_employee_group","add_group_members","get_my_onboarding","find_onboarding_templates","find_onboarding_plans","assign_onboarding_plan","save_onboarding_template","find_onboarding_tasks","add_onboarding_task","schedule_onboarding_checkin","get_onboarding_summary","find_onboarding_reviews","return_onboarding_review","find_checklists","get_checklist","save_checklist_draft","find_observations","schedule_observation","get_my_assessment_report","find_assessment_cycles","get_assessment_progress","prepare_assessment_cycle","find_competencies","find_job_profiles","save_competency_profile","get_my_idp","find_team_idps","get_idp_summary","save_idp_draft","submit_idp","find_development_actions","add_idp_action","record_idp_result","return_idp","find_mentors","get_mentor_capacity","find_mentor_candidates","request_mentor","find_mentees","get_mentoring_summary","get_mentoring_schedule","save_mentor_feedback","assign_mentor","get_my_goals","find_team_goals","get_goal_summary","save_goal_draft","update_goal_progress","find_review_periods","get_review_status","save_self_review","request_goal_revision","search_help","find_reports","find_translations"]},
+  {"id":"manager","name":"Руководитель","rights":["get_learning_summary","find_learnings","get_my_learnings","get_my_certificates","search_available_courses","bookmark_course","find_sessions","register_for_session","cancel_registration","find_training_requests","get_training_budget","create_training_request","find_departments","find_employees","get_my_team","get_team_headcount","get_my_onboarding","find_onboarding_plans","find_onboarding_tasks","get_onboarding_summary","find_onboarding_reviews","return_onboarding_review","get_my_assessment_report","get_assessment_progress","get_my_idp","find_team_idps","get_idp_summary","save_idp_draft","submit_idp","find_development_actions","add_idp_action","record_idp_result","return_idp","find_mentors","request_mentor","get_mentoring_summary","get_mentoring_schedule","get_my_goals","find_team_goals","get_goal_summary","save_goal_draft","update_goal_progress","find_review_periods","get_review_status","save_self_review","request_goal_revision","search_help"]},
+  {"id":"employee","name":"Сотрудник","rights":["get_my_learnings","get_my_certificates","search_available_courses","bookmark_course","find_sessions","register_for_session","cancel_registration","create_training_request","get_my_onboarding","get_my_assessment_report","get_my_idp","save_idp_draft","submit_idp","find_development_actions","add_idp_action","record_idp_result","find_mentors","request_mentor","get_mentoring_schedule","get_my_goals","save_goal_draft","update_goal_progress","find_review_periods","get_review_status","save_self_review","search_help"]},
+  {"id":"editor","name":"Редактор","rights":["find_courses","find_programs","find_drafts","get_draft","get_draft_lesson","save_course_draft","save_course_article","save_course_test","save_program_draft","save_program_section","find_competencies","search_help"]},
+  {"id":"learning-admin","name":"Администратор обучения","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_drafts","get_draft","get_draft_lesson","save_course_draft","save_course_article","save_course_test","save_program_draft","save_program_section","get_my_learnings","get_my_certificates","search_available_courses","bookmark_course","find_sessions","get_session_attendance","register_for_session","cancel_registration","find_training_requests","get_training_budget","create_training_request","return_training_request","find_departments","find_employees","get_my_team","find_managers","get_team_headcount","find_employee_groups","get_group_members","create_employee_group","add_group_members","find_reports"]},
+  {"id":"regional-admin","name":"Администратор филиала","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_sessions","get_session_attendance","find_departments","find_employees","find_employee_groups","get_group_members","find_onboarding_plans","get_onboarding_summary"]},
+  {"id":"lnd","name":"Менеджер по обучению","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_sessions","get_session_attendance","find_training_requests","get_training_budget","return_training_request","find_departments","find_employees","find_employee_groups","get_group_members","find_reports"]},
+  {"id":"training-coordinator","name":"Координатор обучения","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_sessions","get_session_attendance","find_departments","find_employees","find_employee_groups","get_group_members"]},
+  {"id":"author","name":"Автор курсов","rights":["find_courses","find_programs","find_drafts","get_draft","get_draft_lesson","save_course_draft","save_course_article","save_course_test","search_help"]},
+  {"id":"program-curator","name":"Куратор программ","rights":["find_courses","find_programs","get_learning_summary","find_learnings","find_program_results","check_assignment","assign_course","assign_program","change_learning_deadline","find_drafts","get_draft","save_program_draft","save_program_section","find_departments","find_employees"]},
+  {"id":"methodologist","name":"Методолог","rights":["find_courses","find_programs","find_drafts","get_draft","get_draft_lesson","save_course_draft","save_course_article","save_course_test","save_program_draft","save_program_section","find_checklists","get_checklist","save_checklist_draft","find_competencies","find_job_profiles"]},
+  {"id":"trainer","name":"Бизнес-тренер","rights":["find_courses","get_learning_summary","find_learnings","find_sessions","get_session_attendance","find_employees","find_employee_groups","get_group_members"]},
+  {"id":"events","name":"Организатор мероприятий","rights":["find_sessions","get_session_attendance","find_employees","find_employee_groups","get_group_members"]},
+  {"id":"budget","name":"Куратор бюджета обучения","rights":["get_learning_summary","find_training_requests","get_training_budget","return_training_request","find_departments"]},
+  {"id":"onboarding-admin","name":"Администратор адаптации","rights":["get_learning_summary","find_learnings","find_departments","find_employees","get_my_onboarding","find_onboarding_templates","find_onboarding_plans","assign_onboarding_plan","save_onboarding_template","find_onboarding_tasks","add_onboarding_task","schedule_onboarding_checkin","get_onboarding_summary","find_onboarding_reviews","return_onboarding_review","find_mentors"]},
+  {"id":"buddy","name":"Помощник по адаптации","rights":["find_onboarding_plans","find_onboarding_tasks","add_onboarding_task","schedule_onboarding_checkin","find_mentees","search_help"]},
+  {"id":"mentor","name":"Наставник","rights":["find_onboarding_tasks","find_development_actions","find_mentees","get_mentoring_schedule","save_mentor_feedback"]},
+  {"id":"mentor-coordinator","name":"Куратор наставничества","rights":["find_departments","find_employees","find_mentors","get_mentor_capacity","find_mentor_candidates","request_mentor","find_mentees","get_mentoring_summary","get_mentoring_schedule","save_mentor_feedback","assign_mentor"]},
+  {"id":"assessor","name":"Оценщик","rights":["find_employees","find_checklists","get_checklist","find_observations","schedule_observation"]},
+  {"id":"assessment-admin","name":"Администратор оценки","rights":["find_departments","find_employees","find_checklists","get_checklist","save_checklist_draft","find_observations","schedule_observation","get_my_assessment_report","find_assessment_cycles","get_assessment_progress","prepare_assessment_cycle","find_competencies","find_job_profiles","save_competency_profile","find_reports"]},
+  {"id":"competency-owner","name":"Менеджер по компетенциям","rights":["find_competencies","find_job_profiles","save_competency_profile","find_development_actions"]},
+  {"id":"development-coordinator","name":"Куратор ИПР","rights":["find_departments","find_employees","find_competencies","find_job_profiles","get_my_idp","find_team_idps","get_idp_summary","save_idp_draft","submit_idp","find_development_actions","add_idp_action","record_idp_result","return_idp"]},
+  {"id":"goal-admin","name":"Администратор целеполагания","rights":["find_departments","find_employees","get_my_goals","find_team_goals","get_goal_summary","save_goal_draft","update_goal_progress","find_review_periods","get_review_status","save_self_review","request_goal_revision"]},
+  {"id":"hrbp","name":"HR-бизнес-партнёр","rights":["get_learning_summary","find_learnings","find_program_results","find_departments","find_employees","get_my_team","get_team_headcount","find_onboarding_plans","find_onboarding_tasks","get_onboarding_summary","get_assessment_progress","find_job_profiles","find_team_idps","get_idp_summary","find_mentors","get_mentoring_summary","find_team_goals","get_goal_summary","find_reports"]},
+  {"id":"analyst","name":"HR-аналитик","rights":["get_learning_summary","get_training_budget","find_departments","get_team_headcount","get_onboarding_summary","get_assessment_progress","get_idp_summary","get_mentoring_summary","get_goal_summary","find_reports"]},
+  {"id":"director","name":"Директор подразделения","rights":["get_learning_summary","find_learnings","get_training_budget","find_departments","find_employees","get_my_team","get_team_headcount","find_onboarding_plans","find_onboarding_tasks","get_onboarding_summary","get_assessment_progress","find_team_idps","get_idp_summary","get_mentoring_summary","find_team_goals","get_goal_summary"]},
+  {"id":"line-manager","name":"Начальник смены","rights":["get_learning_summary","find_learnings","find_departments","find_employees","get_my_team","get_team_headcount","find_onboarding_plans","find_onboarding_tasks","find_onboarding_reviews","find_checklists","get_checklist","find_observations","schedule_observation","find_team_idps","find_team_goals"]},
+  {"id":"intern","name":"Стажёр","rights":["get_my_learnings","get_my_certificates","search_available_courses","bookmark_course","find_sessions","register_for_session","cancel_registration","create_training_request","get_my_onboarding","search_help"]},
+  {"id":"contractor","name":"Внешний слушатель","rights":["get_my_learnings","get_my_certificates","find_sessions"]},
+  {"id":"org-admin","name":"Администратор оргструктуры","rights":["find_departments","find_employees","get_my_team","find_managers","get_team_headcount","find_employee_groups","get_group_members","create_employee_group","add_group_members"]},
+  {"id":"support","name":"Специалист поддержки","rights":["find_departments","find_employees","search_help","find_reports","find_translations"]},
+];
